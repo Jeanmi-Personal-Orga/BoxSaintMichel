@@ -2,7 +2,7 @@ services:
   app:
     build: .
     ports:
-      - "3000:3000"
+      - "4000:4000"
     env_file: .env
     environment:
       DATABASE_URL: postgresql://${DB_USER:-boxsaintmichel}:${DB_PASSWORD:-boxsaintmichel}@db:1001/${DB_NAME:-boxsaintmichel}
@@ -29,6 +29,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://app:4000
+      NEXTAUTH_SECRET: dev-secret-change-in-production
+      NEXTAUTH_URL: http://localhost:3000
+    depends_on:
+      - app
     restart: unless-stopped
 
 volumes:
