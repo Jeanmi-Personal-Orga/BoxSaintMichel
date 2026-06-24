@@ -39,6 +39,9 @@ services:
       - "3000:3000"
     environment:
       NEXT_PUBLIC_API_URL: http://app:4000
+      AUTH_SECRET: dev-secret-change-in-production
+      AUTH_URL: http://localhost:3000
+      AUTH_TRUSTED_HOST: http://localhost:3000
       NEXTAUTH_SECRET: dev-secret-change-in-production
       NEXTAUTH_URL: http://localhost:3000
     depends_on:

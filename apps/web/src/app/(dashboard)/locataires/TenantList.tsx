@@ -3,11 +3,15 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { apiFetchAuth } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Plus, Phone, Mail } from 'lucide-react'
 
 export default function TenantList({ tenants, token }: { tenants: any[]; token: string }) {
   const router = useRouter()
-  const [showForm, setShowForm] = useState(false)
+  const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '' })
 
   async function createTenant(e: React.FormEvent) {
@@ -16,67 +20,60 @@ export default function TenantList({ tenants, token }: { tenants: any[]; token: 
       method: 'POST',
       body: JSON.stringify(form),
     })
-    setShowForm(false)
+    setOpen(false)
     setForm({ firstName: '', lastName: '', phone: '', email: '' })
     router.refresh()
   }
 
   return (
     <div>
-      <button
-        onClick={() => setShowForm(true)}
-        className="mb-4 flex items-center gap-2 rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
-      >
-        <Plus size={16} /> Nouveau locataire
-      </button>
-
-      {showForm && (
-        <form onSubmit={createTenant} className="mb-6 rounded-lg border bg-white p-4">
-          <div className="mb-3 grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-sm font-medium">Prénom</label>
-              <input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                className="w-full rounded border px-3 py-2 text-sm" required />
+      <div className="mb-6 flex gap-2">
+        <Button onClick={() => setOpen(true)}><Plus /> Nouveau locataire</Button>
+      </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nouveau locataire</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={createTenant} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Prénom</label>
+                <Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Nom</label>
+                <Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium">Nom</label>
-              <input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                className="w-full rounded border px-3 py-2 text-sm" required />
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Téléphone</label>
+              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </div>
-          </div>
-          <div className="mb-3 grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-sm font-medium">Téléphone</label>
-              <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full rounded border px-3 py-2 text-sm" />
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Email</label>
+              <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium">Email</label>
-              <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full rounded border px-3 py-2 text-sm" />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm text-white">Créer</button>
-            <button type="button" onClick={() => setShowForm(false)}
-              className="rounded bg-gray-200 px-4 py-2 text-sm">Annuler</button>
-          </div>
-        </form>
-      )}
+            <Button type="submit">Créer</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tenants?.map((t: any) => (
-          <div key={t.id} className="rounded-lg border bg-white p-4">
-            <h3 className="font-semibold">{t.firstName} {t.lastName}</h3>
-            <div className="mt-2 space-y-1 text-sm text-gray-500">
+          <Card key={t.id}>
+            <CardHeader>
+              <CardTitle className="text-base">{t.firstName} {t.lastName}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm text-muted-foreground">
               {t.phone && <p className="flex items-center gap-2"><Phone size={14} />{t.phone}</p>}
               {t.email && <p className="flex items-center gap-2"><Mail size={14} />{t.email}</p>}
-            </div>
-            <p className="mt-2 text-xs text-gray-400">{t._count?.leases ?? 0} location(s)</p>
-          </div>
+              <p className="text-xs">{t._count?.leases ?? 0} location(s)</p>
+            </CardContent>
+          </Card>
         ))}
         {(!tenants || tenants.length === 0) && (
-          <p className="col-span-full text-gray-500">Aucun locataire.</p>
+          <p className="col-span-full text-muted-foreground">Aucun locataire.</p>
         )}
       </div>
     </div>

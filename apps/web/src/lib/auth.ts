@@ -42,6 +42,7 @@ const nextAuthResult: any = NextAuth({
   },
   pages: { signIn: '/login' },
   session: { strategy: 'jwt' },
+  trustHost: true,
 })
 
 export const handlers = nextAuthResult.handlers
