@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" fill="none">
+  <defs>
+    <linearGradient id="markerGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0F1B2D"/>
+      <stop offset="100%" stop-color="#1F5F6B"/>
+    </linearGradient>
+  </defs>
+  <path d="M40 10C22.3 10 8 24.3 8 42c0 24 22 48 32 58 10-10 32-34 32-58 0-17.7-14.3-32-32-32zm0 44c-6.6 0-12-5.4-12-12s5.4-12 12-12 12 5.4 12 12-5.4 12-12 12z" fill="url(#markerGrad)"/>
+  <path d="M52 30l-12-10-12 10v2h4v8h16v-8h4v-2z" fill="#E8DCCB"/>
+  <text x="90" y="62" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700" fill="#0F1B2D">My<tspan fill="#1F5F6B">Location</tspan></text>
+</svg>

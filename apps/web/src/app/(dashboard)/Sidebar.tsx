@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { Building2, FolderKanban, Users, FileText, Shield, LogOut, MapPin } from 'lucide-react'
+import { Building2, FolderKanban, Users, FileText, Shield, LogOut } from 'lucide-react'
 
 const links = [
   { href: '/', label: 'Sites', icon: Building2 },
@@ -19,9 +19,7 @@ export default function Sidebar({ user }: { user: any }) {
   return (
     <aside className="flex w-64 flex-col bg-[#0F1B2D] text-[#E8DCCB]">
       <div className="flex items-center gap-3 border-b border-[#1F5F6B] p-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1F5F6B]">
-          <MapPin size={20} className="text-[#E8DCCB]" />
-        </div>
+        <img src="/assets/LogoMyLocation-icon.svg" alt="MyLocation" className="h-9 w-9" />
         <div>
           <h2 className="text-lg font-bold">MyLocation</h2>
           <p className="text-xs text-[#E8DCCB]/60">{user?.email}</p>

@@ -5,8 +5,6 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { MapPin } from 'lucide-react'
-
 export default function LoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
@@ -46,9 +44,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#F3F5F7]">
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0F1B2D]">
-            <MapPin size={24} className="text-[#E8DCCB]" />
-          </div>
+          <img src="/assets/LogoMyLocation-icon.svg" alt="MyLocation" className="mb-2 h-12 w-12" />
           <CardTitle className="text-2xl text-[#0F1B2D]">MyLocation</CardTitle>
           <p className="text-sm text-muted-foreground">Gestion locative</p>
         </CardHeader>

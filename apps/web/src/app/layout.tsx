@@ -4,6 +4,10 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'MyLocation',
   description: 'Gestion locative',
+  icons: {
+    icon: '/assets/LogoMyLocation-icon.svg',
+    shortcut: '/assets/LogoMyLocation-icon.svg',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
