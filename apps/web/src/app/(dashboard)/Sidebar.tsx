@@ -3,10 +3,11 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { Building2, FolderKanban, Users, FileText, Shield, LogOut } from 'lucide-react'
+import { LayoutDashboard, Building2, FolderKanban, Users, FileText, Shield, LogOut } from 'lucide-react'
 
 const links = [
-  { href: '/', label: 'Sites', icon: Building2 },
+  { href: '/', label: 'Tableau de bord', icon: LayoutDashboard },
+  { href: '/sites', label: 'Sites', icon: Building2 },
   { href: '/louer', label: 'Locations', icon: FileText },
   { href: '/locataires', label: 'Locataires', icon: Users },
   { href: '/dossiers', label: 'Dossiers', icon: FolderKanban },
