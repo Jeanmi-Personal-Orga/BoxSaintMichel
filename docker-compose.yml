@@ -20,7 +20,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-boxsaintmichel}
       POSTGRES_DB: ${DB_NAME:-boxsaintmichel}
     ports:
-      - "5433:5432"
+      - "1001:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-boxsaintmichel}"]
       interval: 5s
