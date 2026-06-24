@@ -44,7 +44,6 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#F3F5F7]">
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
-          <img src="/assets/LogoMyLocation-icon.svg" alt="MyLocation" className="mb-2 h-12 w-12" />
           <CardTitle className="text-2xl text-[#0F1B2D]">MyLocation</CardTitle>
           <p className="text-sm text-muted-foreground">Gestion locative</p>
         </CardHeader>
