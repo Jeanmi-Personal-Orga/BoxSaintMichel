@@ -30,6 +30,7 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 boxsaintmichel
 
 COPY --from=deps /app/node_modules /app/node_modules
+COPY --from=builder /app/node_modules/.prisma /app/node_modules/.prisma
 COPY --from=builder /app/apps/api/dist /app/dist
 COPY --from=builder /app/apps/api/prisma /app/prisma
 COPY --from=builder /app/apps/api/package.json /app/package.json
