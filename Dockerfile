@@ -41,4 +41,4 @@ EXPOSE 4000
 
 COPY --from=builder /app/apps/api/prisma/migrations /app/prisma/migrations
 
-CMD ["sh", "-c", "npx prisma migrate deploy --schema=prisma/schema.prisma && node dist/server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy --schema=prisma/schema.prisma && npx tsx prisma/seed.ts && node dist/server.js"]
