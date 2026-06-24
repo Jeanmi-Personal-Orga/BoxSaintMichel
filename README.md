@@ -42,6 +42,7 @@ Voir le [rapport de benchmark complet](docs/benchmark.md).
 - [Guide d'installation](docs/installation.md)
 - [API](docs/api.md)
 - [Sécurité](docs/securite.md)
+- [CI/CD](.github/workflows/ci.yml)
 
 ## Licence
 
