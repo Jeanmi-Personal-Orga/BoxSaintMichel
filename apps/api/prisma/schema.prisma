@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  manager
+  viewer
+}
+
+enum FolderStatus {
+  libre
+  occupe
+  en_attente
+}
+
+enum EmailSource {
+  gmail
+  outlook
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  email       String   @unique
+  password    String?
+  name        String?
+  microsoftId String?  @map("microsoft_id")
+  role        Role     @default(admin)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Site {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  address   String?
+  photo     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  folders   Folder[]
+
+  @@map("sites")
+}
+
+model Folder {
+  id         String       @id @default(uuid()) @db.Uuid
+  name       String
+  siteId     String       @map("site_id") @db.Uuid
+  site       Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  photo      String?
+  accessCode String?      @map("access_code")
+  status     FolderStatus @default(libre)
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  leases     Lease[]
+  emails     Email[]
+
+  @@map("folders")
+}
+
+model Tenant {
+  id           String   @id @default(uuid()) @db.Uuid
+  firstName    String   @map("first_name")
+  lastName     String   @map("last_name")
+  phone        String?
+  email        String?
+  ribEncrypted String?  @map("rib_encrypted")
+  ribIv        String?  @map("rib_iv")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  leases       Lease[]
+
+  @@map("tenants")
+}
+
+model Lease {
+  id            String   @id @default(uuid()) @db.Uuid
+  folderId      String   @map("folder_id") @db.Uuid
+  folder        Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  tenantId      String   @map("tenant_id") @db.Uuid
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  startDate     DateTime @map("start_date") @db.Date
+  endDate       DateTime? @map("end_date") @db.Date
+  rentAmount    Decimal  @map("rent_amount") @db.Decimal(10, 2)
+  depositAmount Decimal  @map("deposit_amount") @db.Decimal(10, 2)
+  leasePdf      String?  @map("lease_pdf")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("leases")
+}
+
+model Email {
+  id          String      @id @default(uuid()) @db.Uuid
+  folderId    String?     @map("folder_id") @db.Uuid
+  folder      Folder?     @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  fromEmail   String      @map("from_email")
+  subject     String
+  bodyPreview String?     @map("body_preview")
+  receivedAt  DateTime    @map("received_at")
+  source      EmailSource
+  read        Boolean     @default(false)
+  messageId   String?     @map("message_id")
+
+  @@map("emails")
+}
