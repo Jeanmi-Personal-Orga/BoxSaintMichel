@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { Building2, FolderKanban, Users, FileText, LogOut } from 'lucide-react'
+import { Building2, FolderKanban, Users, FileText, Shield, LogOut } from 'lucide-react'
 
 const links = [
   { href: '/', label: 'Sites', icon: Building2 },
@@ -14,6 +14,7 @@ const links = [
 
 export default function Sidebar({ user }: { user: any }) {
   const pathname = usePathname()
+  const isAdmin = user?.role === 'admin'
 
   return (
     <aside className="flex w-64 flex-col border-r bg-white">
@@ -38,6 +39,17 @@ export default function Sidebar({ user }: { user: any }) {
             </Link>
           )
         })}
+        {isAdmin && (
+          <Link
+            href="/admin/users"
+            className={`mt-4 flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
+              pathname.startsWith('/admin') ? 'bg-purple-50 text-purple-700' : 'text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            <Shield size={18} />
+            Administration
+          </Link>
+        )}
       </nav>
       <div className="border-t p-4">
         <button

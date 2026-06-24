@@ -22,7 +22,7 @@ const nextAuthResult: any = NextAuth({
         })
         if (!res.ok) return null
         const data = await res.json()
-        return { id: data.user.id, email: data.user.email, name: data.user.name, token: data.token }
+        return { id: data.user.id, email: data.user.email, name: data.user.name, role: data.user.role, token: data.token }
       },
     }),
   ],
@@ -30,12 +30,14 @@ const nextAuthResult: any = NextAuth({
     async jwt({ token, user }: any) {
       if (user) {
         token.id = user.id
+        token.role = user.role
         token.token = user.token
       }
       return token
     },
     async session({ session, token }: any) {
       session.user.id = token.id
+      session.user.role = token.role
       session.token = token.token
       return session
     },
