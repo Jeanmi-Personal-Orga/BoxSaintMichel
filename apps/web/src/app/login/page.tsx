@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import StarField from '@/components/StarField'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 export default function LoginPage() {
@@ -41,8 +42,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F3F5F7]">
-      <Card className="w-full max-w-sm">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0F1B2D]">
+      <StarField />
+      <Card className="relative z-10 w-full max-w-sm">
         <CardHeader className="items-center text-center">
           <CardTitle className="text-2xl text-[#0F1B2D]">MyLocation</CardTitle>
           <p className="text-sm text-muted-foreground">Gestion locative</p>
