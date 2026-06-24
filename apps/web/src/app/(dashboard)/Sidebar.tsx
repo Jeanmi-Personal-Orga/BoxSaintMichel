@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { Building2, FolderKanban, Users, FileText, Shield, LogOut } from 'lucide-react'
+import { Building2, FolderKanban, Users, FileText, Shield, LogOut, MapPin } from 'lucide-react'
 
 const links = [
   { href: '/', label: 'Sites', icon: Building2 },
@@ -17,12 +17,17 @@ export default function Sidebar({ user }: { user: any }) {
   const isAdmin = user?.role === 'admin'
 
   return (
-    <aside className="flex w-64 flex-col border-r bg-white">
-      <div className="border-b p-4">
-        <h2 className="text-lg font-bold">BoxSaintMichel</h2>
-        <p className="text-sm text-gray-500">{user?.email}</p>
+    <aside className="flex w-64 flex-col bg-[#0F1B2D] text-[#E8DCCB]">
+      <div className="flex items-center gap-3 border-b border-[#1F5F6B] p-4">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1F5F6B]">
+          <MapPin size={20} className="text-[#E8DCCB]" />
+        </div>
+        <div>
+          <h2 className="text-lg font-bold">MyLocation</h2>
+          <p className="text-xs text-[#E8DCCB]/60">{user?.email}</p>
+        </div>
       </div>
-      <nav className="flex-1 p-4">
+      <nav className="flex-1 p-3">
         {links.map((link) => {
           const Icon = link.icon
           const active = pathname === link.href
@@ -30,8 +35,8 @@ export default function Sidebar({ user }: { user: any }) {
             <Link
               key={link.href}
               href={link.href}
-              className={`mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
-                active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+              className={`mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                active ? 'bg-[#1F5F6B] text-[#E8DCCB]' : 'text-[#E8DCCB]/70 hover:bg-[#1F5F6B]/50 hover:text-[#E8DCCB]'
               }`}
             >
               <Icon size={18} />
@@ -42,8 +47,8 @@ export default function Sidebar({ user }: { user: any }) {
         {isAdmin && (
           <Link
             href="/admin/users"
-            className={`mt-4 flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
-              pathname.startsWith('/admin') ? 'bg-purple-50 text-purple-700' : 'text-gray-700 hover:bg-gray-100'
+            className={`mt-4 flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+              pathname.startsWith('/admin') ? 'bg-[#1F5F6B] text-[#E8DCCB]' : 'text-[#E8DCCB]/70 hover:bg-[#1F5F6B]/50 hover:text-[#E8DCCB]'
             }`}
           >
             <Shield size={18} />
@@ -51,10 +56,10 @@ export default function Sidebar({ user }: { user: any }) {
           </Link>
         )}
       </nav>
-      <div className="border-t p-4">
+      <div className="border-t border-[#1F5F6B] p-3">
         <button
           onClick={() => signOut({ callbackUrl: '/login' })}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#E8DCCB]/70 transition-colors hover:bg-[#1F5F6B]/50 hover:text-[#E8DCCB]"
         >
           <LogOut size={18} />
           Déconnexion

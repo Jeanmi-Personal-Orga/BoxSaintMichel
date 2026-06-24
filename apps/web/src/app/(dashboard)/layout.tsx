@@ -7,7 +7,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!session) redirect('/login')
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-[#F3F5F7]">
       <Sidebar user={session.user} />
       <main className="flex-1 p-8">{children}</main>
     </div>

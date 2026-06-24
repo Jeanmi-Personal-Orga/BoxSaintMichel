@@ -1,4 +1,4 @@
-# Spécifications fonctionnelles
+# Spécifications fonctionnelles — MyLocation
 
 
 - Compte admin par défaut (seed) : **`admin@admin.fr`** / **`admin1234`**

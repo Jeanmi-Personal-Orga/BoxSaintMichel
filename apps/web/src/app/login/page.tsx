@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { MapPin } from 'lucide-react'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -25,11 +26,7 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/callback/credentials', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          csrfToken,
-          email,
-          password,
-        }),
+        body: new URLSearchParams({ csrfToken, email, password }),
       })
 
       if (res.ok) {
@@ -46,10 +43,14 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
+    <div className="flex min-h-screen items-center justify-center bg-[#F3F5F7]">
       <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-center text-2xl">BoxSaintMichel</CardTitle>
+        <CardHeader className="items-center text-center">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0F1B2D]">
+            <MapPin size={24} className="text-[#E8DCCB]" />
+          </div>
+          <CardTitle className="text-2xl text-[#0F1B2D]">MyLocation</CardTitle>
+          <p className="text-sm text-muted-foreground">Gestion locative</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -64,7 +65,7 @@ export default function LoginPage() {
               <label className="text-sm font-medium">Mot de passe</label>
               <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full bg-[#0F1B2D] text-[#E8DCCB] hover:bg-[#1F5F6B]" disabled={loading}>
               {loading ? 'Connexion...' : 'Se connecter'}
             </Button>
           </form>

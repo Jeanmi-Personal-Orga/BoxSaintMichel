@@ -1,4 +1,4 @@
-# BoxSaintMichel
+# MyLocation
 
 Application web de gestion locative — visualisation des baux, gestion des locataires, import/export PDF, synchronisation email, et contrôle d'accès par dossier.
 
@@ -46,4 +46,4 @@ Voir le [rapport de benchmark complet](docs/benchmark.md).
 
 ## Licence
 
-Apache 2.0
+Apache 2.0 — © 2026 Valentin (jeanmiii)
