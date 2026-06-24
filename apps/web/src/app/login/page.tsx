@@ -1,6 +1,5 @@
 'use client'
 
-import { signIn } from 'next-auth/react'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -12,15 +11,37 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    const res = await signIn('credentials', { email, password, redirect: false })
-    if (res?.error) {
-      setError('Email ou mot de passe invalide')
-    } else {
-      router.push('/')
+    setLoading(true)
+
+    try {
+      const csrf = await fetch('/api/auth/csrf')
+      const { csrfToken } = await csrf.json()
+
+      const res = await fetch('/api/auth/callback/credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          csrfToken,
+          email,
+          password,
+        }),
+      })
+
+      if (res.ok) {
+        router.push('/')
+        router.refresh()
+      } else {
+        setError('Email ou mot de passe invalide')
+      }
+    } catch {
+      setError('Erreur de connexion')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -43,7 +64,9 @@ export default function LoginPage() {
               <label className="text-sm font-medium">Mot de passe</label>
               <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
-            <Button type="submit" className="w-full">Se connecter</Button>
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? 'Connexion...' : 'Se connecter'}
+            </Button>
           </form>
         </CardContent>
       </Card>
