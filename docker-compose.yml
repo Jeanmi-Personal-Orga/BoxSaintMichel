@@ -1,16 +1,33 @@
 services:
+  db:
+    image: postgres:16-alpine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${DB_USER:-boxsaintmichel}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-boxsaintmichel}
+      POSTGRES_DB: ${DB_NAME:-boxsaintmichel}
+      PGPORT: ${DB_PORT:-1001}
+    ports:
+      - "${DB_PORT:-1001}:${DB_PORT:-1001}"
+    healthcheck:
+      test: pg_isready -U ${DB_USER:-boxsaintmichel} -p ${DB_PORT:-1001}
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   app:
     build: .
     ports:
-      - "4000:4000"
+      - "${PORT:-4000}:${PORT:-4000}"
     env_file: .env
-    environment:
-      DATABASE_URL: postgresql://${DB_USER:-boxsaintmichel}:${DB_PASSWORD:-boxsaintmichel}@db:1001/${DB_NAME:-boxsaintmichel}
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: wget -qO- http://127.0.0.1:4000/api/health
+      test: wget -qO- http://127.0.0.1:${PORT:-4000}/api/health
       interval: 5s
       timeout: 5s
       retries: 20
@@ -19,37 +36,13 @@ services:
       - uploads:/app/uploads
     restart: unless-stopped
 
-  db:
-    image: postgres:16-alpine
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    environment:
-      POSTGRES_USER: ${DB_USER:-boxsaintmichel}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-boxsaintmichel}
-      POSTGRES_DB: ${DB_NAME:-boxsaintmichel}
-      PGPORT: 1001
-    ports:
-      - "1001:1001"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-boxsaintmichel} -p 1001"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
     ports:
       - "3000:3000"
-    environment:
-      NEXT_PUBLIC_API_URL: http://app:4000
-      AUTH_SECRET: dev-secret-change-in-production
-      AUTH_URL: http://localhost:3000
-      AUTH_TRUSTED_HOST: http://localhost:3000
-      NEXTAUTH_SECRET: dev-secret-change-in-production
-      NEXTAUTH_URL: http://localhost:3000
+    env_file: .env
     depends_on:
       app:
         condition: service_healthy
