@@ -150,7 +150,7 @@ export default function SiteDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         ) : site ? (
@@ -218,7 +218,7 @@ export default function SiteDetailDialog({
                 </div>
               </div>
 
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {site.folders?.map((f: any) => {
                   const tenant = f.leases?.[0]?.tenant
                   const variant = f.status === 'occupe' ? 'default' as const
