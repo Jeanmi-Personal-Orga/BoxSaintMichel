@@ -24,6 +24,17 @@ enum EmailSource {
   outlook
 }
 
+enum PropertyType {
+  APPARTEMENT
+  MAISON
+  STUDIO
+  COMMERCIAL
+  BUREAU
+  PARKING
+  TERRAIN
+  AUTRE
+}
+
 model User {
   id          String   @id @default(uuid()) @db.Uuid
   email       String   @unique
@@ -38,11 +49,12 @@ model User {
 }
 
 model Site {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String       @id @default(uuid()) @db.Uuid
   name      String
   address   String?
   photo     String?
-  createdAt DateTime @default(now()) @map("created_at")
+  type      PropertyType @default(AUTRE)
+  createdAt DateTime     @default(now()) @map("created_at")
   folders   Folder[]
 
   @@map("sites")

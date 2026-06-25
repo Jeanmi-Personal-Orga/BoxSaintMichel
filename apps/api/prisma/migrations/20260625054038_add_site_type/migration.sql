@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "PropertyType" AS ENUM ('APPARTEMENT', 'MAISON', 'STUDIO', 'COMMERCIAL', 'BUREAU', 'PARKING', 'TERRAIN', 'AUTRE');
+
+-- AlterTable
+ALTER TABLE "sites" ADD COLUMN     "type" "PropertyType" NOT NULL DEFAULT 'AUTRE';
