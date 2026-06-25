@@ -150,7 +150,7 @@ export default function SiteDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[95vh] w-[calc(100vw-300px)] overflow-y-auto">
+      <DialogContent className="max-h-[95vh] w-[calc(100vw-300px)] max-w-none overflow-y-auto">
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         ) : site ? (
