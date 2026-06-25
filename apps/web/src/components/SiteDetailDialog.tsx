@@ -43,6 +43,9 @@ export default function SiteDetailDialog({
 
   // Add tenant (create folder + lease in one)
   const [addTenantOpen, setAddTenantOpen] = useState(false)
+  const [allTenants, setAllTenants] = useState<any[]>([])
+  const [selectedTenantIds, setSelectedTenantIds] = useState<string[]>([])
+  const [showNewTenantForm, setShowNewTenantForm] = useState(false)
   const [newTenant, setNewTenant] = useState({ firstName: '', lastName: '', phone: '', email: '' })
   const [newFolderNameForTenant, setNewFolderNameForTenant] = useState('')
 
@@ -58,6 +61,21 @@ export default function SiteDetailDialog({
       })
       .finally(() => setLoading(false))
   }, [open, siteId, token])
+
+  useEffect(() => {
+    if (!addTenantOpen) return
+    apiFetchAuth('/api/tenants', token).then(setAllTenants)
+    setSelectedTenantIds([])
+    setShowNewTenantForm(false)
+    setNewTenant({ firstName: '', lastName: '', phone: '', email: '' })
+    setNewFolderNameForTenant('')
+  }, [addTenantOpen, token])
+
+  function toggleTenant(id: string) {
+    setSelectedTenantIds((prev) =>
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
+    )
+  }
 
   async function handleEdit(e: React.FormEvent) {
     e.preventDefault()
@@ -86,26 +104,42 @@ export default function SiteDetailDialog({
   async function handleAddTenant(e: React.FormEvent) {
     e.preventDefault()
     if (!site) return
-    const tenant = await apiFetchAuth('/api/tenants', token, {
-      method: 'POST',
-      body: JSON.stringify(newTenant),
-    })
-    const folderName = newFolderNameForTenant || `${newTenant.firstName} ${newTenant.lastName}`
+    const tenantIds = [...selectedTenantIds]
+
+    if (newTenant.firstName && newTenant.lastName) {
+      const created = await apiFetchAuth('/api/tenants', token, {
+        method: 'POST',
+        body: JSON.stringify(newTenant),
+      })
+      tenantIds.push(created.id)
+    }
+
+    if (tenantIds.length === 0) return
+
+    const folderName = newFolderNameForTenant || (tenantIds.length === 1
+      ? allTenants.find((t) => t.id === tenantIds[0])?.firstName + ' ' + allTenants.find((t) => t.id === tenantIds[0])?.lastName
+      : `Location ${site.folders.length + 1}`)
     const folder = await apiFetchAuth('/api/folders', token, {
       method: 'POST',
       body: JSON.stringify({ name: folderName, siteId: site.id }),
     })
-    await apiFetchAuth('/api/leases', token, {
-      method: 'POST',
-      body: JSON.stringify({
-        folderId: folder.id,
-        tenantId: tenant.id,
-        startDate: new Date().toISOString().split('T')[0],
-        rentAmount: 0,
-        depositAmount: 0,
-      }),
-    })
+
+    for (const tenantId of tenantIds) {
+      await apiFetchAuth('/api/leases', token, {
+        method: 'POST',
+        body: JSON.stringify({
+          folderId: folder.id,
+          tenantId,
+          startDate: new Date().toISOString().split('T')[0],
+          rentAmount: 0,
+          depositAmount: 0,
+        }),
+      })
+    }
+
     setAddTenantOpen(false)
+    setSelectedTenantIds([])
+    setShowNewTenantForm(false)
     setNewTenant({ firstName: '', lastName: '', phone: '', email: '' })
     setNewFolderNameForTenant('')
     const updated = await apiFetchAuth(`/api/sites/${site.id}`, token)
@@ -116,7 +150,7 @@ export default function SiteDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-4xl">
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         ) : site ? (
@@ -184,7 +218,7 @@ export default function SiteDetailDialog({
                 </div>
               </div>
 
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {site.folders?.map((f: any) => {
                   const tenant = f.leases?.[0]?.tenant
                   const variant = f.status === 'occupe' ? 'default' as const
@@ -232,34 +266,76 @@ export default function SiteDetailDialog({
             </Dialog>
 
             <Dialog open={addTenantOpen} onOpenChange={setAddTenantOpen}>
-              <DialogContent>
+              <DialogContent className="max-w-lg">
                 <DialogHeader><DialogTitle>Ajouter un locataire</DialogTitle></DialogHeader>
                 <form onSubmit={handleAddTenant} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Prénom</label>
-                      <Input value={newTenant.firstName} onChange={(e) => setNewTenant({ ...newTenant, firstName: e.target.value })} required />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Nom</label>
-                      <Input value={newTenant.lastName} onChange={(e) => setNewTenant({ ...newTenant, lastName: e.target.value })} required />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Téléphone</label>
-                      <Input value={newTenant.phone} onChange={(e) => setNewTenant({ ...newTenant, phone: e.target.value })} />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Email</label>
-                      <Input type="email" value={newTenant.email} onChange={(e) => setNewTenant({ ...newTenant, email: e.target.value })} />
-                    </div>
-                  </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Nom du dossier (optionnel)</label>
-                    <Input value={newFolderNameForTenant} onChange={(e) => setNewFolderNameForTenant(e.target.value)} placeholder="Laissez vide pour utiliser le nom du locataire" />
+                    <label className="text-sm font-medium">Locataires existants</label>
+                    {allTenants.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">Aucun locataire existant.</p>
+                    ) : (
+                      <div className="max-h-40 space-y-1 overflow-y-auto rounded border p-2">
+                        {allTenants.map((t: any) => (
+                          <label
+                            key={t.id}
+                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedTenantIds.includes(t.id)}
+                              onChange={() => toggleTenant(t.id)}
+                              className="h-4 w-4 rounded border-gray-300 text-primary accent-primary"
+                            />
+                            {t.firstName} {t.lastName}
+                            {t.email && <span className="text-muted-foreground">— {t.email}</span>}
+                          </label>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <Button type="submit">Ajouter</Button>
+
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowNewTenantForm(!showNewTenantForm)}
+                      className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                    >
+                      <Plus size={14} /> {showNewTenantForm ? 'Annuler' : 'Créer un nouveau locataire'}
+                    </button>
+                  </div>
+
+                  {showNewTenantForm && (
+                    <div className="space-y-3 rounded border p-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium">Prénom</label>
+                          <Input value={newTenant.firstName} onChange={(e) => setNewTenant({ ...newTenant, firstName: e.target.value })} />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium">Nom</label>
+                          <Input value={newTenant.lastName} onChange={(e) => setNewTenant({ ...newTenant, lastName: e.target.value })} />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium">Téléphone</label>
+                          <Input value={newTenant.phone} onChange={(e) => setNewTenant({ ...newTenant, phone: e.target.value })} />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium">Email</label>
+                          <Input type="email" value={newTenant.email} onChange={(e) => setNewTenant({ ...newTenant, email: e.target.value })} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium">Nom du dossier</label>
+                    <Input value={newFolderNameForTenant} onChange={(e) => setNewFolderNameForTenant(e.target.value)} placeholder="Laissez vide pour auto-générer" />
+                  </div>
+                  <Button type="submit" disabled={selectedTenantIds.length === 0 && (!newTenant.firstName || !newTenant.lastName)}>
+                    Ajouter
+                  </Button>
                 </form>
               </DialogContent>
             </Dialog>
