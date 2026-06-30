@@ -13,6 +13,12 @@ enum Role {
   viewer
 }
 
+enum InvitationStatus {
+  pending
+  accepted
+  expired
+}
+
 enum FolderStatus {
   libre
   occupe
@@ -32,6 +38,7 @@ enum PropertyType {
   BUREAU
   PARKING
   TERRAIN
+  BOX
   AUTRE
 }
 
@@ -45,17 +52,26 @@ model User {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
+  ownedSites     Site[]          @relation("SiteOwner")
+  siteMemberships SiteUser[]
+  invitations    SiteInvitation[]
+
   @@map("users")
 }
 
 model Site {
-  id        String       @id @default(uuid()) @db.Uuid
+  id        String         @id @default(uuid()) @db.Uuid
   name      String
   address   String?
   photo     String?
-  type      PropertyType @default(AUTRE)
+  types     PropertyType[] @default([AUTRE])
   createdAt DateTime     @default(now()) @map("created_at")
-  folders   Folder[]
+  createdById String?    @map("created_by_id") @db.Uuid
+  createdBy   User?      @relation("SiteOwner", fields: [createdById], references: [id], onDelete: SetNull)
+
+  folders    Folder[]
+  members    SiteUser[]
+  invitations SiteInvitation[]
 
   @@map("sites")
 }
@@ -84,6 +100,7 @@ model Tenant {
   email        String?
   ribEncrypted String?  @map("rib_encrypted")
   ribIv        String?  @map("rib_iv")
+  ribCode      String?  @map("rib_code")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
   leases       Lease[]
@@ -92,20 +109,54 @@ model Tenant {
 }
 
 model Lease {
-  id            String   @id @default(uuid()) @db.Uuid
-  folderId      String   @map("folder_id") @db.Uuid
-  folder        Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
-  tenantId      String   @map("tenant_id") @db.Uuid
-  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  startDate     DateTime @map("start_date") @db.Date
+  id            String    @id @default(uuid()) @db.Uuid
+  folderId      String    @map("folder_id") @db.Uuid
+  folder        Folder    @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  tenantId      String    @map("tenant_id") @db.Uuid
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  startDate     DateTime  @map("start_date") @db.Date
   endDate       DateTime? @map("end_date") @db.Date
-  rentAmount    Decimal  @map("rent_amount") @db.Decimal(10, 2)
-  depositAmount Decimal  @map("deposit_amount") @db.Decimal(10, 2)
-  leasePdf      String?  @map("lease_pdf")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  rentAmount    Decimal   @map("rent_amount") @db.Decimal(10, 2)
+  depositAmount Decimal   @map("deposit_amount") @db.Decimal(10, 2)
+  leasePdf      String?   @map("lease_pdf")
+  pdfCode       String?   @map("pdf_code")
+  pdfs          Json?     @map("pdfs")
+  photos        String[]  @map("photos")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
   @@map("leases")
+}
+
+model SiteUser {
+  id        String   @id @default(uuid()) @db.Uuid
+  siteId    String   @map("site_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      Role     @default(viewer)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, userId])
+  @@map("site_users")
+}
+
+model SiteInvitation {
+  id        String           @id @default(uuid()) @db.Uuid
+  siteId    String           @map("site_id") @db.Uuid
+  email     String
+  role      Role             @default(viewer)
+  token     String           @unique
+  status    InvitationStatus @default(pending)
+  invitedById String         @map("invited_by_id") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at")
+  expiresAt  DateTime        @map("expires_at")
+
+  site       Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  invitedBy  User @relation(fields: [invitedById], references: [id])
+
+  @@map("site_invitations")
 }
 
 model Email {

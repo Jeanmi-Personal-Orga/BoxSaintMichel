@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { prisma } from '../lib/prisma.js'
+import { hashPassword, verifyPassword } from '../lib/auth.js'
+import { encrypt, decrypt } from '../lib/encryption.js'
 
 export async function tenantRoutes(app: FastifyInstance) {
   app.get('/api/tenants', async () => {
@@ -46,5 +48,33 @@ export async function tenantRoutes(app: FastifyInstance) {
     } catch {
       return reply.status(404).send({ error: 'Locataire introuvable' })
     }
+  })
+
+  app.post('/api/tenants/:id/rib', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const { code, rib } = request.body as { code: string; rib: string }
+    if (!/^\d{6}$/.test(code)) return reply.status(400).send({ error: 'Le code doit contenir exactement 6 chiffres' })
+    const tenant = await prisma.tenant.findUnique({ where: { id } })
+    if (!tenant) return reply.status(404).send({ error: 'Locataire introuvable' })
+    const { encrypted, iv } = encrypt(rib)
+    const ribCode = hashPassword(code)
+    await prisma.tenant.update({ where: { id }, data: { ribEncrypted: encrypted, ribIv: iv, ribCode } })
+    return { message: 'RIB mis à jour' }
+  })
+
+  app.post('/api/tenants/:id/verify-rib', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const { code } = request.body as { code: string }
+    if (!/^\d{6}$/.test(code)) return reply.status(400).send({ error: 'Le code doit contenir exactement 6 chiffres' })
+    const tenant = await prisma.tenant.findUnique({ where: { id } })
+    if (!tenant) return reply.status(404).send({ error: 'Locataire introuvable' })
+    if (!tenant.ribCode || !tenant.ribEncrypted || !tenant.ribIv) {
+      return reply.status(404).send({ error: 'Aucun RIB enregistré' })
+    }
+    if (!verifyPassword(code, tenant.ribCode)) {
+      return reply.status(401).send({ error: 'Code invalide' })
+    }
+    const rib = decrypt(tenant.ribEncrypted, tenant.ribIv)
+    return { rib }
   })
 }

@@ -30,6 +30,7 @@ const nextAuthResult: any = NextAuth({
     async jwt({ token, user }: any) {
       if (user) {
         token.id = user.id
+        token.name = user.name
         token.role = user.role
         token.token = user.token
       }
@@ -37,6 +38,7 @@ const nextAuthResult: any = NextAuth({
     },
     async session({ session, token }: any) {
       session.user.id = token.id
+      session.user.name = token.name
       session.user.role = token.role
       session.token = token.token
       return session

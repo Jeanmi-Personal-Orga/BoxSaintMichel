@@ -11,7 +11,7 @@ export async function folderRoutes(app: FastifyInstance) {
       include: {
         site: true,
         _count: { select: { leases: true } },
-        leases: { include: { tenant: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+        leases: { include: { tenant: true }, orderBy: { createdAt: 'desc' } },
       },
       orderBy: { name: 'asc' },
     })
@@ -28,8 +28,8 @@ export async function folderRoutes(app: FastifyInstance) {
   })
 
   app.post('/api/folders', async (request, reply) => {
-    const { name, siteId, photo } = request.body as { name: string; siteId: string; photo?: string }
-    const folder = await prisma.folder.create({ data: { name, siteId, photo } })
+    const { name, siteId, photo, status } = request.body as { name: string; siteId: string; photo?: string; status?: FolderStatus }
+    const folder = await prisma.folder.create({ data: { name, siteId, photo, status } })
     return reply.status(201).send(folder)
   })
 

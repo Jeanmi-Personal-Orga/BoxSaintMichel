@@ -8,6 +8,7 @@ import { folderRoutes } from './routes/folders.js'
 import { tenantRoutes } from './routes/tenants.js'
 import { leaseRoutes } from './routes/leases.js'
 import { userRoutes } from './routes/users.js'
+import { invitationRoutes } from './routes/invitations.js'
 
 const app = Fastify({ logger: true })
 
@@ -22,6 +23,7 @@ await folderRoutes(app)
 await tenantRoutes(app)
 await leaseRoutes(app)
 await app.register(userRoutes)
+await invitationRoutes(app)
 
 const start = async () => {
   try {

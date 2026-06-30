@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { LayoutDashboard, Building2, FolderKanban, Users, FileText, Shield, LogOut } from 'lucide-react'
+import { LayoutDashboard, Building2, FolderKanban, Users, FileText, Shield, LogOut, Mail } from 'lucide-react'
 
 const links = [
   { href: '/', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -23,6 +23,7 @@ export default function Sidebar({ user }: { user: any }) {
         <img src="/assets/LogoMyLocation-icon.svg" alt="MyLocation" className="h-9 w-9" />
         <div>
           <h2 className="text-lg font-bold">MyLocation</h2>
+          {user?.name && <p className="text-sm font-medium text-[#E8DCCB]">{user.name}</p>}
           <p className="text-xs text-[#E8DCCB]/60">{user?.email}</p>
         </div>
       </div>
@@ -43,6 +44,15 @@ export default function Sidebar({ user }: { user: any }) {
             </Link>
           )
         })}
+        <Link
+          href="/invitations"
+          className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+            pathname === '/invitations' ? 'bg-[#1F5F6B] text-[#E8DCCB]' : 'text-[#E8DCCB]/70 hover:bg-[#1F5F6B]/50 hover:text-[#E8DCCB]'
+          }`}
+        >
+          <Mail size={18} />
+          Invitations
+        </Link>
         {isAdmin && (
           <Link
             href="/admin/users"
