@@ -43,6 +43,7 @@ Le schéma reprend le document tel quel, avec ces ajouts :
 | 1 | `docker compose exec api npx prisma migrate dev` (commande de la charte technique) ne trouve pas le schéma | La commande part de la racine du monorepo, le schéma est dans `apps/api/prisma` | Scripts `db:migrate`, `db:deploy`, `test:db` à la racine : `docker compose exec api npm run db:migrate` fonctionne ; README mis à jour. **La charte technique est à corriger** |
 | 2 | `docker compose run --rm api npm test` : 2 tests échouent | Un conteneur lancé par `run` a un volume `node_modules` neuf, sans client Prisma généré | `pretest` et `pretest:db` lancent `prisma generate` |
 | 3 | CI : `npm run test:db` introuvable à la racine | Script défini seulement dans `apps/api` | Script ajouté à la racine (erreur 1) |
+| 4 | CI : `prisma validate` échoue, « Environment variable not found: DATABASE_URL » | Le schéma lit `env("DATABASE_URL")` même pour une simple validation ; la variable était définie sur la machine, pas dans le job `check` | Valeur fictive de `DATABASE_URL` dans le job `check` |
 
 ## Points du modèle à traiter dans les tâches suivantes
 
