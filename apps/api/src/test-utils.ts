@@ -53,6 +53,10 @@ export async function createCompanyWithRoles(prisma: PrismaClient, run: string) 
 }
 
 export async function deleteRun(prisma: PrismaClient, run: string) {
+  // Baux et échéances d'abord : ils protègent les box et les locataires de la suppression.
+  const leases = { tenant: { company: { name: { contains: run } } } };
+  await prisma.payment.deleteMany({ where: { lease: leases } });
+  await prisma.lease.deleteMany({ where: leases });
   await prisma.company.deleteMany({ where: { name: { contains: run } } });
   await prisma.user.deleteMany({ where: { email: { contains: run } } });
 }
