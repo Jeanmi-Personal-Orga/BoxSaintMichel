@@ -10,17 +10,17 @@
 
 | Cas | Résultat |
 | --- | --- |
-| Base vide | **Passe.** `docker compose down -v`, `up`, puis `npm run db:deploy` applique `20261209115038_init` ; `prisma migrate diff` ne trouve aucun écart entre la base et le schéma |
+| Base vide | **Passe.** `docker compose down -v`, `up`, puis `npm run db:deploy` applique `20261209115038_init` et `20261209120903_partial_unique_indexes` ; `prisma migrate diff` ne trouve aucun écart entre la base et le schéma |
 | Copie de la base du prototype | **Non testé.** Le prototype n'est plus dans le dépôt depuis le reset, et aucune sauvegarde de sa base n'est disponible. À faire avec M3 (#12) dès que la base est retrouvée |
 
 ## Ce qui a été livré
 
 - `apps/api/prisma/schema.prisma` : les 18 tables du document « Modèle de données » (schéma de départ et complément de décembre 2026, avec les champs ajoutés aux tables existantes).
-- Migration `prisma/migrations/20261209115038_init`.
+- Migrations `20261209115038_init` (générée par Prisma) et `20261209120903_partial_unique_indexes` (écrite à la main, voir plus bas).
 - Scripts : `db:migrate`, `db:deploy`, `test:db` à la racine et dans `apps/api`.
 - Tests :
   - `shared-enums.test.ts` : les constantes de `packages/shared` (rôles, statuts des box) restent identiques aux enums Prisma ;
-  - `schema.db.test.ts` (6 tests d'intégration sur une vraie base) : valeurs par défaut d'un box et d'un bail, unicité des adhésions, des références de box, des références de virement, des échéances par mois et des relances par niveau, interdiction de supprimer un box qui a un bail.
+  - `schema.db.test.ts` (8 tests d'intégration sur une vraie base) : valeurs par défaut d'un box et d'un bail, unicité des adhésions, des références de box, des références de virement, des échéances par mois et des relances par niveau, un seul bail actif par box, un seul dépôt par bail, interdiction de supprimer un box qui a un bail. Les deux tests d'index partiels ont été vérifiés en échec sans les index.
 - CI (job `compose`) : migrations sur base vide, contrôle d'écart schéma / base, tests unitaires et d'intégration dans Docker.
 
 ## Choix faits par rapport au document
@@ -36,6 +36,19 @@ Le schéma reprend le document tel quel, avec ces ajouts :
 | `Document.validUntil` en date seule (`@db.Date`) | Date d'expiration d'une pièce, sans heure |
 | `Lease.signatureMode` à PAPER par défaut | « PAPER pendant la bêta » d'après le document |
 
+## Index uniques partiels (décision du 9 décembre 2026)
+
+Deux règles sont vérifiées par l'API **et** garanties par la base :
+
+| Index | Règle |
+| --- | --- |
+| `Lease_unitId_active_key` : `Lease(unitId) WHERE status = 'ACTIVE'` | Un box n'a qu'un seul bail actif (règle 1) |
+| `Payment_leaseId_deposit_key` : `Payment(leaseId) WHERE kind = 'DEPOSIT'` | Un seul dépôt de garantie par bail. L'unicité (`leaseId`, `kind`, `period`) ne le couvre pas : `period` est vide pour un dépôt, et PostgreSQL considère deux valeurs vides comme différentes |
+
+Prisma 6 ne sait pas décrire ces index dans `schema.prisma` : ils sont écrits à la main dans la migration `20261209120903_partial_unique_indexes`. **Vérifié** : Prisma les ignore ensuite. `prisma migrate diff` ne signale aucun écart, et une migration générée après coup est vide (il ne cherche pas à les supprimer).
+
+> Toute nouvelle règle de ce type suit le même chemin : migration créée avec `prisma migrate dev --create-only`, SQL écrit à la main, test d'intégration qui échoue sans l'index.
+
 ## Erreurs rencontrées et corrections
 
 | # | Erreur | Cause | Correction |
@@ -44,10 +57,10 @@ Le schéma reprend le document tel quel, avec ces ajouts :
 | 2 | `docker compose run --rm api npm test` : 2 tests échouent | Un conteneur lancé par `run` a un volume `node_modules` neuf, sans client Prisma généré | `pretest` et `pretest:db` lancent `prisma generate` |
 | 3 | CI : `npm run test:db` introuvable à la racine | Script défini seulement dans `apps/api` | Script ajouté à la racine (erreur 1) |
 | 4 | CI : `prisma validate` échoue, « Environment variable not found: DATABASE_URL » | Le schéma lit `env("DATABASE_URL")` même pour une simple validation ; la variable était définie sur la machine, pas dans le job `check` | Valeur fictive de `DATABASE_URL` dans le job `check` |
+| 5 | Première version de ce rapport : « Prisma 6 supprimerait un index partiel à la migration suivante » | Hypothèse non vérifiée | Testé : faux, Prisma 6 ignore ces index. Les index partiels ont été ajoutés (voir plus haut) |
 
 ## Points du modèle à traiter dans les tâches suivantes
 
-1. **Un seul bail actif par box (A5)** : un index unique partiel (`WHERE status = 'ACTIVE'`) le garantirait en base, mais Prisma 6 ne sait pas le décrire et le supprimerait à la migration suivante. La règle doit être appliquée par l'API, dans une transaction.
-2. **Dépôt de garantie (A5, P1)** : l'unicité (`leaseId`, `kind`, `period`) ne protège pas les échéances DEPOSIT, dont `period` est vide (PostgreSQL considère deux valeurs vides comme différentes). L'API doit empêcher un second dépôt pour un même bail.
-3. **Auteurs des actions** (`decidedById`, `confirmedById`, `uploadedById`, `reviewedById`, `requestedById`) : simples identifiants, sans clé étrangère, comme dans le document. L'historique survit à la suppression d'un compte, mais la base ne vérifie pas que l'utilisateur existe.
-4. **Statut du box** : stocké dans `Unit.status` mais « déduit des demandes et des baux » (règle 2). Il devra être recalculé par l'API à chaque changement de demande ou de bail (A4, A5).
+1. **Bail actif et dépôt (A5, P1)** : la base refuse les doublons (index partiels ci-dessus). L'API doit vérifier avant d'écrire, pour renvoyer un message clair, et traduire l'erreur d'unicité de Prisma (`P2002`) si deux requêtes arrivent en même temps.
+2. **Auteurs des actions** (`decidedById`, `confirmedById`, `uploadedById`, `reviewedById`, `requestedById`) : simples identifiants, sans clé étrangère, comme dans le document. L'historique survit à la suppression d'un compte, mais la base ne vérifie pas que l'utilisateur existe.
+3. **Statut du box** : stocké dans `Unit.status` mais « déduit des demandes et des baux » (règle 2). Il devra être recalculé par l'API à chaque changement de demande ou de bail (A4, A5).

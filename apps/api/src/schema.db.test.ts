@@ -100,6 +100,34 @@ describe('schéma Prisma (base migrée)', () => {
     ).rejects.toSatisfy(isUniqueViolation);
   });
 
+  it("n'accepte qu'un seul bail actif par box (index partiel)", async () => {
+    const base = { unitId, tenantId, startDate: new Date('2027-03-01'), monthlyRentCents: 9000 };
+    await prisma.lease.create({
+      data: { ...base, depositCents: 0, paymentReference: `LBX-${run}-A`, status: 'ACTIVE' },
+    });
+    // Un second bail actif est refusé ; un bail terminé reste possible.
+    await expect(
+      prisma.lease.create({
+        data: { ...base, depositCents: 0, paymentReference: `LBX-${run}-B`, status: 'ACTIVE' },
+      }),
+    ).rejects.toSatisfy(isUniqueViolation);
+    await prisma.lease.create({
+      data: { ...base, depositCents: 0, paymentReference: `LBX-${run}-C`, status: 'ENDED' },
+    });
+  });
+
+  it("n'accepte qu'un seul dépôt de garantie par bail (index partiel)", async () => {
+    const lease = await prisma.lease.findFirstOrThrow({ where: { unitId, status: 'DRAFT' } });
+    const deposit = {
+      leaseId: lease.id,
+      kind: 'DEPOSIT' as const,
+      amountDueCents: 9000,
+      dueDate: new Date('2027-01-01'),
+    };
+    await prisma.payment.create({ data: deposit });
+    await expect(prisma.payment.create({ data: deposit })).rejects.toSatisfy(isUniqueViolation);
+  });
+
   it('empêche de supprimer un box qui a un bail (historique conservé)', async () => {
     await expect(prisma.unit.delete({ where: { id: unitId } })).rejects.toThrow();
   });
