@@ -1,26 +1,81 @@
 import cors from '@fastify/cors';
-import type { HealthResponse } from '@loumybox/shared';
-import Fastify from 'fastify';
+import jwt from '@fastify/jwt';
+import rateLimit from '@fastify/rate-limit';
+import type { ApiErrorBody } from '@loumybox/shared';
+import type { PrismaClient } from '@prisma/client';
+import Fastify, { type FastifyError } from 'fastify';
+import { accessControl, readAccessToken } from './auth/access.ts';
 import { config } from './config.ts';
+import { AppError } from './errors.ts';
+import { authRoutes } from './routes/auth.ts';
+import { companyRoutes } from './routes/companies.ts';
+import { healthRoutes } from './routes/health.ts';
+import { meRoutes } from './routes/me.ts';
 
-export type DatabasePing = () => Promise<void>;
+export type AppOptions = {
+  prisma: PrismaClient;
+  /** Par défaut : requête `SELECT 1` sur la base. */
+  pingDatabase?: () => Promise<void>;
+};
 
-/** Construit l'application Fastify. La base est injectée pour pouvoir tester sans PostgreSQL. */
-export function buildApp({ pingDatabase }: { pingDatabase: DatabasePing }) {
+const errorBody = (code: string, message: string, details?: unknown): ApiErrorBody => ({
+  error: { code, message, ...(details === undefined ? {} : { details }) },
+});
+
+/** Construit l'application Fastify. Prisma est injecté pour pouvoir tester avec une base dédiée. */
+export function buildApp({ prisma, pingDatabase }: AppOptions) {
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
 
-  void app.register(cors, { origin: config.corsOrigin });
-
-  app.get('/health', async (_request, reply): Promise<HealthResponse> => {
-    try {
-      await pingDatabase();
-      return { status: 'ok', database: 'up' };
-    } catch (error) {
-      app.log.error(error, 'base de données injoignable');
-      reply.code(503);
-      return { status: 'degraded', database: 'down' };
+  app.setErrorHandler((error: FastifyError | AppError, request, reply) => {
+    if (error instanceof AppError) {
+      return reply.code(error.statusCode).send(errorBody(error.code, error.message, error.details));
     }
+    if (error.statusCode === 429) {
+      return reply
+        .code(429)
+        .send(
+          errorBody('TOO_MANY_REQUESTS', 'Trop de tentatives, réessayez dans quelques minutes.'),
+        );
+    }
+    if (error.statusCode && error.statusCode < 500) {
+      // Erreurs de Fastify : JSON illisible, corps trop gros, etc.
+      return reply.code(error.statusCode).send(errorBody('VALIDATION_ERROR', error.message));
+    }
+    request.log.error(error);
+    return reply
+      .code(500)
+      .send(errorBody('INTERNAL_ERROR', 'Erreur interne, réessayez plus tard.'));
   });
+  app.setNotFoundHandler((_request, reply) => {
+    reply.code(404).send(errorBody('NOT_FOUND', 'Introuvable.'));
+  });
+
+  void app.register(cors, { origin: config.corsOrigin });
+  void app.register(jwt, { secret: config.jwtSecret });
+  // 300 requêtes par minute et par utilisateur connecté, sinon par adresse IP (spécification).
+  void app.register(rateLimit, {
+    max: 300,
+    timeWindow: '1 minute',
+    keyGenerator: (request) => {
+      try {
+        return `user:${readAccessToken(app, request.headers.authorization).sub}`;
+      } catch {
+        return `ip:${request.ip}`;
+      }
+    },
+  });
+  void app.register(accessControl, { prisma });
+
+  void app.register(healthRoutes, {
+    pingDatabase:
+      pingDatabase ??
+      (async () => {
+        await prisma.$queryRaw`SELECT 1`;
+      }),
+  });
+  void app.register(authRoutes, { prisma });
+  void app.register(meRoutes, { prisma });
+  void app.register(companyRoutes, { prisma });
 
   return app;
 }

@@ -1,8 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { type Prisma, PrismaClient } from '@prisma/client';
+import { hashPassword } from '../auth/passwords.ts';
 import {
   companies,
   dayOf,
+  DEMO_PASSWORD,
   monthStart,
   owners,
   remindersDue,
@@ -11,8 +13,6 @@ import {
   unpaidStatus,
 } from './data.ts';
 
-// Les comptes de démo n'ont pas encore de mot de passe : le hachage est choisi en A1 (#14).
-const NO_LOGIN = '!seed-no-login';
 const PAYMENT_DAY = 5;
 
 /** Vide toutes les tables métier (pas la table des migrations). */
@@ -25,9 +25,9 @@ async function truncateAll(prisma: PrismaClient) {
   await prisma.$executeRawUnsafe(`TRUNCATE ${list} CASCADE`);
 }
 
-const user = (p: SeedPerson, today: Date): Prisma.UserCreateInput => ({
+const user = (p: SeedPerson, today: Date, passwordHash: string): Prisma.UserCreateInput => ({
   ...p,
-  passwordHash: NO_LOGIN,
+  passwordHash,
   acceptedTermsAt: today,
 });
 
@@ -40,15 +40,16 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
     throw new Error('Seed refusé en production : il efface toutes les données.');
   }
 
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
   await truncateAll(prisma);
 
   await prisma.$transaction(
     async (tx) => {
       // ── Comptes ────────────────────────────────────────────────────────────────
-      const mainOwner = await tx.user.create({ data: user(owners.main, today) });
-      const cfvOwner = await tx.user.create({ data: user(owners.cfv, today) });
-      const sophieUser = await tx.user.create({ data: user(tenants.sophie, today) });
-      const lucasUser = await tx.user.create({ data: user(tenants.lucas, today) });
+      const mainOwner = await tx.user.create({ data: user(owners.main, today, passwordHash) });
+      const cfvOwner = await tx.user.create({ data: user(owners.cfv, today, passwordHash) });
+      const sophieUser = await tx.user.create({ data: user(tenants.sophie, today, passwordHash) });
+      const lucasUser = await tx.user.create({ data: user(tenants.lucas, today, passwordHash) });
 
       // ── Sociétés, sites, box ───────────────────────────────────────────────────
       const created: Record<

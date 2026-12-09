@@ -10,6 +10,9 @@
  * une demande en attente et une visite à confirmer, quel que soit le jour où l'on lance le seed.
  */
 
+/** Mot de passe de tous les comptes de démo (8 caractères dont un chiffre, règle de V1). */
+export const DEMO_PASSWORD = 'demo1234';
+
 export type SeedUnit = { reference: string; monthlyRentCents: number; areaM2: number };
 
 export type SeedPerson = { firstName: string; lastName: string; email: string };
