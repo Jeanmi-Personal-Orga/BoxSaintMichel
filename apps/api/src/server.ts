@@ -3,11 +3,7 @@ import { buildApp } from './app.ts';
 import { config } from './config.ts';
 
 const prisma = new PrismaClient();
-const app = buildApp({
-  pingDatabase: async () => {
-    await prisma.$queryRaw`SELECT 1`;
-  },
-});
+const app = buildApp({ prisma });
 
 const shutdown = async () => {
   await app.close();

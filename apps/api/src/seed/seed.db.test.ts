@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { afterAll, describe, expect, it } from 'vitest';
+import { verifyPassword } from '../auth/passwords.ts';
+import { DEMO_PASSWORD, owners } from './data.ts';
 import { seedDatabase } from './seed.ts';
 
 const prisma = new PrismaClient();
@@ -51,6 +53,11 @@ describe('seed de démonstration', () => {
     });
     expect(sophie.tenant.lastName).toBe('Bernard');
     expect(sophie.payments.every((p) => p.status === 'PAID')).toBe(true);
+  });
+
+  it('donne aux comptes de démo le mot de passe documenté', async () => {
+    const owner = await prisma.user.findUniqueOrThrow({ where: { email: owners.main.email } });
+    expect(await verifyPassword(owner.passwordHash, DEMO_PASSWORD)).toBe(true);
   });
 
   it('refuse de tourner en production', async () => {

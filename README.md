@@ -25,16 +25,27 @@ Pour surcharger une variable, copier `.env.example` en `.env`.
 
 Au premier lancement, créer les tables : `docker compose exec api npm run db:deploy`.
 
-| Action                        | Commande                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| Arrêter                       | `docker compose down`                                                     |
-| Repartir d'une base vide      | `docker compose down -v` puis `docker compose up`                         |
-| Après ajout d'une dépendance  | `docker compose up --build`                                               |
-| Appliquer les migrations      | `docker compose exec api npm run db:migrate`                              |
-| Tests                         | `docker compose run --rm api npm test`                                    |
-| Données de démonstration      | `docker compose exec api npm run db:seed`                                 |
-| Tests d'intégration (base)    | `docker compose exec api npm run test:db` (efface la base, comme le seed) |
-| Lint, format, types (machine) | `npm run lint`, `npm run format`, `npm run typecheck`                     |
+| Action                        | Commande                                                                         |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| Arrêter                       | `docker compose down`                                                            |
+| Repartir d'une base vide      | `docker compose down -v` puis `docker compose up`                                |
+| Après ajout d'une dépendance  | `docker compose up --build -V` (`-V` : recrée les `node_modules` des conteneurs) |
+| Appliquer les migrations      | `docker compose exec api npm run db:migrate`                                     |
+| Tests                         | `docker compose run --rm api npm test`                                           |
+| Données de démonstration      | `docker compose exec api npm run db:seed`                                        |
+| Tests d'intégration (base)    | `docker compose exec api npm run test:db` (efface la base, comme le seed)        |
+| Lint, format, types (machine) | `npm run lint`, `npm run format`, `npm run typecheck`                            |
+
+## Comptes de démonstration
+
+Après `npm run db:seed`, tous les comptes ont le mot de passe `demo1234` :
+
+| Compte                            | Rôle                                      |
+| --------------------------------- | ----------------------------------------- |
+| `proprietaire@demo.loumybox.fr`   | Propriétaire d'ABCSCI, associée de CFVSCI |
+| `cfvsci@demo.loumybox.fr`         | Propriétaire de CFVSCI                    |
+| `sophie.bernard@demo.loumybox.fr` | Locataire (box A07)                       |
+| `lucas.moreau@demo.loumybox.fr`   | Candidat (demande sur le box B18)         |
 
 ## Organisation
 

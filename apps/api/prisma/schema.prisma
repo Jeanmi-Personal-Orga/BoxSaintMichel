@@ -133,8 +133,24 @@ model User {
   memberships     Membership[]
   tenantProfiles  Tenant[]
   visits          Visit[]
+  sessions        Session[]
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
+}
+
+/// Jeton de renouvellement (30 jours), stocké haché. Absent du modèle de données d'origine :
+/// ajouté en A1 pour pouvoir invalider une session à la déconnexion (POST /auth/logout).
+model Session {
+  id        String    @id @default(uuid())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
 }
 
 model Company {
