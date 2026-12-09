@@ -2,7 +2,7 @@ import { type AuthTokens, loginSchema, refreshSchema, registerSchema } from '@lo
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { hashPassword, verifyPassword } from '../auth/passwords.ts';
-import { hashToken, newRefreshToken } from '../auth/tokens.ts';
+import { hashToken, newSecretToken } from '../auth/tokens.ts';
 import { config } from '../config.ts';
 import { AppError, parse } from '../errors.ts';
 
@@ -19,7 +19,7 @@ async function issueTokens(
   prisma: Pick<PrismaClient, 'session'>,
   userId: string,
 ): Promise<AuthTokens> {
-  const refreshToken = newRefreshToken();
+  const refreshToken = newSecretToken();
   await prisma.session.create({
     data: {
       userId,

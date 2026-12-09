@@ -6,16 +6,21 @@ import type { PrismaClient } from '@prisma/client';
 import Fastify, { type FastifyError } from 'fastify';
 import { accessControl, readAccessToken } from './auth/access.ts';
 import { config } from './config.ts';
+import { createSmtpMailer, type Mailer } from './emails/mailer.ts';
 import { AppError } from './errors.ts';
 import { authRoutes } from './routes/auth.ts';
 import { companyRoutes } from './routes/companies.ts';
 import { healthRoutes } from './routes/health.ts';
+import { invitationRoutes } from './routes/invitations.ts';
+import { memberRoutes } from './routes/members.ts';
 import { meRoutes } from './routes/me.ts';
 
 export type AppOptions = {
   prisma: PrismaClient;
   /** Par défaut : requête `SELECT 1` sur la base. */
   pingDatabase?: () => Promise<void>;
+  /** Par défaut : SMTP (Mailpit en développement). */
+  mailer?: Mailer;
 };
 
 const errorBody = (code: string, message: string, details?: unknown): ApiErrorBody => ({
@@ -23,7 +28,7 @@ const errorBody = (code: string, message: string, details?: unknown): ApiErrorBo
 });
 
 /** Construit l'application Fastify. Prisma est injecté pour pouvoir tester avec une base dédiée. */
-export function buildApp({ prisma, pingDatabase }: AppOptions) {
+export function buildApp({ prisma, pingDatabase, mailer = createSmtpMailer() }: AppOptions) {
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
 
   app.setErrorHandler((error: FastifyError | AppError, request, reply) => {
@@ -76,6 +81,8 @@ export function buildApp({ prisma, pingDatabase }: AppOptions) {
   void app.register(authRoutes, { prisma });
   void app.register(meRoutes, { prisma });
   void app.register(companyRoutes, { prisma });
+  void app.register(memberRoutes, { prisma });
+  void app.register(invitationRoutes, { prisma, mailer });
 
   return app;
 }
