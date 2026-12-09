@@ -2,16 +2,24 @@
 
 - **Issue** : #11
 - **Branche** : `feat/m2-prisma-schema`, construite sur `feat/m1-monorepo` (#52)
-- **Statut** : terminé sur base vide ; test sur la base du prototype impossible (voir plus bas)
+- **Statut** : terminé
 
 ## Critère de fin
 
-> La migration passe sur une base vide et sur une copie de la base du prototype.
+> La migration passe sur une base vide.
+
+Critère d'origine : « … et sur une copie de la base du prototype ». **Retiré le 9 décembre 2026** (voir plus bas).
 
 | Cas | Résultat |
 | --- | --- |
 | Base vide | **Passe.** `docker compose down -v`, `up`, puis `npm run db:deploy` applique `20261209115038_init` et `20261209120903_partial_unique_indexes` ; `prisma migrate diff` ne trouve aucun écart entre la base et le schéma |
-| Copie de la base du prototype | **Non testé.** Le prototype n'est plus dans le dépôt depuis le reset, et aucune sauvegarde de sa base n'est disponible. À faire avec M3 (#12) dès que la base est retrouvée |
+
+## Base du prototype : critère retiré
+
+- Les données du prototype étaient **toutes fictives**.
+- Le prototype est encore lisible dans les anciennes PR #1 et #2 (avant le reset). Son seed (`apps/api/prisma/seed.ts`) ne créait qu'un compte `admin@admin.fr` ; son schéma (`User`, `Site`, `Folder`, `Tenant`, `Lease`, `SiteUser`, `SiteInvitation`, `Email`) n'a pas de société ni de rôle par société.
+- Faire passer la migration sur cette base aurait demandé une migration de l'ancien schéma vers le nouveau, pour ne conserver qu'un compte fictif. Le nouveau schéma repart donc d'une migration initiale propre.
+- Conséquence : M3 (#12, reprise des données du prototype) est fermée comme sans objet ; environ une journée est libérée.
 
 ## Ce qui a été livré
 

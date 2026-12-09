@@ -56,4 +56,4 @@ La CI rejoue ce scénario à chaque pull request (job `compose`).
 ## Pour la suite
 
 - M2 (#11) : schéma Prisma complet et première migration.
-- M3 (#12) : les données du prototype ne sont plus dans le dépôt depuis le reset ; il faudra les retrouver.
+- M3 (#12) : fermée comme sans objet, les données du prototype étaient toutes fictives (voir le rapport M2).
