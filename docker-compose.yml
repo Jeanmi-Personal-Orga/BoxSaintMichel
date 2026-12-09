@@ -1,0 +1,93 @@
+# Développement : `docker compose up` lance la base, l'API, le site, Mailpit et MinIO.
+# Les identifiants ci-dessous ne servent qu'en local.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: loumybox
+      POSTGRES_PASSWORD: loumybox
+      POSTGRES_DB: loumybox
+    ports: ['5432:5432']
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'loumybox']
+      interval: 5s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: dev
+      args: { HOST_UID: '${HOST_UID:-1000}', HOST_GID: '${HOST_GID:-1000}' }
+    command: npm run dev -w apps/api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://loumybox:loumybox@db:5432/loumybox
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      S3_ENDPOINT: http://minio:9000
+    ports: ['4000:4000']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      start_period: 60s
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/apps/api/node_modules
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: dev
+      args: { HOST_UID: '${HOST_UID:-1000}', HOST_GID: '${HOST_GID:-1000}' }
+    command: npm run dev -w apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      API_INTERNAL_URL: http://api:4000
+      WATCHPACK_POLLING: 'true' # rechargement fiable sur Mac et Windows
+    ports: ['3000:3000']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      start_period: 60s
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/apps/web/node_modules
+    depends_on: [api]
+
+  mailpit:
+    image: axllent/mailpit
+    ports: ['8025:8025', '1025:1025']
+
+  minio:
+    # Image officielle retirée de Docker Hub fin 2025 : même MinIO, repackagé par Chainguard.
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: loumybox
+      MINIO_ROOT_PASSWORD: loumybox-dev
+    ports: ['9000:9000', '9001:9001']
+    volumes: [minio-data:/data]
+
+volumes:
+  db-data:
+  minio-data:
