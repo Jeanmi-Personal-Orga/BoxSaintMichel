@@ -21,6 +21,9 @@ docker compose up
 
 Pour surcharger une variable, copier `.env.example` en `.env`.
 
+L'application mobile tourne hors de Docker, sur ton téléphone avec Expo Go :
+`cd apps/mobile && npx expo start`, puis scanner le QR code (voir [`apps/mobile`](apps/mobile/README.md)).
+
 ## Commandes
 
 Au premier lancement, créer les tables : `docker compose exec api npm run db:deploy`.
@@ -70,7 +73,7 @@ Exemple : `apps/api/src/sites/fixtures/40-box.xlsx`.
 apps/
 ├── api/      → Fastify + Prisma
 ├── web/      → Next.js (back-office et page publique, phase 3)
-└── mobile/   → Expo (tâche B1)
+└── mobile/   → Expo : app propriétaire et locataire
 packages/
 ├── shared/   → schémas Zod, types, constantes (statuts, rôles)
 └── config/   → réglages ESLint, Prettier, TypeScript
