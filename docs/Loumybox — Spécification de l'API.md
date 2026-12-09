@@ -1,0 +1,222 @@
+# Loumybox — Spécification de l'API
+
+## Conventions
+
+Une seule API REST sert le site et l'application mobile, sous `https://api.loumybox.fr/`. Les rôles cités dans les tableaux sont ceux du modèle de données : OWNER (propriétaire), MANAGER (gestionnaire), PARTNER (associé), TENANT (locataire sur son portail), PUBLIC (sans connexion).
+
+| Sujet | Règle |
+| --- | --- |
+| Format | JSON en entrée et en sortie ; champs en `camelCase` ; dates en ISO 8601 (UTC) ; montants en centimes |
+| Authentification | En-tête `Authorization: Bearer <jeton>` ; jeton d'accès de 15 minutes, jeton de renouvellement de 30 jours |
+| Société courante | Toutes les routes d'une société sont sous `/companies/:companyId/…` ; l'API vérifie le rôle de l'utilisateur dans cette société à chaque appel |
+| Validation | Chaque corps de requête est validé par un schéma Zod de `packages/shared` |
+| Pagination | Paramètres `cursor` et `limit` (20 par défaut, 100 au plus) ; la réponse renvoie `items` et `nextCursor` |
+| Tri et filtres | Paramètres `sort` et `filter[champ]`, par exemple `filter[status]=LATE` |
+| Limitation | 10 tentatives de connexion par 15 minutes et par adresse IP ; 300 requêtes par minute et par utilisateur |
+
+**Erreurs** : une réponse d'erreur a toujours la forme `{ "error": { "code": "UNIT_ALREADY_LEASED", "message": "…" } }`.
+
+| Statut HTTP | Quand |
+| --- | --- |
+| 400 | Données invalides (le détail Zod est dans `error.details`) |
+| 401 | Pas connecté ou jeton expiré |
+| 403 | Connecté, mais rôle insuffisant dans cette société |
+| 404 | Introuvable, ou appartient à une autre société (on ne révèle pas qu'il existe) |
+| 409 | Conflit avec une règle métier (box déjà loué, dernier propriétaire, etc.) |
+| 429 | Trop de requêtes |
+
+## Comptes, sociétés, membres et invitations
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | PUBLIC | Crée un compte (email, mot de passe, nom) |
+| POST | `/auth/login` | PUBLIC | Renvoie le jeton d'accès et le jeton de renouvellement |
+| POST | `/auth/refresh` | PUBLIC | Renouvelle le jeton d'accès |
+| POST | `/auth/logout` | Tous | Invalide le jeton de renouvellement |
+| POST | `/auth/password/forgot` | PUBLIC | Envoie un lien de réinitialisation |
+| POST | `/auth/password/reset` | PUBLIC | Change le mot de passe avec le lien reçu |
+| GET | `/me` | Tous | Profil et liste des sociétés de l'utilisateur, avec son rôle dans chacune |
+| PATCH | `/me` | Tous | Modifie nom, téléphone, mot de passe |
+| POST | `/companies` | Tous | Crée une société ; le créateur en devient propriétaire |
+| GET | `/companies/:companyId` | OWNER, MANAGER, PARTNER | Détail de la société (IBAN masqué sauf pour OWNER) |
+| PATCH | `/companies/:companyId` | OWNER | Modifie nom, SIRET, adresse, IBAN, logo |
+| DELETE | `/companies/:companyId` | OWNER | Supprime la société si elle n'a plus de bail actif |
+| GET | `/companies/:companyId/dashboard` | OWNER, MANAGER, PARTNER | Chiffres du mois : box par statut, loyers reçus, en attente, en retard |
+| GET | `/companies/:companyId/members` | OWNER, MANAGER, PARTNER | Liste des membres et de leurs rôles |
+| PATCH | `/companies/:companyId/members/:membershipId` | OWNER | Change le rôle d'un membre |
+| DELETE | `/companies/:companyId/members/:membershipId` | OWNER | Retire un membre (refusé pour le dernier propriétaire) |
+| POST | `/companies/:companyId/invitations` | OWNER | Invite par email avec un rôle ; lien valable 7 jours |
+| GET | `/companies/:companyId/invitations` | OWNER | Invitations en attente |
+| DELETE | `/companies/:companyId/invitations/:invitationId` | OWNER | Annule une invitation |
+| GET | `/invitations` | Tous | Invitations reçues par l'utilisateur connecté |
+| POST | `/invitations/:token/accept` | Tous | Accepte une invitation et crée le lien avec la société |
+
+## Sites et box
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| GET | `/companies/:companyId/sites` | OWNER, MANAGER, PARTNER | Liste des sites avec le nombre de box par statut |
+| POST | `/companies/:companyId/sites` | OWNER, MANAGER | Crée un site |
+| GET | `/companies/:companyId/sites/:siteId` | OWNER, MANAGER, PARTNER | Détail d'un site |
+| PATCH | `/companies/:companyId/sites/:siteId` | OWNER, MANAGER | Modifie nom, adresse, photo, mode de location, publication |
+| DELETE | `/companies/:companyId/sites/:siteId` | OWNER | Supprime le site s'il n'a aucun bail actif |
+| GET | `/companies/:companyId/sites/:siteId/units` | OWNER, MANAGER, PARTNER | Box du site avec statut et position sur le plan |
+| POST | `/companies/:companyId/sites/:siteId/units` | OWNER, MANAGER | Crée un box |
+| POST | `/companies/:companyId/sites/:siteId/units/import` | OWNER, MANAGER | Importe des box depuis un fichier Excel ou CSV ; renvoie les lignes créées et les lignes en erreur |
+| GET | `/companies/:companyId/units/:unitId` | OWNER, MANAGER, PARTNER | Fiche du box : bail en cours, historique, documents |
+| PATCH | `/companies/:companyId/units/:unitId` | OWNER, MANAGER | Modifie référence, surface, prix, dépôt, position, code d'accès |
+| DELETE | `/companies/:companyId/units/:unitId` | OWNER, MANAGER | Supprime un box sans bail |
+| GET | `/companies/:companyId/units/:unitId/access-code` | OWNER, MANAGER | Renvoie le code d'accès en clair (tracé dans le journal) |
+
+**Page publique** (sans connexion, uniquement pour un site publié)
+
+| Méthode | Route | Effet |
+| --- | --- | --- |
+| GET | `/public/sites/:publicSlug` | Nom, adresse, photos, description, mode de location |
+| GET | `/public/sites/:publicSlug/units` | Box libres : référence, surface, prix, position sur le plan (jamais le locataire ni le code) |
+| POST | `/public/sites/:publicSlug/applications` | Crée une demande ou une location directe : identité, contact, préférence de paiement ; demande d'être connecté (compte obligatoire, créé à l'étape 2 du tunnel) ; le box passe en attente |
+| POST | `/public/applications/:applicationId/documents` | Ajoute la pièce d'identité du candidat (stockée chiffrée) ; le RIB s'ajoutera en phase 3, aucune donnée bancaire n'étant collectée pendant la bêta |
+
+## Locataires, demandes et baux
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| GET | `/companies/:companyId/tenants` | OWNER, MANAGER, PARTNER | Liste des locataires (sans RIB) |
+| POST | `/companies/:companyId/tenants` | OWNER, MANAGER | Crée une fiche locataire |
+| GET | `/companies/:companyId/tenants/:tenantId` | OWNER, MANAGER, PARTNER | Fiche locataire, baux et paiements |
+| PATCH | `/companies/:companyId/tenants/:tenantId` | OWNER, MANAGER | Modifie coordonnées, RIB, préférence de paiement |
+| GET | `/companies/:companyId/tenants/:tenantId/iban` | OWNER, MANAGER | Renvoie le RIB en clair (tracé dans le journal) — phase 3 |
+| POST | `/companies/:companyId/tenants/:tenantId/invite` | OWNER, MANAGER | Invite le locataire à créer son compte portail |
+| GET | `/companies/:companyId/applications` | OWNER, MANAGER, PARTNER | Demandes, filtrables par statut |
+| GET | `/companies/:companyId/applications/:applicationId` | OWNER, MANAGER | Détail d'une demande avec les pièces du candidat |
+| POST | `/companies/:companyId/applications/:applicationId/accept` | OWNER, MANAGER | Accepte : le box passe en attente, un bail brouillon est créé, le candidat est prévenu |
+| POST | `/companies/:companyId/applications/:applicationId/reject` | OWNER, MANAGER | Refuse : le candidat est prévenu, ses pièces sont programmées pour suppression |
+| GET | `/companies/:companyId/leases` | OWNER, MANAGER, PARTNER | Baux, filtrables par statut, site ou locataire |
+| POST | `/companies/:companyId/leases` | OWNER, MANAGER | Crée un bail brouillon pour un box et un locataire |
+| GET | `/companies/:companyId/leases/:leaseId` | OWNER, MANAGER, PARTNER | Détail du bail |
+| PATCH | `/companies/:companyId/leases/:leaseId` | OWNER, MANAGER | Modifie un bail brouillon (dates, loyer, dépôt, jour de paiement) |
+| POST | `/companies/:companyId/leases/:leaseId/activate` | OWNER, MANAGER | Active le bail : crée l'échéance du dépôt et la première échéance de loyer ; box occupé |
+| POST | `/companies/:companyId/leases/:leaseId/end` | OWNER, MANAGER | Termine le bail à une date ; le box redevient libre à cette date |
+
+## Paiements, quittances et relances
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| GET | `/companies/:companyId/payments` | OWNER, MANAGER, PARTNER | Échéances, filtrables par mois, statut, site ou locataire ; totaux en tête de réponse |
+| GET | `/companies/:companyId/payments/:paymentId` | OWNER, MANAGER, PARTNER | Détail d'une échéance, avec ses relances |
+| POST | `/companies/:companyId/payments/:paymentId/confirm` | OWNER, MANAGER | Enregistre un paiement reçu (montant, date, mode) ; PAID ou PARTIAL ; quittance générée et envoyée si PAID |
+| POST | `/companies/:companyId/payments/:paymentId/cancel-confirmation` | OWNER | Annule une confirmation saisie par erreur (tracé dans le journal) |
+| POST | `/companies/:companyId/payments/:paymentId/remind` | OWNER, MANAGER | Envoie une relance manuelle |
+| GET | `/companies/:companyId/payments/:paymentId/receipt` | OWNER, MANAGER, PARTNER | Télécharge la quittance ou le reçu en PDF |
+| GET | `/companies/:companyId/payments/export` | OWNER, MANAGER, PARTNER | Export CSV des échéances d'une période, pour la comptabilité |
+
+Les échéances ne se créent pas par l'API : la tâche planifiée les crée chaque mois, et l'activation d'un bail crée les premières.
+
+## Documents, emails et portail locataire
+
+**Documents**
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| GET | `/companies/:companyId/documents` | OWNER, MANAGER, PARTNER | Documents, filtrables par site, box, bail, locataire ou type ; les pièces d'identité n'apparaissent que pour OWNER et MANAGER |
+| POST | `/companies/:companyId/documents` | OWNER, MANAGER | Envoi d'un fichier (PDF ou image, 10 Mo au plus, photos compressées) avec son rattachement et son type |
+| GET | `/companies/:companyId/documents/:documentId/file` | Selon le type | Télécharge le fichier après contrôle des droits |
+| DELETE | `/companies/:companyId/documents/:documentId` | OWNER, MANAGER | Supprime le document et son fichier |
+
+**Emails**
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| GET | `/companies/:companyId/emails` | OWNER, MANAGER | Emails reçus et envoyés, filtrables par box ou locataire |
+| GET | `/companies/:companyId/emails/:emailId` | OWNER, MANAGER | Contenu d'un email et ses pièces jointes |
+| PATCH | `/companies/:companyId/emails/:emailId` | OWNER, MANAGER | Rattache à la main un email au bon box ou locataire |
+| POST | `/companies/:companyId/emails` | OWNER, MANAGER | Envoie un email à un locataire depuis l'adresse de la société |
+
+**Portail locataire** (rôle TENANT : seulement ses propres baux, toutes sociétés confondues)
+
+| Méthode | Route | Effet |
+| --- | --- | --- |
+| GET | `/tenant/leases` | Ses baux : box, site, société, loyer, dates |
+| GET | `/tenant/leases/:leaseId` | Détail d'un bail et code d'accès du box |
+| GET | `/tenant/payments` | Ses échéances : payées, à venir, en retard |
+| GET | `/tenant/payments/:paymentId/receipt` | Télécharge sa quittance |
+| GET | `/tenant/documents` | Ses documents (bail, état des lieux) |
+| PATCH | `/tenant/profile` | Modifie coordonnées et préférence de paiement |
+| POST | `/tenant/messages` | Écrit au propriétaire ; le message arrive dans les emails de la société |
+
+## Visites, documents demandés et vérification des pièces
+
+Ajoutées avec les maquettes (parcours E à I). Demander une visite ou déposer une pièce demande un compte ; consulter les créneaux est public.
+
+**Réglages du site**
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| GET | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER, PARTNER | Réglages des visites du site |
+| PUT | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER | Active ou désactive les visites ; jours, plages, durée, délai minimum, confirmation manuelle, consignes |
+| GET | `/companies/:companyId/sites/:siteId/document-requirements` | OWNER, MANAGER, PARTNER | Documents demandés aux candidats |
+| PUT | `/companies/:companyId/sites/:siteId/document-requirements` | OWNER, MANAGER | Active ou désactive RIB, justificatif de domicile, attestation d'assurance, Kbis (pièce d'identité toujours exigée ; RIB refusé pendant la bêta) |
+
+**Visites**
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| GET | `/public/sites/:publicSlug/visit-slots` | PUBLIC | Créneaux libres des 14 prochains jours ; 404 si les visites sont désactivées |
+| POST | `/public/sites/:publicSlug/visits` | Connecté | Demande une visite sur un créneau, avec un box d'intérêt facultatif |
+| GET | `/me/visits` | Connecté | Visites demandées par l'utilisateur |
+| POST | `/me/visits/:visitId/accept-slot` | Connecté | Accepte le créneau proposé par le propriétaire |
+| POST | `/me/visits/:visitId/cancel` | Connecté | Annule sa visite |
+| GET | `/companies/:companyId/visits` | OWNER, MANAGER, PARTNER | Visites, filtrables par statut, site, date |
+| POST | `/companies/:companyId/visits/:visitId/confirm` | OWNER, MANAGER | Confirme la visite |
+| POST | `/companies/:companyId/visits/:visitId/propose-slot` | OWNER, MANAGER | Propose un autre créneau, avec un message |
+| POST | `/companies/:companyId/visits/:visitId/cancel` | OWNER, MANAGER | Annule la visite, avec un message |
+
+**Demande côté candidat**
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| GET | `/me/applications` | Connecté | Ses demandes et leur suivi (envoyée, en attente, acceptée, bail signé, code d'accès) |
+| POST | `/me/applications/:applicationId/cancel` | Connecté | Annule sa demande ; le box redevient libre |
+| POST | `/me/applications/:applicationId/documents` | Connecté | Dépose ou renvoie une pièce ; refus immédiat si la photo est floue ou la pièce expirée, avec le motif |
+| POST | `/me/applications/:applicationId/sign` | Connecté | Signature du bail : simulée pendant la bêta (nom et code affichés), réelle en phase 3 via le prestataire de signature |
+
+**Vérification des pièces côté propriétaire**
+
+| Méthode | Route | Rôles | Effet |
+| --- | --- | --- | --- |
+| POST | `/companies/:companyId/documents/:documentId/validate` | OWNER, MANAGER | Valide une pièce |
+| POST | `/companies/:companyId/applications/:applicationId/document-requests` | OWNER, MANAGER | Redemande une pièce : type, motif (illisible, expirée, mauvais document, autre), message ; délai de 7 jours |
+
+La route d'acceptation d'une demande répond 409 tant qu'une pièce n'est pas validée.
+
+## Webhooks et tâches planifiées
+
+**Webhooks entrants** : appelés par des services externes, jamais par l'app. Chaque appel est vérifié par sa signature et traité une seule fois, même s'il arrive deux fois.
+
+| Route | Appelé par | Effet | Phase |
+| --- | --- | --- | --- |
+| `POST /webhooks/inbound-email` | Service d'emails | Enregistre l'email reçu sur l'adresse d'une société et le rattache au locataire et au box d'après l'expéditeur | 2 |
+| `POST /webhooks/payments` | Stripe ou GoCardless | Confirme un prélèvement ou un paiement en ligne et met à jour l'échéance | 3 |
+| `POST /webhooks/signature` | Service de signature | Marque le bail comme signé et l'active | 3 |
+
+**Tâches planifiées** : lancées par l'API elle-même, à l'heure de Paris.
+
+| Tâche | Quand | Effet |
+| --- | --- | --- |
+| Création des échéances | Le 1er du mois, 6 h | Une échéance de loyer par bail actif, sans doublon |
+| Passage en retard | Chaque jour, 7 h | Les échéances dépassées et non soldées passent en LATE |
+| Relances | Chaque jour, 9 h | Relances de niveau 1, 2 et 3 à 5, 15 et 30 jours de retard |
+| Expiration des demandes | Chaque jour, 3 h | Demandes sans décision depuis 7 jours passent en EXPIRED ; box remis en libre |
+| Fin des baux | Chaque jour, 3 h | Baux arrivés à leur date de fin passent en ENDED ; box remis en libre |
+| Nettoyage RGPD | Chaque jour, 4 h | Suppression des documents dont la date `deleteAfter` est passée |
+| Invitations expirées | Chaque jour, 4 h | Suppression des invitations de plus de 7 jours |
+
+| Tâche ajoutée | Quand | Effet |
+| --- | --- | --- |
+| Expiration des pièces redemandées | Chaque jour, 3 h | Demande de pièce sans réponse depuis 7 jours : passe en EXPIRED, la demande de location est annulée, le box redevient libre |
+| Rappel de visite | Chaque jour, 18 h | Rappel par email et notification dans l'app pour les visites confirmées du lendemain (pas de SMS en V1) |
+| Visites passées | Chaque heure | Visites terminées : passent en PAST |
+
+La règle de nettoyage RGPD applique les nouvelles durées : 3 mois après la fin du bail, 30 jours après une demande refusée, annulée ou expirée.
+
+Les routes de la phase 3 (paiement en ligne, signature) sont listées pour garder la structure ; elles ne sont pas développées en phase 2.
