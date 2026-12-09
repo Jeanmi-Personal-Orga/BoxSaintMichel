@@ -39,6 +39,7 @@ La CI rejoue ce scénario à chaque pull request (job `compose`).
 | 5 | Fichiers appartenant à root dans le dépôt (`apps/web/.next`, `next-env.d.ts`) | Les conteneurs de dev tournaient en root sur un dossier monté | Conteneurs lancés avec l'utilisateur `node` ; volume `.next` supprimé ; `next-env.d.ts` ignoré par Git |
 | 6 | Uid 1000 codé en dur : sur une machine où l'utilisateur a un autre uid (runner GitHub : 1001), `next dev` ne peut pas écrire | L'utilisateur `node` de l'image a l'uid 1000 | Arguments de build `HOST_UID` / `HOST_GID` (1000 par défaut), passés par la CI ; vérifié avec un uid 1001 |
 | 7 | `npm audit` : 6 alertes (5 hautes, 1 modérée) | `postcss` 8.4.31 embarqué par Next 15 ; `effect` et `deepmerge-ts` embarqués par le CLI Prisma 6 | `overrides` npm vers les versions corrigées (`postcss` 8.5.34, `effect` 3.22.6, `deepmerge-ts` 8.0.2), sans monter Next ni Prisma de version majeure. `npm audit` : 0 alerte ; Prisma (`generate`, `migrate`) et `next build` vérifiés ; la CI échoue désormais sur toute alerte haute |
+| 8 | `npm run lint` échoue sur la machine (`triple-slash-reference` dans `apps/web/next-env.d.ts`), mais passe en CI | Fichier généré par `next dev` / `next build`, absent en CI | `next-env.d.ts` exclu du lint |
 
 ## Écarts avec la charte technique
 

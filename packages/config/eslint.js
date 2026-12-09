@@ -6,7 +6,14 @@ import tseslint from 'typescript-eslint';
 /** Configuration ESLint commune à tout le monorepo. */
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/.next/**', '**/dist/**', '**/coverage/**', 'docs/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/.next/**',
+      '**/next-env.d.ts',
+      '**/dist/**',
+      '**/coverage/**',
+      'docs/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
