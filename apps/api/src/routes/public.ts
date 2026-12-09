@@ -1,0 +1,173 @@
+import { applicationCreateSchema } from '@loumybox/shared';
+import type { PrismaClient } from '@prisma/client';
+import type { FastifyPluginAsync } from 'fastify';
+import { applicationExpiresAt } from '../applications/lifecycle.ts';
+import { config } from '../config.ts';
+import { applicationReceivedEmail } from '../emails/applications.ts';
+import type { Mailer } from '../emails/mailer.ts';
+import { AppError, notFound, parse, unauthorized } from '../errors.ts';
+
+type SlugParams = { publicSlug: string };
+
+const unitNotAvailable = () =>
+  new AppError(
+    409,
+    'UNIT_NOT_AVAILABLE',
+    "Ce box n'est plus disponible. Choisissez un autre box libre.",
+  );
+
+export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mailer }> = async (
+  app,
+  { prisma, mailer },
+) => {
+  /** Seuls les sites publiés ont une page publique ; les autres répondent 404. */
+  async function findPublicSite(publicSlug: string) {
+    const site = await prisma.site.findFirst({
+      where: { publicSlug, isPublic: true },
+      select: {
+        id: true,
+        companyId: true,
+        name: true,
+        address: true,
+        description: true,
+        rentalMode: true,
+        publicSlug: true,
+        company: { select: { name: true } },
+      },
+    });
+    if (!site) throw notFound('Site introuvable.');
+    return site;
+  }
+
+  app.get('/public/sites/:publicSlug', { config: { access: 'public' } }, async (request) => {
+    const site = await findPublicSite((request.params as SlugParams).publicSlug);
+    return {
+      name: site.name,
+      address: site.address,
+      description: site.description,
+      rentalMode: site.rentalMode,
+      publicSlug: site.publicSlug,
+      companyName: site.company.name,
+    };
+  });
+
+  /** Box libres seulement ; jamais le locataire ni le code d'accès. */
+  app.get('/public/sites/:publicSlug/units', { config: { access: 'public' } }, async (request) => {
+    const site = await findPublicSite((request.params as SlugParams).publicSlug);
+    const units = await prisma.unit.findMany({
+      where: { siteId: site.id, status: 'FREE' },
+      select: {
+        id: true,
+        reference: true,
+        type: true,
+        areaM2: true,
+        monthlyRentCents: true,
+        depositCents: true,
+        planX: true,
+        planY: true,
+      },
+      orderBy: { reference: 'asc' },
+    });
+    return {
+      items: units.map((u) => ({ ...u, areaM2: u.areaM2 === null ? null : Number(u.areaM2) })),
+      nextCursor: null,
+    };
+  });
+
+  /**
+   * Demande de réservation (ou location directe, selon le site) par un compte connecté.
+   * Crée ou complète la fiche locataire de la société et passe le box en attente.
+   */
+  app.post(
+    '/public/sites/:publicSlug/applications',
+    { config: { access: 'user', rateLimit: { max: 10, timeWindow: '1 hour' } } },
+    async (request, reply) => {
+      const site = await findPublicSite((request.params as SlugParams).publicSlug);
+      const { unitId, message, ...contact } = parse(applicationCreateSchema, request.body);
+      const user = await prisma.user.findUnique({
+        where: { id: request.userId },
+        select: { id: true, email: true },
+      });
+      if (!user) throw unauthorized();
+      const unit = await prisma.unit.findFirst({
+        where: { id: unitId, siteId: site.id },
+        select: { id: true, reference: true },
+      });
+      if (!unit) throw notFound('Box introuvable.');
+
+      const application = await prisma.$transaction(async (tx) => {
+        // Le box passe de libre à en attente, ou rien : deux demandes simultanées ne passent pas.
+        const { count } = await tx.unit.updateMany({
+          where: { id: unit.id, status: 'FREE' },
+          data: { status: 'PENDING' },
+        });
+        if (count === 0) throw unitNotAvailable();
+
+        const existing = await tx.tenant.findUnique({
+          where: { companyId_email: { companyId: site.companyId, email: user.email } },
+          select: { id: true, userId: true },
+        });
+        if (existing?.userId && existing.userId !== user.id) {
+          throw new AppError(
+            409,
+            'TENANT_EMAIL_TAKEN',
+            'Une fiche locataire de cette société utilise déjà votre adresse email. Contactez le propriétaire.',
+          );
+        }
+        const tenant = existing
+          ? await tx.tenant.update({
+              where: { id: existing.id },
+              data: { ...contact, userId: user.id },
+              select: { id: true },
+            })
+          : await tx.tenant.create({
+              data: { ...contact, email: user.email, userId: user.id, companyId: site.companyId },
+              select: { id: true },
+            });
+        return tx.application.create({
+          data: {
+            unitId: unit.id,
+            tenantId: tenant.id,
+            mode: site.rentalMode,
+            message: message ?? null,
+          },
+          select: { id: true, status: true, mode: true, createdAt: true },
+        });
+      });
+
+      const expiresAt = applicationExpiresAt(application.createdAt);
+      const deciders = await prisma.membership.findMany({
+        where: { companyId: site.companyId, role: { in: ['OWNER', 'MANAGER'] } },
+        select: { user: { select: { email: true } } },
+      });
+      const candidateName = `${contact.firstName} ${contact.lastName}`;
+      // Un email non parti ne doit pas annuler la demande : elle reste visible dans l'app.
+      await Promise.all(
+        deciders.map(({ user: decider }) =>
+          mailer
+            .send(
+              applicationReceivedEmail({
+                to: decider.email,
+                unitReference: unit.reference,
+                siteName: site.name,
+                candidateName,
+                expiresAt,
+                link: `${config.webUrl}/companies/${site.companyId}/applications/${application.id}`,
+              }),
+            )
+            .catch((error: unknown) =>
+              request.log.error({ err: error }, 'email de demande non envoyé'),
+            ),
+        ),
+      );
+
+      reply.code(201);
+      return {
+        ...application,
+        expiresAt,
+        unit: { id: unit.id, reference: unit.reference },
+        site: { name: site.name, publicSlug: site.publicSlug },
+      };
+    },
+  );
+};

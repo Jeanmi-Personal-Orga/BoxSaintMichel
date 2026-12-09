@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import type { ApiErrorCode } from '@loumybox/shared';
 import type { z } from 'zod';
 
@@ -34,3 +35,7 @@ export function parse<T extends z.ZodType>(schema: T, data: unknown): z.infer<T>
   }
   return result.data;
 }
+
+/** Violation d'une contrainte d'unicité (Prisma P2002). */
+export const isUniqueViolation = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';

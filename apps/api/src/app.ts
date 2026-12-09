@@ -14,7 +14,10 @@ import { healthRoutes } from './routes/health.ts';
 import { invitationRoutes } from './routes/invitations.ts';
 import { memberRoutes } from './routes/members.ts';
 import { meRoutes } from './routes/me.ts';
+import { applicationRoutes } from './routes/applications.ts';
+import { publicRoutes } from './routes/public.ts';
 import { siteRoutes } from './routes/sites.ts';
+import { tenantRoutes } from './routes/tenants.ts';
 
 export type AppOptions = {
   prisma: PrismaClient;
@@ -85,6 +88,9 @@ export function buildApp({ prisma, pingDatabase, mailer = createSmtpMailer() }: 
   void app.register(memberRoutes, { prisma });
   void app.register(invitationRoutes, { prisma, mailer });
   void app.register(siteRoutes, { prisma });
+  void app.register(publicRoutes, { prisma, mailer });
+  void app.register(tenantRoutes, { prisma });
+  void app.register(applicationRoutes, { prisma, mailer });
 
   return app;
 }
