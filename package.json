@@ -1,0 +1,25 @@
+{
+  "name": "loumybox",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "prettier": "@loumybox/config/prettier",
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.2",
+    "vite": "^8.4.2"
+  }
+}
