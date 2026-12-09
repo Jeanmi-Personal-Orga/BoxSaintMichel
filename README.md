@@ -23,13 +23,16 @@ Pour surcharger une variable, copier `.env.example` en `.env`.
 
 ## Commandes
 
+Au premier lancement, créer les tables : `docker compose exec api npm run db:deploy`.
+
 | Action                        | Commande                                              |
 | ----------------------------- | ----------------------------------------------------- |
 | Arrêter                       | `docker compose down`                                 |
 | Repartir d'une base vide      | `docker compose down -v` puis `docker compose up`     |
 | Après ajout d'une dépendance  | `docker compose up --build`                           |
-| Appliquer les migrations      | `docker compose exec api npx prisma migrate dev`      |
+| Appliquer les migrations      | `docker compose exec api npm run db:migrate`          |
 | Tests                         | `docker compose run --rm api npm test`                |
+| Tests d'intégration (base)    | `docker compose exec api npm run test:db`             |
 | Lint, format, types (machine) | `npm run lint`, `npm run format`, `npm run typecheck` |
 
 ## Organisation

@@ -7,9 +7,13 @@
     "dev": "prisma generate && node --watch src/server.ts",
     "start": "prisma migrate deploy && node src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
+    "pretest": "prisma generate",
+    "test": "vitest run --exclude 'src/**/*.db.test.ts'",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "pretest:db": "prisma generate",
+    "test:db": "vitest run src/schema.db.test.ts",
+    "db:deploy": "prisma migrate deploy"
   },
   "dependencies": {
     "@fastify/cors": "^11.1.0",

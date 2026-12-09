@@ -1,0 +1,52 @@
+# Rapport — M2 : schéma Prisma et première migration
+
+- **Issue** : #11
+- **Branche** : `feat/m2-prisma-schema`, construite sur `feat/m1-monorepo` (#52)
+- **Statut** : terminé sur base vide ; test sur la base du prototype impossible (voir plus bas)
+
+## Critère de fin
+
+> La migration passe sur une base vide et sur une copie de la base du prototype.
+
+| Cas | Résultat |
+| --- | --- |
+| Base vide | **Passe.** `docker compose down -v`, `up`, puis `npm run db:deploy` applique `20261209115038_init` ; `prisma migrate diff` ne trouve aucun écart entre la base et le schéma |
+| Copie de la base du prototype | **Non testé.** Le prototype n'est plus dans le dépôt depuis le reset, et aucune sauvegarde de sa base n'est disponible. À faire avec M3 (#12) dès que la base est retrouvée |
+
+## Ce qui a été livré
+
+- `apps/api/prisma/schema.prisma` : les 18 tables du document « Modèle de données » (schéma de départ et complément de décembre 2026, avec les champs ajoutés aux tables existantes).
+- Migration `prisma/migrations/20261209115038_init`.
+- Scripts : `db:migrate`, `db:deploy`, `test:db` à la racine et dans `apps/api`.
+- Tests :
+  - `shared-enums.test.ts` : les constantes de `packages/shared` (rôles, statuts des box) restent identiques aux enums Prisma ;
+  - `schema.db.test.ts` (6 tests d'intégration sur une vraie base) : valeurs par défaut d'un box et d'un bail, unicité des adhésions, des références de box, des références de virement, des échéances par mois et des relances par niveau, interdiction de supprimer un box qui a un bail.
+- CI (job `compose`) : migrations sur base vide, contrôle d'écart schéma / base, tests unitaires et d'intégration dans Docker.
+
+## Choix faits par rapport au document
+
+Le schéma reprend le document tel quel, avec ces ajouts :
+
+| Ajout | Raison |
+| --- | --- |
+| `binaryTargets` Debian et ARM64 | Images Docker (dev en x86, production sur le Raspberry Pi en ARM64) |
+| Index sur les clés étrangères les plus lues (`Site.companyId`, `Lease.unitId + status`, `Payment.status + dueDate`, `Document.deleteAfter`, etc.) | PostgreSQL n'indexe pas les clés étrangères tout seul ; ces index servent le tableau de bord, les retards, les tâches planifiées et la purge des pièces |
+| `Reminder` unique par (`paymentId`, `level`) | Règle P4 : chaque relance ne part qu'une fois ; la base le garantit même si la tâche tourne deux fois |
+| `Document.reviewStatus` facultatif, sans valeur par défaut | Seules les pièces des candidats passent en revue ; un bail ou une quittance n'a pas de statut de revue |
+| `Document.validUntil` en date seule (`@db.Date`) | Date d'expiration d'une pièce, sans heure |
+| `Lease.signatureMode` à PAPER par défaut | « PAPER pendant la bêta » d'après le document |
+
+## Erreurs rencontrées et corrections
+
+| # | Erreur | Cause | Correction |
+| --- | --- | --- | --- |
+| 1 | `docker compose exec api npx prisma migrate dev` (commande de la charte technique) ne trouve pas le schéma | La commande part de la racine du monorepo, le schéma est dans `apps/api/prisma` | Scripts `db:migrate`, `db:deploy`, `test:db` à la racine : `docker compose exec api npm run db:migrate` fonctionne ; README mis à jour. **La charte technique est à corriger** |
+| 2 | `docker compose run --rm api npm test` : 2 tests échouent | Un conteneur lancé par `run` a un volume `node_modules` neuf, sans client Prisma généré | `pretest` et `pretest:db` lancent `prisma generate` |
+| 3 | CI : `npm run test:db` introuvable à la racine | Script défini seulement dans `apps/api` | Script ajouté à la racine (erreur 1) |
+
+## Points du modèle à traiter dans les tâches suivantes
+
+1. **Un seul bail actif par box (A5)** : un index unique partiel (`WHERE status = 'ACTIVE'`) le garantirait en base, mais Prisma 6 ne sait pas le décrire et le supprimerait à la migration suivante. La règle doit être appliquée par l'API, dans une transaction.
+2. **Dépôt de garantie (A5, P1)** : l'unicité (`leaseId`, `kind`, `period`) ne protège pas les échéances DEPOSIT, dont `period` est vide (PostgreSQL considère deux valeurs vides comme différentes). L'API doit empêcher un second dépôt pour un même bail.
+3. **Auteurs des actions** (`decidedById`, `confirmedById`, `uploadedById`, `reviewedById`, `requestedById`) : simples identifiants, sans clé étrangère, comme dans le document. L'historique survit à la suppression d'un compte, mais la base ne vérifie pas que l'utilisateur existe.
+4. **Statut du box** : stocké dans `Unit.status` mais « déduit des demandes et des baux » (règle 2). Il devra être recalculé par l'API à chaque changement de demande ou de bail (A4, A5).
