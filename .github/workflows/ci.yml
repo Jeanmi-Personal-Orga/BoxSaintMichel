@@ -45,6 +45,8 @@ jobs:
         run: docker compose exec -T api npm run db:deploy
       - name: Schéma et migrations alignés
         run: docker compose exec -T -w /app/apps/api api npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
+      - name: Données de démonstration
+        run: docker compose exec -T api npm run db:seed
       - name: Tests dans Docker
         run: |
           docker compose run --rm api npm test

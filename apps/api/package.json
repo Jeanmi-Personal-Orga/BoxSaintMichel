@@ -12,8 +12,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "pretest:db": "prisma generate",
-    "test:db": "vitest run src/schema.db.test.ts",
-    "db:deploy": "prisma migrate deploy"
+    "test:db": "vitest run --no-file-parallelism db.test",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed"
   },
   "dependencies": {
     "@fastify/cors": "^11.1.0",
@@ -26,5 +27,8 @@
     "@types/node": "^22.18.0",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
+  },
+  "prisma": {
+    "seed": "node src/seed/seed.ts"
   }
 }

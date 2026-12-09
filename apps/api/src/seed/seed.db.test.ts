@@ -1,0 +1,65 @@
+import { PrismaClient } from '@prisma/client';
+import { afterAll, describe, expect, it } from 'vitest';
+import { seedDatabase } from './seed.ts';
+
+const prisma = new PrismaClient();
+afterAll(() => prisma.$disconnect());
+
+const counts = async () => ({
+  companies: await prisma.company.count(),
+  units: await prisma.unit.count(),
+  leases: await prisma.lease.count(),
+  payments: await prisma.payment.count(),
+});
+
+describe('seed de démonstration', () => {
+  it('se relance sans erreur et donne toujours la même base', async () => {
+    await seedDatabase(prisma);
+    const first = await counts();
+    await seedDatabase(prisma);
+    expect(await counts()).toEqual(first);
+    expect(first).toMatchObject({ companies: 2, units: 31, leases: 2 });
+  });
+
+  it('fait apparaître tous les statuts demandés pour les écrans', async () => {
+    await seedDatabase(prisma);
+    const unitStatuses = await prisma.unit.groupBy({ by: ['status'], _count: true });
+    expect(unitStatuses.map((s) => s.status).sort()).toEqual(['FREE', 'OCCUPIED', 'PENDING']);
+
+    const b18 = await prisma.unit.findFirstOrThrow({
+      where: { reference: 'B18' },
+      include: { applications: { include: { tenant: true } } },
+    });
+    expect(b18.status).toBe('PENDING');
+    expect(b18.applications).toMatchObject([
+      { status: 'PENDING', tenant: { firstName: 'Lucas', lastName: 'Moreau' } },
+    ]);
+
+    const late = await prisma.payment.findMany({
+      where: { status: 'LATE' },
+      include: { lease: { include: { tenant: true } }, reminders: true },
+    });
+    expect(late.length).toBeGreaterThan(0);
+    expect(late.every((p) => p.lease.tenant.lastName === 'Leroy')).toBe(true);
+    expect(late.some((p) => p.reminders.length > 0)).toBe(true);
+
+    expect(await prisma.visit.count({ where: { status: 'TO_CONFIRM' } })).toBe(1);
+
+    const sophie = await prisma.lease.findUniqueOrThrow({
+      where: { paymentReference: 'LBX-A07' },
+      include: { payments: true, tenant: true },
+    });
+    expect(sophie.tenant.lastName).toBe('Bernard');
+    expect(sophie.payments.every((p) => p.status === 'PAID')).toBe(true);
+  });
+
+  it('refuse de tourner en production', async () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await expect(seedDatabase(prisma)).rejects.toThrow(/production/);
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
+});
