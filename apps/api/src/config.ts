@@ -7,12 +7,26 @@ function jwtSecret(): string {
   return 'dev-only-jwt-secret-not-for-production';
 }
 
+/** Clé AES-256 (32 octets, en base64) des données chiffrées : codes d'accès, plus tard pièces et RIB. */
+function encryptionKey(): Buffer {
+  const raw = process.env.ENCRYPTION_KEY;
+  if (raw) {
+    const key = Buffer.from(raw, 'base64');
+    if (key.length !== 32)
+      throw new Error('ENCRYPTION_KEY doit faire 32 octets, encodés en base64.');
+    return key;
+  }
+  if (isProduction) throw new Error('ENCRYPTION_KEY est obligatoire en production.');
+  return Buffer.alloc(32, 'loumybox-dev-only');
+}
+
 /** Configuration lue dans les variables d'environnement, avec les valeurs de développement par défaut. */
 export const config = {
   port: Number(process.env.PORT ?? 4000),
   host: process.env.HOST ?? '0.0.0.0',
   corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000').split(','),
   jwtSecret: jwtSecret(),
+  encryptionKey: encryptionKey(),
   /** Adresse du site, pour les liens envoyés par email. */
   webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
   smtp: {

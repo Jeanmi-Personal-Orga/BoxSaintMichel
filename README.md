@@ -47,6 +47,23 @@ Après `npm run db:seed`, tous les comptes ont le mot de passe `demo1234` :
 | `sophie.bernard@demo.loumybox.fr` | Locataire (box A07)                       |
 | `lucas.moreau@demo.loumybox.fr`   | Candidat (demande sur le box B18)         |
 
+## Import de box (Excel ou CSV)
+
+`POST /companies/:companyId/sites/:siteId/units/import`, avec le fichier comme corps de la requête
+(`Content-Type` : `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` ou `text/csv`).
+
+| Colonne (1re ligne) | Obligatoire | Exemple       |
+| ------------------- | ----------- | ------------- |
+| Référence           | oui         | A07           |
+| Loyer (€)           | oui         | 85 ou 85,00 € |
+| Surface (m²)        | non         | 6             |
+| Dépôt (€)           | non         | 85            |
+| Position X / Y      | non         | 3             |
+
+Les en-têtes sont reconnus sans accents ni unités ; les CSV d'Excel (point-virgule, Windows-1252)
+sont acceptés. Les lignes valides sont créées, les autres renvoyées avec leur numéro et la raison.
+Exemple : `apps/api/src/sites/fixtures/40-box.xlsx`.
+
 ## Organisation
 
 ```

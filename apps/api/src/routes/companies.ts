@@ -2,6 +2,7 @@ import { companyCreateSchema, companyUpdateSchema } from '@loumybox/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { AppError, parse } from '../errors.ts';
+import { purgeLeases } from '../leases/purge.ts';
 
 /** Champs renvoyés pour une société. Pas d'IBAN pendant la bêta (aucune donnée bancaire). */
 const companySelect = {
@@ -66,8 +67,7 @@ export const companyRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async
           `Cette société a encore ${active} bail${active > 1 ? 'x' : ''} actif${active > 1 ? 's' : ''}. Terminez-les avant de la supprimer.`,
         );
       }
-      await tx.payment.deleteMany({ where: { lease: leaseInCompany } });
-      await tx.lease.deleteMany({ where: leaseInCompany });
+      await purgeLeases(tx, leaseInCompany);
       await tx.company.delete({ where: { id: companyId } });
       await tx.auditLog.create({
         data: {

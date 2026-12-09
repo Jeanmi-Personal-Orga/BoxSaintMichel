@@ -1,0 +1,368 @@
+import {
+  siteCreateSchema,
+  siteUpdateSchema,
+  type UnitStatus,
+  unitCreateSchema,
+  unitUpdateSchema,
+} from '@loumybox/shared';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import type { FastifyPluginAsync } from 'fastify';
+import { decrypt, encrypt } from '../crypto.ts';
+import { AppError, notFound, parse } from '../errors.ts';
+import { purgeLeases } from '../leases/purge.ts';
+import { CSV_TYPES, readUnitsFile, XLSX_TYPE } from '../sites/import.ts';
+import { uniqueSlug } from '../sites/slug.ts';
+
+const READ = ['OWNER', 'MANAGER', 'PARTNER'] as const;
+const WRITE = ['OWNER', 'MANAGER'] as const;
+
+type SiteParams = { companyId: string; siteId: string };
+type UnitParams = { companyId: string; unitId: string };
+
+const unitSelect = {
+  id: true,
+  siteId: true,
+  reference: true,
+  type: true,
+  areaM2: true,
+  monthlyRentCents: true,
+  depositCents: true,
+  status: true,
+  planX: true,
+  planY: true,
+  accessCodeEncrypted: true,
+} satisfies Prisma.UnitSelect;
+
+/** Le code d'accès chiffré ne sort jamais : seulement « en a-t-il un ». Surface en nombre. */
+function toUnit({
+  accessCodeEncrypted,
+  areaM2,
+  ...unit
+}: Prisma.UnitGetPayload<{ select: typeof unitSelect }>) {
+  return {
+    ...unit,
+    areaM2: areaM2 === null ? null : Number(areaM2),
+    hasAccessCode: accessCodeEncrypted !== null,
+  };
+}
+
+const leaseSummary = {
+  id: true,
+  status: true,
+  startDate: true,
+  endDate: true,
+  monthlyRentCents: true,
+  paymentReference: true,
+  tenant: { select: { id: true, firstName: true, lastName: true } },
+} satisfies Prisma.LeaseSelect;
+
+const referenceTaken = (reference: string) =>
+  new AppError(409, 'UNIT_REFERENCE_TAKEN', `Le box ${reference} existe déjà sur ce site.`);
+
+const isUniqueViolation = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+
+/** Nombre de box par statut, pour une liste de sites. */
+async function unitCounts(prisma: PrismaClient, siteIds: string[]) {
+  const groups = await prisma.unit.groupBy({
+    by: ['siteId', 'status'],
+    where: { siteId: { in: siteIds } },
+    _count: true,
+  });
+  const counts = new Map<string, Record<UnitStatus | 'total', number>>();
+  for (const id of siteIds) counts.set(id, { FREE: 0, PENDING: 0, OCCUPIED: 0, total: 0 });
+  for (const g of groups) {
+    const c = counts.get(g.siteId)!;
+    c[g.status] = g._count;
+    c.total += g._count;
+  }
+  return counts;
+}
+
+export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app, { prisma }) => {
+  // L'import reçoit le fichier tel quel (Excel .xlsx ou CSV), 2 Mo au plus.
+  app.addContentTypeParser(
+    [XLSX_TYPE, ...CSV_TYPES],
+    { parseAs: 'buffer', bodyLimit: 2 * 1024 * 1024 },
+    (_request, body, done) => done(null, body),
+  );
+
+  async function findSite(companyId: string, siteId: string) {
+    const site = await prisma.site.findFirst({ where: { id: siteId, companyId } });
+    if (!site) throw notFound('Site introuvable.');
+    return site;
+  }
+
+  async function findUnit(companyId: string, unitId: string) {
+    const unit = await prisma.unit.findFirst({
+      where: { id: unitId, site: { companyId } },
+      select: unitSelect,
+    });
+    if (!unit) throw notFound('Box introuvable.');
+    return unit;
+  }
+
+  // ─── Sites ─────────────────────────────────────────────────────────────────
+
+  app.get('/companies/:companyId/sites', { config: { access: READ } }, async (request) => {
+    const sites = await prisma.site.findMany({
+      where: { companyId: request.membership.companyId },
+      orderBy: { name: 'asc' },
+    });
+    const counts = await unitCounts(
+      prisma,
+      sites.map((s) => s.id),
+    );
+    return { items: sites.map((s) => ({ ...s, unitCounts: counts.get(s.id) })), nextCursor: null };
+  });
+
+  app.post('/companies/:companyId/sites', { config: { access: WRITE } }, async (request, reply) => {
+    const input = parse(siteCreateSchema, request.body);
+    const publicSlug = await uniqueSlug(input.name, async (slug) =>
+      Boolean(await prisma.site.findUnique({ where: { publicSlug: slug }, select: { id: true } })),
+    );
+    const site = await prisma.site.create({
+      data: { ...input, publicSlug, companyId: request.membership.companyId },
+    });
+    reply.code(201);
+    return { ...site, unitCounts: { FREE: 0, PENDING: 0, OCCUPIED: 0, total: 0 } };
+  });
+
+  app.get('/companies/:companyId/sites/:siteId', { config: { access: READ } }, async (request) => {
+    const { siteId } = request.params as SiteParams;
+    const site = await findSite(request.membership.companyId, siteId);
+    return { ...site, unitCounts: (await unitCounts(prisma, [site.id])).get(site.id) };
+  });
+
+  app.patch(
+    '/companies/:companyId/sites/:siteId',
+    { config: { access: WRITE } },
+    async (request) => {
+      const { siteId } = request.params as SiteParams;
+      const input = parse(siteUpdateSchema, request.body);
+      await findSite(request.membership.companyId, siteId);
+      // L'adresse publique ne change pas avec le nom : les liens déjà partagés restent valables.
+      return prisma.site.update({ where: { id: siteId }, data: input });
+    },
+  );
+
+  app.delete(
+    '/companies/:companyId/sites/:siteId',
+    { config: { access: ['OWNER'] } },
+    async (request, reply) => {
+      const { siteId } = request.params as SiteParams;
+      await findSite(request.membership.companyId, siteId);
+      const leaseInSite = { unit: { siteId } };
+      await prisma.$transaction(async (tx) => {
+        const active = await tx.lease.count({ where: { ...leaseInSite, status: 'ACTIVE' } });
+        if (active > 0) {
+          throw new AppError(
+            409,
+            'SITE_HAS_ACTIVE_LEASES',
+            `Ce site a encore ${active} bail${active > 1 ? 'x' : ''} actif${active > 1 ? 's' : ''}. Terminez-les avant de le supprimer.`,
+          );
+        }
+        await purgeLeases(tx, leaseInSite);
+        await tx.site.delete({ where: { id: siteId } });
+      });
+      reply.code(204);
+    },
+  );
+
+  // ─── Box d'un site ─────────────────────────────────────────────────────────
+
+  app.get(
+    '/companies/:companyId/sites/:siteId/units',
+    { config: { access: READ } },
+    async (request) => {
+      const { siteId } = request.params as SiteParams;
+      await findSite(request.membership.companyId, siteId);
+      const units = await prisma.unit.findMany({
+        where: { siteId },
+        select: unitSelect,
+        orderBy: { reference: 'asc' },
+      });
+      return { items: units.map(toUnit), nextCursor: null };
+    },
+  );
+
+  app.post(
+    '/companies/:companyId/sites/:siteId/units',
+    { config: { access: WRITE } },
+    async (request, reply) => {
+      const { siteId } = request.params as SiteParams;
+      const input = parse(unitCreateSchema, request.body);
+      await findSite(request.membership.companyId, siteId);
+      try {
+        const unit = await prisma.unit.create({ data: { ...input, siteId }, select: unitSelect });
+        reply.code(201);
+        return toUnit(unit);
+      } catch (error) {
+        if (isUniqueViolation(error)) throw referenceTaken(input.reference);
+        throw error;
+      }
+    },
+  );
+
+  /**
+   * Import Excel ou CSV. Les lignes valides sont créées ; les autres sont renvoyées avec leur
+   * numéro de ligne et la raison, pour être corrigées et réimportées.
+   */
+  app.post(
+    '/companies/:companyId/sites/:siteId/units/import',
+    { config: { access: WRITE } },
+    async (request, reply) => {
+      const { siteId } = request.params as SiteParams;
+      await findSite(request.membership.companyId, siteId);
+      const contentType = (request.headers['content-type'] ?? '').split(';')[0]!.trim();
+      if (!Buffer.isBuffer(request.body) || ![XLSX_TYPE, ...CSV_TYPES].includes(contentType)) {
+        throw new AppError(
+          415,
+          'UNSUPPORTED_MEDIA_TYPE',
+          'Envoyez un fichier Excel (.xlsx) ou CSV.',
+        );
+      }
+      const { rows, errors } = await readUnitsFile(request.body, contentType);
+
+      const existing = new Set(
+        (await prisma.unit.findMany({ where: { siteId }, select: { reference: true } })).map((u) =>
+          u.reference.toLowerCase(),
+        ),
+      );
+      const toCreate = rows.filter((r) => {
+        if (!existing.has(r.unit.reference.toLowerCase())) return true;
+        errors.push({
+          line: r.line,
+          reference: r.unit.reference,
+          message: `Le box ${r.unit.reference} existe déjà sur ce site.`,
+        });
+        return false;
+      });
+
+      let created: ReturnType<typeof toUnit>[];
+      try {
+        created = (
+          await prisma.$transaction(
+            toCreate.map((r) =>
+              prisma.unit.create({ data: { ...r.unit, siteId }, select: unitSelect }),
+            ),
+          )
+        ).map(toUnit);
+      } catch (error) {
+        // Box créé entre-temps (autre import ou saisie) : rien n'est créé, on peut relancer.
+        if (isUniqueViolation(error)) {
+          throw new AppError(
+            409,
+            'UNIT_REFERENCE_TAKEN',
+            "Des box ont été ajoutés pendant l'import. Relancez-le : les box déjà créés seront signalés.",
+          );
+        }
+        throw error;
+      }
+      errors.sort((a, b) => a.line - b.line);
+      reply.code(created.length > 0 ? 201 : 200);
+      return { created, errors };
+    },
+  );
+
+  // ─── Fiche d'un box ────────────────────────────────────────────────────────
+
+  app.get('/companies/:companyId/units/:unitId', { config: { access: READ } }, async (request) => {
+    const { unitId } = request.params as UnitParams;
+    const unit = toUnit(await findUnit(request.membership.companyId, unitId));
+    const sensitive = request.membership.role === 'PARTNER';
+    const [site, leases, documents] = await Promise.all([
+      prisma.site.findUniqueOrThrow({
+        where: { id: unit.siteId },
+        select: { id: true, name: true },
+      }),
+      prisma.lease.findMany({
+        where: { unitId },
+        select: leaseSummary,
+        orderBy: { startDate: 'desc' },
+      }),
+      prisma.document.findMany({
+        where: {
+          unitId,
+          // Pièces d'identité et RIB : propriétaire et gestionnaire seulement (modèle de données).
+          ...(sensitive ? { type: { notIn: ['ID_DOCUMENT', 'BANK_DETAILS'] } } : {}),
+        },
+        select: { id: true, type: true, mimeType: true, sizeBytes: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+    return {
+      ...unit,
+      site,
+      currentLease: leases.find((l) => l.status !== 'ENDED') ?? null,
+      pastLeases: leases.filter((l) => l.status === 'ENDED'),
+      documents,
+    };
+  });
+
+  app.patch(
+    '/companies/:companyId/units/:unitId',
+    { config: { access: WRITE } },
+    async (request) => {
+      const { unitId } = request.params as UnitParams;
+      const { accessCode, ...input } = parse(unitUpdateSchema, request.body);
+      const current = await findUnit(request.membership.companyId, unitId);
+      try {
+        const unit = await prisma.unit.update({
+          where: { id: current.id },
+          data: {
+            ...input,
+            ...(accessCode === undefined
+              ? {}
+              : { accessCodeEncrypted: accessCode === null ? null : encrypt(accessCode) }),
+          },
+          select: unitSelect,
+        });
+        return toUnit(unit);
+      } catch (error) {
+        if (isUniqueViolation(error)) throw referenceTaken(input.reference ?? current.reference);
+        throw error;
+      }
+    },
+  );
+
+  app.delete(
+    '/companies/:companyId/units/:unitId',
+    { config: { access: WRITE } },
+    async (request, reply) => {
+      const { unitId } = request.params as UnitParams;
+      const unit = await findUnit(request.membership.companyId, unitId);
+      const leases = await prisma.lease.count({ where: { unitId } });
+      if (leases > 0) {
+        throw new AppError(
+          409,
+          'UNIT_HAS_LEASES',
+          `Le box ${unit.reference} a un historique de baux : il ne peut pas être supprimé.`,
+        );
+      }
+      await prisma.unit.delete({ where: { id: unitId } });
+      reply.code(204);
+    },
+  );
+
+  /** Code d'accès en clair, pour le propriétaire et le gestionnaire ; chaque lecture est tracée. */
+  app.get(
+    '/companies/:companyId/units/:unitId/access-code',
+    { config: { access: WRITE } },
+    async (request) => {
+      const { unitId } = request.params as UnitParams;
+      const unit = await findUnit(request.membership.companyId, unitId);
+      if (!unit.accessCodeEncrypted) throw notFound("Ce box n'a pas de code d'accès.");
+      await prisma.auditLog.create({
+        data: {
+          userId: request.userId,
+          companyId: request.membership.companyId,
+          action: 'UNIT_ACCESS_CODE_VIEWED',
+          entityType: 'Unit',
+          entityId: unit.id,
+        },
+      });
+      return { accessCode: decrypt(unit.accessCodeEncrypted) };
+    },
+  );
+};
