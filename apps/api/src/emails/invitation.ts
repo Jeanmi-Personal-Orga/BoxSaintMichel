@@ -1,7 +1,6 @@
 import { COMPANY_ROLE_LABELS, type CompanyRole } from '@loumybox/shared';
+import { escapeHtml as escape } from './escape.ts';
 import type { MailMessage } from './mailer.ts';
-
-const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * Email « Invitation d'un membre » (charte éditoriale) : qui invite, avec quel rôle,

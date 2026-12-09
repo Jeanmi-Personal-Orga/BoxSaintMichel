@@ -5,10 +5,10 @@ import {
   unitCreateSchema,
   unitUpdateSchema,
 } from '@loumybox/shared';
-import { Prisma, type PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { decrypt, encrypt } from '../crypto.ts';
-import { AppError, notFound, parse } from '../errors.ts';
+import { AppError, isUniqueViolation, notFound, parse } from '../errors.ts';
 import { purgeLeases } from '../leases/purge.ts';
 import { CSV_TYPES, readUnitsFile, XLSX_TYPE } from '../sites/import.ts';
 import { uniqueSlug } from '../sites/slug.ts';
@@ -58,9 +58,6 @@ const leaseSummary = {
 
 const referenceTaken = (reference: string) =>
   new AppError(409, 'UNIT_REFERENCE_TAKEN', `Le box ${reference} existe déjà sur ce site.`);
-
-const isUniqueViolation = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
 /** Nombre de box par statut, pour une liste de sites. */
 async function unitCounts(prisma: PrismaClient, siteIds: string[]) {

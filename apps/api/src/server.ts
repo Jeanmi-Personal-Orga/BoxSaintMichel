@@ -1,11 +1,19 @@
 import { PrismaClient } from '@prisma/client';
 import { buildApp } from './app.ts';
+import { expireApplications } from './applications/lifecycle.ts';
 import { config } from './config.ts';
+import { startDailyJobs } from './jobs/scheduler.ts';
 
 const prisma = new PrismaClient();
 const app = buildApp({ prisma });
 
+const stopJobs = startDailyJobs(
+  [{ name: 'expiration des demandes', hour: 3, run: () => expireApplications(prisma) }],
+  app.log,
+);
+
 const shutdown = async () => {
+  stopJobs();
   await app.close();
   await prisma.$disconnect();
   process.exit(0);
