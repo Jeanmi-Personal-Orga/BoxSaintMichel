@@ -8,6 +8,9 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      # prisma validate lit cette variable sans se connecter : une valeur fictive suffit.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
+      - run: npx -w apps/api prisma validate
       - run: npm run db:generate -w apps/api
       - run: npm run lint
       - run: npm run format:check
@@ -37,8 +41,14 @@ jobs:
         run: |
           curl --fail --silent http://localhost:4000/health
           curl --fail --silent http://localhost:3000 | grep -q 'base joignable'
+      - name: Migrations sur une base vide
+        run: docker compose exec -T api npm run db:deploy
+      - name: Schéma et migrations alignés
+        run: docker compose exec -T -w /app/apps/api api npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
       - name: Tests dans Docker
-        run: docker compose run --rm api npm test
+        run: |
+          docker compose run --rm api npm test
+          docker compose exec -T api npm run test:db
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs

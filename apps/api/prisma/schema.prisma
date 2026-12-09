@@ -1,5 +1,6 @@
-// Schéma Prisma de Loumybox. Les modèles arrivent avec la tâche M2
-// (docs/Loumybox — Modèle de données.md).
+// Schéma Prisma de Loumybox — V1 box.
+// Source : docs/Loumybox — Modèle de données.md (schéma de départ + complément de décembre 2026).
+// Montants en centimes (Int), dates en UTC, identifiants UUID.
 
 generator client {
   provider      = "prisma-client-js"
@@ -9,4 +10,476 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ─── Énumérations ──────────────────────────────────────────────────────────────
+
+enum CompanyRole {
+  OWNER
+  MANAGER
+  PARTNER
+}
+
+enum RentalMode {
+  REQUEST
+  DIRECT
+}
+
+enum UnitType {
+  BOX
+}
+
+enum UnitStatus {
+  FREE
+  PENDING
+  OCCUPIED
+}
+
+enum ApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum LeaseStatus {
+  DRAFT
+  ACTIVE
+  ENDED
+}
+
+enum SignatureMode {
+  SIMULATED
+  PAPER
+  ELECTRONIC
+}
+
+enum PaymentKind {
+  RENT
+  DEPOSIT
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  LATE
+}
+
+enum PaymentMethod {
+  CHECK
+  CASH
+  TRANSFER
+  DIRECT_DEBIT
+}
+
+enum DocumentType {
+  LEASE
+  INVENTORY
+  ID_DOCUMENT
+  RECEIPT
+  PHOTO
+  OTHER
+  BANK_DETAILS
+  PROOF_OF_ADDRESS
+  INSURANCE_CERTIFICATE
+  KBIS
+}
+
+enum DocumentReviewStatus {
+  PENDING
+  VALIDATED
+  REJECTED
+}
+
+enum DocumentRequestReason {
+  ILLEGIBLE
+  EXPIRED
+  WRONG_DOCUMENT
+  OTHER
+}
+
+enum DocumentRequestStatus {
+  OPEN
+  FULFILLED
+  EXPIRED
+}
+
+enum VisitStatus {
+  TO_CONFIRM
+  CONFIRMED
+  RESCHEDULED
+  CANCELLED
+  PAST
+}
+
+enum MessageDirection {
+  IN
+  OUT
+}
+
+// ─── Comptes et sociétés ───────────────────────────────────────────────────────
+
+model User {
+  id              String       @id @default(uuid())
+  email           String       @unique
+  passwordHash    String
+  firstName       String
+  lastName        String
+  phone           String?
+  isPlatformAdmin Boolean      @default(false)
+  acceptedTermsAt DateTime?
+  memberships     Membership[]
+  tenantProfiles  Tenant[]
+  visits          Visit[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+model Company {
+  id            String         @id @default(uuid())
+  name          String
+  legalForm     String         @default("SCI")
+  siret         String?
+  address       String?
+  ibanEncrypted String?
+  bic           String?
+  inboundEmail  String?        @unique
+  logoKey       String?
+  memberships   Membership[]
+  invitations   Invitation[]
+  sites         Site[]
+  tenants       Tenant[]
+  documents     Document[]
+  emails        EmailMessage[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Membership {
+  id        String      @id @default(uuid())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  company   Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId String
+  role      CompanyRole
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([userId, companyId])
+  @@index([companyId])
+}
+
+model Invitation {
+  id         String      @id @default(uuid())
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId  String
+  email      String
+  role       CompanyRole
+  tokenHash  String      @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([companyId])
+}
+
+// ─── Patrimoine ────────────────────────────────────────────────────────────────
+
+model Site {
+  id                   String                    @id @default(uuid())
+  company              Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId            String
+  name                 String
+  address              String
+  photoKey             String?
+  rentalMode           RentalMode                @default(REQUEST)
+  publicSlug           String                    @unique
+  isPublic             Boolean                   @default(false)
+  description          String?
+  units                Unit[]
+  documents            Document[]
+  visitSettings        SiteVisitSettings?
+  documentRequirements SiteDocumentRequirement[]
+  visits               Visit[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+
+  @@index([companyId])
+}
+
+model Unit {
+  id                  String         @id @default(uuid())
+  site                Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  siteId              String
+  reference           String
+  type                UnitType       @default(BOX)
+  areaM2              Decimal?       @db.Decimal(6, 2)
+  monthlyRentCents    Int
+  depositCents        Int            @default(0)
+  status              UnitStatus     @default(FREE)
+  accessCodeEncrypted String?
+  planX               Int?
+  planY               Int?
+  applications        Application[]
+  leases              Lease[]
+  documents           Document[]
+  emails              EmailMessage[]
+  visits              Visit[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@unique([siteId, reference])
+}
+
+// ─── Location ──────────────────────────────────────────────────────────────────
+
+model Tenant {
+  id                String         @id @default(uuid())
+  company           Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId         String
+  user              User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId            String?
+  firstName         String
+  lastName          String
+  email             String
+  phone             String?
+  address           String?
+  ibanEncrypted     String?
+  paymentPreference PaymentMethod  @default(TRANSFER)
+  isProfessional    Boolean        @default(false)
+  applications      Application[]
+  leases            Lease[]
+  documents         Document[]
+  emails            EmailMessage[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@unique([companyId, email])
+  @@index([userId])
+}
+
+model Application {
+  id               String            @id @default(uuid())
+  unit             Unit              @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unitId           String
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId         String
+  mode             RentalMode
+  status           ApplicationStatus @default(PENDING)
+  message          String?
+  decidedById      String?
+  decidedAt        DateTime?
+  documents        Document[]
+  documentRequests DocumentRequest[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([unitId, status])
+  @@index([tenantId])
+}
+
+model Lease {
+  id               String        @id @default(uuid())
+  unit             Unit          @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  unitId           String
+  tenant           Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tenantId         String
+  startDate        DateTime      @db.Date
+  endDate          DateTime?     @db.Date
+  monthlyRentCents Int
+  depositCents     Int
+  paymentDay       Int           @default(1)
+  paymentReference String        @unique
+  status           LeaseStatus   @default(DRAFT)
+  signatureMode    SignatureMode @default(PAPER)
+  signedAt         DateTime?
+  payments         Payment[]
+  documents        Document[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([unitId, status])
+  @@index([tenantId])
+}
+
+model Payment {
+  id                String         @id @default(uuid())
+  lease             Lease          @relation(fields: [leaseId], references: [id], onDelete: Restrict)
+  leaseId           String
+  kind              PaymentKind    @default(RENT)
+  period            DateTime?      @db.Date
+  amountDueCents    Int
+  amountPaidCents   Int            @default(0)
+  dueDate           DateTime       @db.Date
+  paidAt            DateTime?
+  method            PaymentMethod?
+  status            PaymentStatus  @default(PENDING)
+  confirmedById     String?
+  receiptDocument   Document?      @relation("PaymentReceipt", fields: [receiptDocumentId], references: [id])
+  receiptDocumentId String?        @unique
+  reminders         Reminder[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@unique([leaseId, kind, period])
+  @@index([status, dueDate])
+}
+
+model Reminder {
+  id        String   @id @default(uuid())
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentId String
+  level     Int
+  channel   String   @default("EMAIL")
+  sentAt    DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Chaque niveau de relance (5, 15, 30 jours) ne part qu'une fois par échéance.
+  @@unique([paymentId, level])
+}
+
+// ─── Documents et suivi ────────────────────────────────────────────────────────
+
+model Document {
+  id               String                @id @default(uuid())
+  company          Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId        String
+  site             Site?                 @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  siteId           String?
+  unit             Unit?                 @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  unitId           String?
+  lease            Lease?                @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  leaseId          String?
+  tenant           Tenant?               @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  tenantId         String?
+  application      Application?          @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  applicationId    String?
+  type             DocumentType
+  fileKey          String                @unique
+  mimeType         String
+  sizeBytes        Int
+  isEncrypted      Boolean               @default(false)
+  uploadedById     String?
+  // Pièces déposées par un candidat : null pour les documents qui ne passent pas en revue (bail, quittance…).
+  reviewStatus     DocumentReviewStatus?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  validUntil       DateTime?             @db.Date
+  deleteAfter      DateTime?
+  receiptPayment   Payment?              @relation("PaymentReceipt")
+  fulfilledRequest DocumentRequest?      @relation("RequestFulfilment")
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  @@index([companyId])
+  @@index([applicationId])
+  @@index([deleteAfter])
+}
+
+model EmailMessage {
+  id          String           @id @default(uuid())
+  company     Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId   String
+  unit        Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  unitId      String?
+  tenant      Tenant?          @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  tenantId    String?
+  direction   MessageDirection
+  fromAddress String
+  toAddress   String
+  subject     String
+  bodyText    String
+  receivedAt  DateTime         @default(now())
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([companyId, receivedAt])
+  @@index([unitId])
+  @@index([tenantId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  companyId  String?
+  action     String
+  entityType String
+  entityId   String?
+  at         DateTime @default(now())
+
+  @@index([companyId, at])
+}
+
+// ─── Visites et documents demandés (ajoutés avec les maquettes) ────────────────
+
+model SiteVisitSettings {
+  id                   String   @id @default(uuid())
+  site                 Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  siteId               String   @unique
+  isEnabled            Boolean  @default(false)
+  weekdays             Int[]
+  timeRanges           Json
+  durationMinutes      Int      @default(20)
+  minNoticeHours       Int      @default(24)
+  requiresConfirmation Boolean  @default(true)
+  visitorInstructions  String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model SiteDocumentRequirement {
+  id         String       @id @default(uuid())
+  site       Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  siteId     String
+  type       DocumentType
+  isRequired Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([siteId, type])
+}
+
+model Visit {
+  id               String      @id @default(uuid())
+  site             Site        @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  siteId           String
+  unit             Unit?       @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  unitId           String?
+  visitor          User        @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  visitorId        String
+  startsAt         DateTime
+  endsAt           DateTime
+  proposedStartsAt DateTime?
+  status           VisitStatus @default(TO_CONFIRM)
+  message          String?
+  decidedById      String?
+  reminderSentAt   DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([siteId, startsAt])
+  @@index([visitorId])
+}
+
+model DocumentRequest {
+  id                  String                @id @default(uuid())
+  application         Application           @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId       String
+  documentType        DocumentType
+  reason              DocumentRequestReason
+  message             String?
+  dueAt               DateTime
+  status              DocumentRequestStatus @default(OPEN)
+  requestedById       String
+  fulfilledDocument   Document?             @relation("RequestFulfilment", fields: [fulfilledDocumentId], references: [id])
+  fulfilledDocumentId String?               @unique
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  @@index([applicationId])
+  @@index([status, dueAt])
 }
