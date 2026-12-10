@@ -78,7 +78,7 @@ La charte prévoit **NextAuth** pour la connexion web. Je ne l'ai pas utilisé :
 - **Pas de partage du renouvellement** : NextAuth renouvelle le jeton de son côté, sans le partager entre requêtes simultanées. Avec la règle de l'API qui ferme toutes les sessions quand un ancien jeton revient, des déconnexions surprises auraient été probables.
 - **Version** : sa version 5, nécessaire avec Next 15, est encore en bêta.
 
-Le relais fait la même chose en environ 150 lignes, testées. Si tu préfères garder NextAuth pour suivre la charte, dis-le-moi. Sinon, je mettrai la charte technique à jour avec la documentation (#8).
+Le relais fait la même chose en environ 150 lignes, testées. **Choix validé** : la charte technique (version Markdown) est mise à jour ; le PDF sera régénéré avec la documentation (#8).
 
 ## Points d'attention
 
