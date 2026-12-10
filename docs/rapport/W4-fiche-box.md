@@ -56,6 +56,13 @@ Issue #67 · Branche `feat/w4-web-unit-page` (à partir de W3, #79)
    - les confirmations « Pièce d'identité ajouté » étaient mal accordées : elles disent maintenant « Document ajouté : Pièce d'identité. » ;
    - l'associé ne voit plus l'invitation à ajouter des documents qu'il ne peut pas envoyer.
 
+6. **CI en échec depuis W1 (#77 à #79), que je n'avais pas vérifiée.** Le job « compose » cherchait sur la page d'accueil le texte « base joignable », supprimé en W1 : l'accueil renvoie maintenant vers la connexion.
+   - **Correction** : le job vérifie la page de connexion et le relais du site vers l'API, qui répond que la base est joignable.
+   - **Où** : sur W1, puis reportée par fusion dans W2, W3 et W4.
+7. **Test de chiffrement faussement en échec, environ une fois sur 300 (vu en CI).** Il modifiait le dernier caractère base64 de la valeur chiffrée. Or ce caractère porte des bits inutilisés : parfois, les octets restaient intacts et le déchiffrement réussissait.
+   - **Correction** : le test modifie maintenant un octet des données, puis un octet de l'étiquette d'authentification.
+   - **Ce qui ne change pas** : le chiffrement lui-même n'est pas en cause.
+
 ## Points d'attention
 
 - **Premier loyer entier** : un bail qui commence le 10 décembre doit tout le loyer de décembre (pas de prorata). La question du prorata et du jour de paiement par défaut vous attend toujours.
@@ -65,7 +72,7 @@ Issue #67 · Branche `feat/w4-web-unit-page` (à partir de W3, #79)
 
 ## Vérifications
 
-- Lint, format, types et `npm audit` (0 alerte) : OK.
+- Lint, format, types et `npm audit` (0 alerte) : OK. CI verte sur #77 à #80.
 - Tests unitaires : 53 pour l'API (2 nouveaux), 18 pour le site (6 nouveaux), 16 pour le code partagé.
 - Tests d'intégration : 142, sur `loumybox_test`.
 - Parcours dans Chromium : 31 étapes sur 31. Les données du parcours sont retirées à la fin.
