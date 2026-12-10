@@ -127,6 +127,12 @@ Les échéances ne se créent pas par l'API : la tâche planifiée les crée cha
   - **Reçu de paiement** : paiement partiel, sans numéro. Il est remplacé par la quittance au paiement complet.
   - **Téléchargement** (`GET …/receipt`) : il émet le document s'il manque (échec d'envoi, paiement saisi avant les quittances), sans email. Sans paiement saisi, la réponse est 404.
   - **Exemples** : [`docs/exemples/paiements`](exemples/paiements/README.md).
+- **Relances** :
+  - **Tâche de 9 h** : elle envoie le niveau atteint, une seule fois par échéance. Le niveau 1 part à 5 jours de retard, le 2 à 15 jours, le 3 à 30 jours.
+  - **Après une interruption** : seul le plus haut niveau atteint part. Loumybox s'arrête au niveau 3.
+  - **Échec d'envoi** : rien n'est noté, et la relance repart au passage suivant.
+  - **Relance manuelle** (`POST …/remind`) : réservée aux échéances en retard (`PAYMENT_NOT_LATE` sinon), une par 24 heures (`REMINDER_TOO_SOON`). Elle prend le texte du retard atteint et est enregistrée au niveau 0. Elle ne remplace pas les relances automatiques.
+  - **Réponses** : elles vont à la société (`Reply-To`).
 
 ## Documents, emails et portail locataire
 

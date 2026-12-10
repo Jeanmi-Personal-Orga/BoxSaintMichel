@@ -358,8 +358,10 @@ model Reminder {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Chaque niveau de relance (5, 15, 30 jours) ne part qu'une fois par échéance.
-  @@unique([paymentId, level])
+  // Niveau 0 : relance manuelle, autant que nécessaire. Niveaux 1 à 3 (5, 15 et 30 jours de
+  // retard) : une seule fois chacun par échéance, garanti par l'index unique partiel
+  // "Reminder_paymentId_auto_level_key" (migration reminder_manual_level).
+  @@index([paymentId])
 }
 
 // ─── Documents et suivi ────────────────────────────────────────────────────────

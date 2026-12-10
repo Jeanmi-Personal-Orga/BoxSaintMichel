@@ -14,6 +14,13 @@ import type { Mailer } from '../emails/mailer.ts';
 import { receiptEmail } from '../emails/receipts.ts';
 import { issueReceipt } from '../payments/receipt.ts';
 import { addMonths, toDay } from '../leases/lifecycle.ts';
+import {
+  daysLate,
+  MANUAL_LEVEL,
+  reminderLevel,
+  reminderSelect,
+  sendReminder,
+} from '../payments/reminders.ts';
 import { addPayment, paymentStatus } from '../payments/status.ts';
 
 const READ = ['OWNER', 'MANAGER', 'PARTNER'] as const;
@@ -332,6 +339,62 @@ export const paymentRoutes: FastifyPluginAsync<{
         .header('x-content-type-options', 'nosniff')
         .header('content-security-policy', "default-src 'none'; sandbox")
         .send(pdf);
+    },
+  );
+
+  /**
+   * Relance manuelle d'une échéance en retard, au texte du retard atteint (niveau 1 avant
+   * 15 jours). Enregistrée au niveau 0 : elle ne remplace pas les relances automatiques. Une seule
+   * par 24 heures, pour ne pas harceler le locataire.
+   */
+  app.post(
+    '/companies/:companyId/payments/:paymentId/remind',
+    { config: { access: WRITE } },
+    async (request) => {
+      const { paymentId } = request.params as PaymentParams;
+      const { companyId } = request.membership;
+      const payment = await prisma.payment.findFirst({
+        where: { id: paymentId, ...ofCompany(companyId) },
+        select: { ...reminderSelect, status: true },
+      });
+      if (!payment) throw notFound('Échéance introuvable.');
+      if (payment.status !== 'LATE') {
+        throw new AppError(
+          409,
+          'PAYMENT_NOT_LATE',
+          'Cette échéance n’est pas en retard : rien à relancer.',
+        );
+      }
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      if (payment.reminders.some((r) => r.sentAt.getTime() > dayAgo)) {
+        throw new AppError(
+          409,
+          'REMINDER_TOO_SOON',
+          'Une relance est déjà partie pour cette échéance dans les dernières 24 heures.',
+        );
+      }
+      const textLevel = Math.max(1, reminderLevel(daysLate(payment.dueDate, parisToday()))) as
+        1 | 2 | 3;
+      try {
+        await sendReminder(prisma, mailer, payment, MANUAL_LEVEL, textLevel);
+      } catch (error) {
+        request.log.error({ err: error, paymentId }, 'relance manuelle non envoyée');
+        throw new AppError(
+          502,
+          'EMAIL_NOT_SENT',
+          'La relance n’a pas pu partir. Réessayez dans quelques minutes.',
+        );
+      }
+      await prisma.auditLog.create({
+        data: {
+          userId: request.userId,
+          companyId,
+          action: 'PAYMENT_REMINDED',
+          entityType: 'Payment',
+          entityId: paymentId,
+        },
+      });
+      return detail(companyId, paymentId);
     },
   );
 };

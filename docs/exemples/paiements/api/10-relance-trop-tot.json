@@ -1,0 +1,13 @@
+{
+  "requête": {
+    "méthode": "POST",
+    "route": "/companies/:companyId/payments/:paymentId/remind"
+  },
+  "statut": 409,
+  "réponse": {
+    "error": {
+      "code": "REMINDER_TOO_SOON",
+      "message": "Une relance est déjà partie pour cette échéance dans les dernières 24 heures."
+    }
+  }
+}

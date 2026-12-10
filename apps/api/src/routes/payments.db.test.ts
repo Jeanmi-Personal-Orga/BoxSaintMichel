@@ -9,7 +9,8 @@ import { buildApp } from '../app.ts';
 import { parisToday } from '../dates.ts';
 import { createMemoryMailer } from '../emails/mailer.ts';
 import { createDiskStorage } from '../files/storage.ts';
-import { issueReceipt } from '../payments/receipt.ts';
+import { issueReceipt, monthLabel } from '../payments/receipt.ts';
+import { sendDueReminders } from '../payments/reminders.ts';
 import { addMonths } from '../leases/lifecycle.ts';
 import { addPayment, markLatePayments } from '../payments/status.ts';
 import { createCompanyWithRoles, deleteRun, runId } from '../test-utils.ts';
@@ -464,5 +465,124 @@ describe('quittances et reçus', () => {
     await req('GET', url(old.id), 'OWNER');
     expect((await receiptOf(old.id)).receiptNumber).toBe(receiptNumber);
     expect((await req('GET', url(old.id), 'OUTSIDER')).statusCode).toBe(404);
+  });
+});
+
+describe('relances', () => {
+  const tenantMail = () => `pay-un-${run}@example.test`;
+  const mine = (box: { sent: { to: string; subject: string }[] }) =>
+    box.sent.filter((m) => m.to === tenantMail());
+  /** Emails d'une échéance : leur objet porte le mois de l'échéance, propre à chacune ici. */
+  const about = (box: { sent: { to: string; subject: string }[] }, period: Date | null) =>
+    mine(box).filter((m) => m.subject.startsWith(`Loyer de ${monthLabel(period!)}`));
+  const levels = async (paymentId: string) =>
+    (await prisma.reminder.findMany({ where: { paymentId }, orderBy: { sentAt: 'asc' } })).map(
+      (r) => r.level,
+    );
+  const late = (days: number, extra: object = {}) =>
+    newPayment({
+      dueDate: new Date(today().getTime() - days * DAY),
+      status: 'LATE',
+      ...extra,
+    });
+
+  it('tâche de 9 h : le niveau atteint, une seule fois, jusqu’au niveau 3', async () => {
+    const box = createMemoryMailer();
+    const payment = await late(5);
+    await sendDueReminders(prisma, box);
+    expect(await levels(payment.id)).toEqual([1]);
+    expect(about(box, payment.period).map((m) => m.subject)).toEqual([
+      expect.stringMatching(/: paiement en attente$/),
+    ]);
+
+    await sendDueReminders(prisma, box); // relancée le même jour : rien de plus
+    expect(await levels(payment.id)).toEqual([1]);
+
+    const in10 = new Date(Date.now() + 10 * DAY);
+    const in25 = new Date(Date.now() + 25 * DAY);
+    const in200 = new Date(Date.now() + 200 * DAY);
+    await sendDueReminders(prisma, box, in10);
+    await sendDueReminders(prisma, box, in25);
+    await sendDueReminders(prisma, box, in200);
+    expect(await levels(payment.id)).toEqual([1, 2, 3]);
+    expect(about(box, payment.period).map((m) => m.subject.split(' : ').pop())).toEqual([
+      'paiement en attente',
+      expect.stringContaining('toujours en attente'),
+      'merci de régulariser',
+    ]);
+  });
+
+  it('rattrapage : à 20 jours de retard sans relance, seule la relance 2 part', async () => {
+    const payment = await late(20);
+    await sendDueReminders(prisma, createMemoryMailer());
+    expect(await levels(payment.id)).toEqual([2]);
+  });
+
+  it('ni avant 5 jours, ni sur une échéance payée', async () => {
+    const early = await late(4);
+    const settled = await newPayment({
+      dueDate: new Date(today().getTime() - 10 * DAY),
+      status: 'PAID',
+      amountPaidCents: 8500,
+    });
+    await sendDueReminders(prisma, createMemoryMailer());
+    expect(await levels(early.id)).toEqual([]);
+    expect(await levels(settled.id)).toEqual([]);
+  });
+
+  it('envoi en échec : rien n’est noté, la relance repart au passage suivant', async () => {
+    const payment = await late(6);
+    const broken = {
+      async send(message: { to: string }) {
+        if (message.to === tenantMail()) throw new Error('SMTP indisponible');
+      },
+    };
+    await expect(sendDueReminders(prisma, broken)).rejects.toThrow(/non envoyée/);
+    expect(await levels(payment.id)).toEqual([]);
+    await sendDueReminders(prisma, createMemoryMailer());
+    expect(await levels(payment.id)).toEqual([1]);
+  });
+
+  it('la base refuse un même niveau automatique deux fois, pas les relances manuelles', async () => {
+    const payment = await late(6);
+    await prisma.reminder.create({ data: { paymentId: payment.id, level: 1 } });
+    await expect(
+      prisma.reminder.create({ data: { paymentId: payment.id, level: 1 } }),
+    ).rejects.toThrow();
+    await prisma.reminder.create({ data: { paymentId: payment.id, level: 0 } });
+    await prisma.reminder.create({ data: { paymentId: payment.id, level: 0 } });
+    expect(await levels(payment.id)).toEqual([1, 0, 0]);
+  });
+
+  it('relance manuelle : échéance en retard seulement, une par 24 heures, tracée', async () => {
+    mailer.sent.length = 0;
+    const url = (id: string) => `${base()}/${id}/remind`;
+    const pending = await newPayment({});
+    const notLate = await req('POST', url(pending.id), 'OWNER');
+    expect(notLate.statusCode).toBe(409);
+    expect(notLate.json().error.code).toBe('PAYMENT_NOT_LATE');
+
+    const payment = await late(17);
+    expect((await req('POST', url(payment.id), 'PARTNER')).statusCode).toBe(403);
+    const res = await req('POST', url(payment.id), 'MANAGER');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json<PaymentDetail>().reminders).toEqual([
+      expect.objectContaining({ level: 0, channel: 'EMAIL' }),
+    ]);
+    // Texte du retard atteint (17 jours : niveau 2), réponse à la société.
+    expect(about(mailer, payment.period)).toEqual([
+      expect.objectContaining({ subject: expect.stringMatching(/toujours en attente$/) }),
+    ]);
+    expect(
+      await prisma.auditLog.count({ where: { entityId: payment.id, action: 'PAYMENT_REMINDED' } }),
+    ).toBe(1);
+
+    const again = await req('POST', url(payment.id), 'OWNER');
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error.code).toBe('REMINDER_TOO_SOON');
+
+    // La relance manuelle n'empêche pas la relance automatique du niveau atteint.
+    await sendDueReminders(prisma, createMemoryMailer());
+    expect((await levels(payment.id)).sort()).toEqual([0, 2]);
   });
 });

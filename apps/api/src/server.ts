@@ -2,16 +2,19 @@ import { PrismaClient } from '@prisma/client';
 import { buildApp } from './app.ts';
 import { expireApplications } from './applications/lifecycle.ts';
 import { config } from './config.ts';
+import { createSmtpMailer } from './emails/mailer.ts';
 import { purgeExpiredDocuments } from './files/documents.ts';
 import { createDiskStorage } from './files/storage.ts';
 import { startDailyJobs } from './jobs/scheduler.ts';
 import { endDueLeases } from './leases/lifecycle.ts';
 import { createMonthlyPayments } from './payments/monthly.ts';
+import { sendDueReminders } from './payments/reminders.ts';
 import { markLatePayments } from './payments/status.ts';
 
 const prisma = new PrismaClient();
 const storage = createDiskStorage(config.filesDir);
-const app = buildApp({ prisma, storage });
+const mailer = createSmtpMailer();
+const app = buildApp({ prisma, storage, mailer });
 
 const stopJobs = startDailyJobs(
   [
@@ -22,6 +25,7 @@ const stopJobs = startDailyJobs(
     // (API arrêtée) et ne crée rien quand les échéances du mois existent déjà.
     { name: 'création des échéances', hour: 6, run: () => createMonthlyPayments(prisma) },
     { name: 'passage en retard', hour: 7, run: () => markLatePayments(prisma) },
+    { name: 'relances', hour: 9, run: () => sendDueReminders(prisma, mailer) },
   ],
   app.log,
 );

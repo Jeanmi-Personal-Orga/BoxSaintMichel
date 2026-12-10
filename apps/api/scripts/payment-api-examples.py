@@ -54,14 +54,27 @@ s, r = call('POST', path('/cancel-confirmation'), T); save('07-annulation-sans-s
 p = f'{base}?month=2026-12'
 s, r = call('GET', p, T); save('08-liste-decembre.json', 'GET', p.replace(C, ':companyId'), s, r)
 
-# Emails reçus par Mailpit : le reçu partiel et la quittance, au format .eml.
+# Relance manuelle (P4) sur l'autre échéance en retard du box A03, puis une seconde, refusée.
+s, late = call('GET', f'{base}?status=LATE', T)
+rid = late['items'][0]['id']
+rpath = f'{base}/{rid}/remind'
+anon_r = lambda x: x.replace(C, ':companyId').replace(rid, ':paymentId')
+s, r = call('POST', rpath, T); save('09-relance-manuelle.json', 'POST', anon_r(rpath), s, r)
+s, r = call('POST', rpath, T); save('10-relance-trop-tot.json', 'POST', anon_r(rpath), s, r)
+
+# Emails reçus par Mailpit (le plus récent de chaque sorte) : reçu partiel, quittance, relance.
+seen = set()
 with urllib.request.urlopen('http://localhost:8025/api/v1/messages?limit=10') as r:
     msgs = json.load(r)['messages']
 for m in msgs:
     subj = m['Subject']
-    if subj.startswith(('Quittance de loyer', 'Reçu de paiement')):
-        name = 'email-quittance.eml' if subj.startswith('Quittance') else 'email-recu-partiel.eml'
-        if os.path.exists(os.path.join(OUT, 'emails', name)): continue
+    names = {'Quittance de loyer': 'email-quittance.eml', 'Reçu de paiement': 'email-recu-partiel.eml'}
+    name = next((n for prefix, n in names.items() if subj.startswith(prefix)), None)
+    if name is None and m['To'] and 'thomas.leroy' in m['To'][0]['Address'] and subj.startswith('Loyer de'):
+        name = 'email-relance-manuelle.eml'
+    if name:
+        if name in seen: continue
+        seen.add(name)
         with urllib.request.urlopen(f"http://localhost:8025/api/v1/message/{m['ID']}/raw") as r:
             open(os.path.join(OUT, 'emails', name), 'wb').write(r.read())
         print(name, subj)

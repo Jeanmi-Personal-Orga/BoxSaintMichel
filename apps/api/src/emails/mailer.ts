@@ -9,6 +9,8 @@ export type MailMessage = {
   html: string;
   /** Nom affiché de l'expéditeur, l'adresse restant celle de Loumybox : « ABCSCI via Loumybox ». */
   fromName?: string;
+  /** Les réponses vont à la société, pas à l'adresse d'envoi de Loumybox. */
+  replyTo?: string;
   attachments?: MailAttachment[];
 };
 
