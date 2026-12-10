@@ -5,3 +5,10 @@ export type CompanyRole = (typeof COMPANY_ROLES)[number];
 /** Statut d'un box. « Impayé » est le statut d'une échéance, pas d'un box. */
 export const UNIT_STATUSES = ['FREE', 'PENDING', 'OCCUPIED'] as const;
 export type UnitStatus = (typeof UNIT_STATUSES)[number];
+
+/** Libellés des rôles affichés dans les interfaces. */
+export const ROLE_LABELS: Record<CompanyRole, string> = {
+  OWNER: 'Propriétaire',
+  MANAGER: 'Gestionnaire',
+  PARTNER: 'Associé',
+};

@@ -4,3 +4,5 @@ dist
 coverage
 docs
 package-lock.json
+.expo
+apps/mobile/expo-env.d.ts

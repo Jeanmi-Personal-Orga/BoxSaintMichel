@@ -6,6 +6,9 @@ const { colors, radius } = require('@loumybox/shared/theme');
 module.exports = {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
+  // L'app est en thème clair seulement (app.json). Avec la valeur par défaut, « media »,
+  // NativeWind lève une erreur au chargement de la version web en développement.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

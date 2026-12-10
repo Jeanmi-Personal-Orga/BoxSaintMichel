@@ -24,7 +24,9 @@ function encryptionKey(): Buffer {
 export const config = {
   port: Number(process.env.PORT ?? 4000),
   host: process.env.HOST ?? '0.0.0.0',
-  corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000').split(','),
+  // En développement : le site (3000) et l'app mobile ouverte dans le navigateur (8081).
+  // Les apps iOS et Android ne sont pas concernées : CORS ne s'applique qu'aux navigateurs.
+  corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000,http://localhost:8081').split(','),
   jwtSecret: jwtSecret(),
   encryptionKey: encryptionKey(),
   /** Adresse du site, pour les liens envoyés par email. */
