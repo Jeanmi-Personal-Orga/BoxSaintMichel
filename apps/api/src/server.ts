@@ -3,12 +3,16 @@ import { buildApp } from './app.ts';
 import { expireApplications } from './applications/lifecycle.ts';
 import { config } from './config.ts';
 import { startDailyJobs } from './jobs/scheduler.ts';
+import { endDueLeases } from './leases/lifecycle.ts';
 
 const prisma = new PrismaClient();
 const app = buildApp({ prisma });
 
 const stopJobs = startDailyJobs(
-  [{ name: 'expiration des demandes', hour: 3, run: () => expireApplications(prisma) }],
+  [
+    { name: 'expiration des demandes', hour: 3, run: () => expireApplications(prisma) },
+    { name: 'fin des baux', hour: 3, run: () => endDueLeases(prisma) },
+  ],
   app.log,
 );
 
