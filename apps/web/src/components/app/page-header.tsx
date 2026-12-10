@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { type ReactNode, useEffect } from 'react';
 
 /** Titre de page en serif (charte), description facultative et action principale à droite. */
 export function PageHeader({
@@ -10,6 +12,10 @@ export function PageHeader({
   description?: ReactNode;
   action?: ReactNode;
 }) {
+  // Titre de l'onglet du navigateur : « Sites et box · Loumybox ».
+  useEffect(() => {
+    document.title = `${title} · Loumybox`;
+  }, [title]);
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="flex flex-col gap-1">
@@ -19,7 +25,9 @@ export function PageHeader({
         {description ? <p className="text-muted-foreground">{description}</p> : null}
       </div>
       {action ? (
-        <div className="flex shrink-0 gap-2 [&>*]:w-full md:[&>*]:w-auto">{action}</div>
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row [&>*]:w-full sm:[&>*]:flex-1 md:[&>*]:w-auto md:[&>*]:flex-none">
+          {action}
+        </div>
       ) : null}
     </div>
   );

@@ -9,6 +9,7 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { decrypt, encrypt } from '../crypto.ts';
 import { AppError, isUniqueViolation, notFound, parse } from '../errors.ts';
+import { visibleTo } from '../files/documents.ts';
 import { purgeLeases } from '../leases/purge.ts';
 import { CSV_TYPES, readUnitsFile, XLSX_TYPE } from '../sites/import.ts';
 import { uniqueSlug } from '../sites/slug.ts';
@@ -267,7 +268,6 @@ export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (a
   app.get('/companies/:companyId/units/:unitId', { config: { access: READ } }, async (request) => {
     const { unitId } = request.params as UnitParams;
     const unit = toUnit(await findUnit(request.membership.companyId, unitId));
-    const sensitive = request.membership.role === 'PARTNER';
     const [site, leases, documents] = await Promise.all([
       prisma.site.findUniqueOrThrow({
         where: { id: unit.siteId },
@@ -279,11 +279,9 @@ export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (a
         orderBy: { startDate: 'desc' },
       }),
       prisma.document.findMany({
-        where: {
-          unitId,
-          // Pièces d'identité et RIB : propriétaire et gestionnaire seulement (modèle de données).
-          ...(sensitive ? { type: { notIn: ['ID_DOCUMENT', 'BANK_DETAILS'] } } : {}),
-        },
+        // Pièces personnelles et pièces des candidats : propriétaire et gestionnaire seulement,
+        // comme la liste des documents (A6).
+        where: { unitId, ...visibleTo(request.membership.role) },
         select: { id: true, type: true, mimeType: true, sizeBytes: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
       }),

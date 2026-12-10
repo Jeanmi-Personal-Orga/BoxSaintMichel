@@ -293,7 +293,7 @@ describe('box', () => {
       });
     await lease('ENDED', 'LBX-OLD');
     await lease('ACTIVE', 'LBX-NOW');
-    for (const type of ['LEASE', 'ID_DOCUMENT'] as const) {
+    for (const type of ['LEASE', 'ID_DOCUMENT', 'PROOF_OF_ADDRESS'] as const) {
       await prisma.document.create({
         data: {
           companyId,
@@ -315,6 +315,7 @@ describe('box', () => {
     expect(owner.documents.map((d: { type: string }) => d.type).sort()).toEqual([
       'ID_DOCUMENT',
       'LEASE',
+      'PROOF_OF_ADDRESS',
     ]);
     const partner = (await req('GET', url, 'PARTNER')).json();
     expect(partner.documents.map((d: { type: string }) => d.type)).toEqual(['LEASE']);
