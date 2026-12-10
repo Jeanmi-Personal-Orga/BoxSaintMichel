@@ -6,3 +6,4 @@
 .env
 .env.*
 docs
+apps/api/data

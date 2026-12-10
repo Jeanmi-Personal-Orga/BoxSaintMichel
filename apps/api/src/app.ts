@@ -8,8 +8,10 @@ import { accessControl, readAccessToken } from './auth/access.ts';
 import { config } from './config.ts';
 import { createSmtpMailer, type Mailer } from './emails/mailer.ts';
 import { AppError } from './errors.ts';
+import { createDiskStorage, type FileStorage } from './files/storage.ts';
 import { authRoutes } from './routes/auth.ts';
 import { companyRoutes } from './routes/companies.ts';
+import { documentRoutes } from './routes/documents.ts';
 import { healthRoutes } from './routes/health.ts';
 import { invitationRoutes } from './routes/invitations.ts';
 import { leaseRoutes } from './routes/leases.ts';
@@ -26,6 +28,8 @@ export type AppOptions = {
   pingDatabase?: () => Promise<void>;
   /** Par défaut : SMTP (Mailpit en développement). */
   mailer?: Mailer;
+  /** Par défaut : fichiers sur le disque, dans `config.filesDir`. */
+  storage?: FileStorage;
 };
 
 const errorBody = (code: string, message: string, details?: unknown): ApiErrorBody => ({
@@ -33,7 +37,12 @@ const errorBody = (code: string, message: string, details?: unknown): ApiErrorBo
 });
 
 /** Construit l'application Fastify. Prisma est injecté pour pouvoir tester avec une base dédiée. */
-export function buildApp({ prisma, pingDatabase, mailer = createSmtpMailer() }: AppOptions) {
+export function buildApp({
+  prisma,
+  pingDatabase,
+  mailer = createSmtpMailer(),
+  storage = createDiskStorage(config.filesDir),
+}: AppOptions) {
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
 
   app.setErrorHandler((error: FastifyError | AppError, request, reply) => {
@@ -46,6 +55,16 @@ export function buildApp({ prisma, pingDatabase, mailer = createSmtpMailer() }: 
         .send(
           errorBody('TOO_MANY_REQUESTS', 'Trop de tentatives, réessayez dans quelques minutes.'),
         );
+    }
+    if (error.statusCode === 413) {
+      return reply
+        .code(413)
+        .send(errorBody('FILE_TOO_LARGE', 'Fichier trop lourd : réduisez-le avant de l’envoyer.'));
+    }
+    if (error.statusCode === 415) {
+      return reply
+        .code(415)
+        .send(errorBody('UNSUPPORTED_MEDIA_TYPE', 'Format de fichier non accepté.'));
     }
     if (error.statusCode && error.statusCode < 500) {
       // Erreurs de Fastify : JSON illisible, corps trop gros, etc.
@@ -85,7 +104,7 @@ export function buildApp({ prisma, pingDatabase, mailer = createSmtpMailer() }: 
   });
   void app.register(authRoutes, { prisma });
   void app.register(meRoutes, { prisma });
-  void app.register(companyRoutes, { prisma });
+  void app.register(companyRoutes, { prisma, storage });
   void app.register(memberRoutes, { prisma });
   void app.register(invitationRoutes, { prisma, mailer });
   void app.register(siteRoutes, { prisma });
@@ -93,6 +112,7 @@ export function buildApp({ prisma, pingDatabase, mailer = createSmtpMailer() }: 
   void app.register(tenantRoutes, { prisma });
   void app.register(applicationRoutes, { prisma, mailer });
   void app.register(leaseRoutes, { prisma });
+  void app.register(documentRoutes, { prisma, storage });
 
   return app;
 }

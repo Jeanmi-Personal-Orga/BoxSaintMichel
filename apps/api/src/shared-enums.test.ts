@@ -1,5 +1,5 @@
-import { COMPANY_ROLES, UNIT_STATUSES } from '@loumybox/shared';
-import { CompanyRole, UnitStatus } from '@prisma/client';
+import { COMPANY_ROLES, DOCUMENT_TYPES, UNIT_STATUSES } from '@loumybox/shared';
+import { CompanyRole, DocumentType, UnitStatus } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
 // Les constantes partagées avec le web et le mobile doivent suivre les enums du schéma Prisma.
@@ -10,5 +10,9 @@ describe('constantes partagées', () => {
 
   it('UNIT_STATUSES = enum UnitStatus', () => {
     expect([...UNIT_STATUSES].sort()).toEqual(Object.values(UnitStatus).sort());
+  });
+
+  it('DOCUMENT_TYPES = enum DocumentType', () => {
+    expect([...DOCUMENT_TYPES].sort()).toEqual(Object.values(DocumentType).sort());
   });
 });
