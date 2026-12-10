@@ -55,6 +55,8 @@ async function uploaded(query: Record<string, string>, body = PDF, type = 'appli
 }
 const list = (who: Who, query = '') =>
   app.inject({ method: 'GET', url: `${base()}${query}`, headers: auth(who) });
+/** Éléments d'une liste de documents (format `{ items, nextCursor }`). */
+const items = async <T>(res: ReturnType<typeof list>) => (await res).json<{ items: T[] }>().items;
 const download = (id: string, who: Who = 'OWNER') =>
   app.inject({ method: 'GET', url: `${base()}/${id}/file`, headers: auth(who) });
 const fileOf = async (id: string) => {
@@ -256,23 +258,21 @@ describe('liste et téléchargement', () => {
   });
 
   it("filtre par rattachement et par type, et cache à l'associé les pièces personnelles", async () => {
-    const owner = (await list('OWNER')).json<{ id: string; type: string }[]>();
+    const owner = await items<{ id: string; type: string }>(list('OWNER'));
     expect(owner.map((d) => d.id)).toEqual(
       expect.arrayContaining([idDocId, leaseDocId, candidateDocId]),
     );
     expect(owner[0]).not.toHaveProperty('fileKey');
 
-    const partner = (await list('PARTNER')).json<{ id: string; type: string }[]>();
+    const partner = await items<{ id: string; type: string }>(list('PARTNER'));
     expect(partner.map((d) => d.id)).toContain(leaseDocId);
     expect(partner.some((d) => d.type === 'ID_DOCUMENT')).toBe(false);
     expect(partner.map((d) => d.id)).not.toContain(candidateDocId);
 
-    const byLease = (await list('OWNER', `?leaseId=${leaseId}`)).json<{ leaseId: string }[]>();
+    const byLease = await items<{ leaseId: string }>(list('OWNER', `?leaseId=${leaseId}`));
     expect(byLease.length).toBeGreaterThan(0);
     expect(byLease.every((d) => d.leaseId === leaseId)).toBe(true);
-    const bySite = (await list('OWNER', `?siteId=${siteId}&type=INVENTORY`)).json<
-      { id: string }[]
-    >();
+    const bySite = await items<{ id: string }>(list('OWNER', `?siteId=${siteId}&type=INVENTORY`));
     expect(bySite.map((d) => d.id)).toEqual([leaseDocId]);
     expect((await list('OWNER', '?type=NOPE')).statusCode).toBe(400);
     expect((await list('TENANT')).statusCode).toBe(404);

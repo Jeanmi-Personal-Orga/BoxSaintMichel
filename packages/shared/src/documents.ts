@@ -80,3 +80,21 @@ export const documentListQuerySchema = z
   .object({ type: z.enum(DOCUMENT_TYPES).optional(), ...attachments })
   .strict();
 export type DocumentListQuery = z.input<typeof documentListQuerySchema>;
+
+/** Document tel que la liste de l'API le renvoie (jamais le fichier ni sa clé). */
+export type CompanyDocument = {
+  id: string;
+  type: DocumentType;
+  mimeType: string;
+  sizeBytes: number;
+  siteId: string | null;
+  unitId: string | null;
+  leaseId: string | null;
+  tenantId: string | null;
+  applicationId: string | null;
+  reviewStatus: 'PENDING' | 'VALIDATED' | 'REJECTED';
+  validUntil: string | null;
+  deleteAfter: string | null;
+  uploadedById: string | null;
+  createdAt: string;
+};

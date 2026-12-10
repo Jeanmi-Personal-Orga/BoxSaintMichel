@@ -28,16 +28,16 @@ L'application mobile tourne hors de Docker, sur ton téléphone avec Expo Go :
 
 Au premier lancement, créer les tables : `docker compose exec api npm run db:deploy`.
 
-| Action                        | Commande                                                                         |
-| ----------------------------- | -------------------------------------------------------------------------------- |
-| Arrêter                       | `docker compose down`                                                            |
-| Repartir d'une base vide      | `docker compose down -v` puis `docker compose up`                                |
-| Après ajout d'une dépendance  | `docker compose up --build -V` (`-V` : recrée les `node_modules` des conteneurs) |
-| Appliquer les migrations      | `docker compose exec api npm run db:migrate`                                     |
-| Tests                         | `docker compose run --rm api npm test`                                           |
-| Données de démonstration      | `docker compose exec api npm run db:seed`                                        |
-| Tests d'intégration (base)    | `docker compose exec api npm run test:db` (efface la base, comme le seed)        |
-| Lint, format, types (machine) | `npm run lint`, `npm run format`, `npm run typecheck`                            |
+| Action                        | Commande                                                                                                                      |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Arrêter                       | `docker compose down`                                                                                                         |
+| Repartir d'une base vide      | `docker compose down -v` puis `docker compose up`                                                                             |
+| Après ajout d'une dépendance  | `docker compose up --build -V` (`-V` : recrée les `node_modules` des conteneurs)                                              |
+| Appliquer les migrations      | `docker compose exec api npm run db:migrate`                                                                                  |
+| Tests                         | `docker compose run --rm api npm test`                                                                                        |
+| Données de démonstration      | `docker compose exec api npm run db:seed`                                                                                     |
+| Tests d'intégration (base)    | `docker compose exec api npm run test:db` (base à part `loumybox_test`, créée au besoin : la démonstration n'est pas touchée) |
+| Lint, format, types (machine) | `npm run lint`, `npm run format`, `npm run typecheck`                                                                         |
 
 ## Comptes de démonstration
 

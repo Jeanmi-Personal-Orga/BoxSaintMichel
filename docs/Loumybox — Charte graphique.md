@@ -179,7 +179,7 @@ Polices chargées avec `next/font/google` (Inter et Cormorant Garamond), exposé
 | Sélecteur de société | `Select` ou `Command` | Dans l'en-tête, toujours visible |
 | Navigation | `Sidebar` | Icônes lucide au trait fin |
 | Dates (entrée, fin de bail) | `Calendar` + `Popover` | Format français |
-| Notifications | `Sonner` | Discrètes, en bas à droite |
+| Notifications | `Sonner` | Discrètes, en haut au centre : jamais sur les boutons d’action, placés en bas à droite |
 | Onglets d'une fiche | `Tabs` | Variante soulignée plutôt qu'en pastilles |
 
 Pour Figma, la même base existe en kit shadcn/ui : il suffit d'y reporter ces tokens pour que maquettes et code restent alignés.

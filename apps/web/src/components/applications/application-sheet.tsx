@@ -22,12 +22,8 @@ import { api, fileUrl } from '@/lib/api';
 import { formatCents, formatDate } from '@/lib/format';
 import { APPLICATION_STATUS, REVIEW_STATUS, fullName } from '@/lib/labels';
 import { useApplication } from '@/lib/queries';
+import { fileSize } from '@/lib/upload';
 import { canEdit, useCompany } from '@/lib/session';
-
-const size = (bytes: number) =>
-  bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} Ko`
-    : `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
 
 function Documents({ applicationId }: { applicationId: string }) {
   const { company } = useCompany();
@@ -45,7 +41,7 @@ function Documents({ applicationId }: { applicationId: string }) {
           <span className="min-w-0 flex-1">
             {DOCUMENT_TYPE_LABELS[d.type as DocumentType] ?? d.type}
             <span className="block text-[13px] text-muted-foreground">
-              {d.mimeType === 'application/pdf' ? 'PDF' : 'Photo'} · {size(d.sizeBytes)}
+              {d.mimeType === 'application/pdf' ? 'PDF' : 'Photo'} · {fileSize(d.sizeBytes)}
               {d.validUntil ? ` · valable jusqu’au ${formatDate(d.validUntil)}` : ''}
             </span>
           </span>

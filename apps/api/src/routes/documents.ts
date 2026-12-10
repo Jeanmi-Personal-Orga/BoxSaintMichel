@@ -111,11 +111,13 @@ export const documentRoutes: FastifyPluginAsync<{
     const { companyId, role } = request.membership;
     const filters: Prisma.DocumentWhereInput[] = [visibleTo(role)];
     if (type) filters.push({ type });
-    return prisma.document.findMany({
+    const documents = await prisma.document.findMany({
       where: { companyId, ...attachment, AND: filters },
       select: documentSelect,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     });
+    // Format commun des listes (spécification) : `items`, et `nextCursor` pour la pagination à venir.
+    return { items: documents, nextCursor: null };
   });
 
   /**

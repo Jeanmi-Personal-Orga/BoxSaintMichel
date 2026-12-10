@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { emailSchema } from './auth.ts';
+import type { Payment } from './leases.ts';
 
 /** Pas de prélèvement pendant la bêta : il demande un RIB, et aucune donnée bancaire n'est collectée. */
 export const BETA_PAYMENT_METHODS = ['CHECK', 'CASH', 'TRANSFER'] as const;
@@ -96,18 +97,7 @@ export type TenantDetail = Tenant & {
     paymentReference: string;
     unit: { id: string; reference: string; site: { id: string; name: string } };
   }[];
-  payments: {
-    id: string;
-    leaseId: string;
-    kind: 'RENT' | 'DEPOSIT';
-    period: string | null;
-    dueDate: string;
-    amountDueCents: number;
-    amountPaidCents: number;
-    status: 'PENDING' | 'PARTIAL' | 'PAID' | 'LATE';
-    paidAt: string | null;
-    method: 'CHECK' | 'CASH' | 'TRANSFER' | 'DIRECT_DEBIT' | null;
-  }[];
+  payments: (Payment & { leaseId: string })[];
   applications: {
     id: string;
     status: ApplicationStatus;

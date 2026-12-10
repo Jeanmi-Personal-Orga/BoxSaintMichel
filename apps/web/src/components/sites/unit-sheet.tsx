@@ -3,6 +3,7 @@
 import type { Unit } from '@loumybox/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
@@ -28,7 +29,7 @@ const LEASE_STATUS = {
   ENDED: 'Bail terminé',
 } as const;
 
-function AccessCode({ companyId, unit }: { companyId: string; unit: Unit }) {
+export function AccessCode({ companyId, unit }: { companyId: string; unit: Unit }) {
   const [code, setCode] = useState<string | null>(null);
   const reveal = useMutation({
     mutationFn: () =>
@@ -165,20 +166,31 @@ export function UnitSheet({
               </>
             )}
           </div>
-          {editable && unit ? (
+          {unit ? (
             <div className="flex flex-col-reverse gap-2 border-t p-6 sm:flex-row sm:justify-between">
-              <Button
-                variant="ghost"
-                className="text-destructive"
-                onClick={() => setDeleting(true)}
-              >
-                <Trash2 aria-hidden strokeWidth={1.5} />
-                Supprimer le box
-              </Button>
-              <Button onClick={() => setEditing(true)}>
-                <Pencil aria-hidden strokeWidth={1.5} />
-                Modifier le box
-              </Button>
+              {editable ? (
+                <Button
+                  variant="ghost"
+                  className="text-destructive"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 aria-hidden strokeWidth={1.5} />
+                  Supprimer le box
+                </Button>
+              ) : (
+                <span />
+              )}
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                {editable ? (
+                  <Button variant="outline" onClick={() => setEditing(true)}>
+                    <Pencil aria-hidden strokeWidth={1.5} />
+                    Modifier
+                  </Button>
+                ) : null}
+                <Button asChild>
+                  <Link href={`/gestion/${company.id}/box/${unit.id}`}>Ouvrir la fiche</Link>
+                </Button>
+              </div>
             </div>
           ) : null}
         </SheetContent>

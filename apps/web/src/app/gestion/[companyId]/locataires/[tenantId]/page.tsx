@@ -8,17 +8,11 @@ import { PageHeader } from '@/components/app/page-header';
 import { Details, Section } from '@/components/app/section';
 import { ErrorState, LoadingBlock } from '@/components/app/states';
 import { StatusBadge } from '@/components/app/status-badge';
+import { PaymentList } from '@/components/leases/payment-list';
 import { TenantFormSheet } from '@/components/tenants/tenant-form';
 import { Button } from '@/components/ui/button';
-import { formatCents, formatDate, formatMonth, formatShortDate } from '@/lib/format';
-import {
-  APPLICATION_STATUS,
-  LEASE_STATUS,
-  PAYMENT_METHODS,
-  PAYMENT_PREFERENCES,
-  PAYMENT_STATUS,
-  fullName,
-} from '@/lib/labels';
+import { formatCents, formatDate } from '@/lib/format';
+import { APPLICATION_STATUS, LEASE_STATUS, PAYMENT_PREFERENCES, fullName } from '@/lib/labels';
 import { useTenant } from '@/lib/queries';
 import { canEdit, useCompany } from '@/lib/session';
 
@@ -156,7 +150,7 @@ export default function TenantPage() {
                   <li key={l.id} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
                     <div className="flex items-start justify-between gap-4">
                       <Link
-                        href={`${base}/sites/${l.unit.site.id}`}
+                        href={`${base}/box/${l.unit.id}`}
                         className="font-medium hover:underline"
                       >
                         Box {l.unit.reference} · {l.unit.site.name}
@@ -193,31 +187,10 @@ export default function TenantPage() {
             {payments.length === 0 ? (
               <p className="text-muted-foreground">Aucune échéance pour l’instant.</p>
             ) : (
-              <ul className="flex flex-col divide-y rounded-lg border bg-card">
-                {payments.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                    <span className="min-w-0">
-                      <span className="first-letter:uppercase">
-                        {p.kind === 'DEPOSIT'
-                          ? 'Dépôt de garantie'
-                          : `Loyer de ${formatMonth(p.period ?? p.dueDate)}`}
-                      </span>
-                      <span className="block text-[13px] text-muted-foreground">
-                        Box {unitOf.get(p.leaseId) ?? '—'} ·{' '}
-                        {p.paidAt
-                          ? `reçu le ${formatShortDate(p.paidAt)}${p.method ? ` · ${PAYMENT_METHODS[p.method].toLowerCase()}` : ''}`
-                          : `dû le ${formatShortDate(p.dueDate)}`}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="tabular font-medium">{formatCents(p.amountDueCents)}</span>
-                      <StatusBadge tone={PAYMENT_STATUS[p.status].tone}>
-                        {PAYMENT_STATUS[p.status].label}
-                      </StatusBadge>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <PaymentList
+                payments={payments}
+                context={(p) => `Box ${unitOf.get(p.leaseId) ?? '—'}`}
+              />
             )}
           </Section>
         </div>

@@ -2,6 +2,8 @@
 
 import type {
   Application,
+  CompanyDocument,
+  LeaseDetail,
   ApplicationDetail,
   Page,
   Site,
@@ -13,6 +15,9 @@ import type {
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
+/** Rattachement d'une liste de documents (un seul critère à la fois). */
+export type DocumentFilter = { unitId: string } | { leaseId: string } | { tenantId: string };
+
 /** Clés du cache : invalider `['companies', id]` recharge tout ce qui concerne la société. */
 export const keys = {
   sites: (companyId: string) => ['companies', companyId, 'sites'] as const,
@@ -23,6 +28,10 @@ export const keys = {
   tenants: (companyId: string) => ['companies', companyId, 'tenants'] as const,
   tenant: (companyId: string, tenantId: string) =>
     ['companies', companyId, 'tenants', tenantId] as const,
+  lease: (companyId: string, leaseId: string) =>
+    ['companies', companyId, 'leases', leaseId] as const,
+  documents: (companyId: string, filter: DocumentFilter) =>
+    ['companies', companyId, 'documents', filter] as const,
   applications: (companyId: string) => ['companies', companyId, 'applications'] as const,
   application: (companyId: string, applicationId: string) =>
     ['companies', companyId, 'applications', applicationId] as const,
@@ -87,4 +96,25 @@ export const useApplication = (companyId: string, applicationId: string | null, 
     queryFn: ({ signal }) =>
       api<ApplicationDetail>(`/companies/${companyId}/applications/${applicationId}`, { signal }),
     enabled: enabled && Boolean(applicationId),
+  });
+
+/** Bail avec ses échéances. */
+export const useLease = (companyId: string, leaseId: string | null) =>
+  useQuery({
+    queryKey: keys.lease(companyId, leaseId ?? ''),
+    queryFn: ({ signal }) =>
+      api<LeaseDetail>(`/companies/${companyId}/leases/${leaseId}`, { signal }),
+    enabled: Boolean(leaseId),
+  });
+
+/** Documents d'un box, d'un bail ou d'un locataire (l'API masque à l'associé ce qu'il ne doit pas voir). */
+export const useDocuments = (companyId: string, filter: DocumentFilter) =>
+  useQuery({
+    queryKey: keys.documents(companyId, filter),
+    queryFn: ({ signal }) =>
+      api<Page<CompanyDocument>>(
+        `/companies/${companyId}/documents?${new URLSearchParams(filter as Record<string, string>)}`,
+        { signal },
+      ),
+    select: (page) => page.items,
   });

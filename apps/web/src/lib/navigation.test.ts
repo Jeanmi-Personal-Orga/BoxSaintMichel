@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeNext } from './navigation';
+import { safeNext, sectionOf } from './navigation';
 
 describe('retour après connexion', () => {
   it("garde une page de l'espace de gestion", () => {
@@ -10,5 +10,17 @@ describe('retour après connexion', () => {
     for (const value of [null, '', '/', 'https://evil.example', '//evil.example', '/connexion']) {
       expect(safeNext(value)).toBe('/gestion');
     }
+  });
+});
+
+describe('rubrique du menu', () => {
+  it('range chaque page sous sa rubrique', () => {
+    expect(sectionOf('/gestion/abc')).toBe('');
+    expect(sectionOf('/gestion/abc/sites')).toBe('/sites');
+    expect(sectionOf('/gestion/abc/sites/s1')).toBe('/sites');
+    expect(sectionOf('/gestion/abc/box/b1')).toBe('/sites');
+    expect(sectionOf('/gestion/abc/locataires/t1')).toBe('/locataires');
+    expect(sectionOf('/gestion/abc/compte')).toBe('/compte');
+    expect(sectionOf('/gestion/abc/inconnue')).toBe('');
   });
 });
