@@ -43,7 +43,10 @@ export function buildApp({
   mailer = createSmtpMailer(),
   storage = createDiskStorage(config.filesDir),
 }: AppOptions) {
-  const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
+  const app = Fastify({
+    logger: process.env.NODE_ENV !== 'test',
+    trustProxy: config.trustProxy,
+  });
 
   app.setErrorHandler((error: FastifyError | AppError, request, reply) => {
     if (error instanceof AppError) {
