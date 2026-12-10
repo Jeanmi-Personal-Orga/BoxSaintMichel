@@ -9,3 +9,4 @@ coverage/
 .DS_Store
 .expo/
 next-env.d.ts
+apps/api/data/

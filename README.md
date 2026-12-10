@@ -67,6 +67,15 @@ Les en-têtes sont reconnus sans accents ni unités ; les CSV d'Excel (point-vir
 sont acceptés. Les lignes valides sont créées, les autres renvoyées avec leur numéro et la raison.
 Exemple : `apps/api/src/sites/fixtures/40-box.xlsx`.
 
+## Envoi de documents
+
+`POST /companies/:companyId/documents?type=LEASE&leaseId=…`, avec le fichier comme corps de la
+requête (`Content-Type` : `application/pdf`, `image/jpeg`, `image/png` ou `image/webp`), 10 Mo au
+plus. Rattachements facultatifs : `siteId`, `unitId`, `leaseId`, `tenantId` ; un bail donne son box,
+son site et son locataire. Les pièces d'identité et justificatifs de domicile sont chiffrés sur le
+disque (dossier `FILES_DIR`, `apps/api/data/files` en développement) ; le fichier se télécharge
+par `GET /companies/:companyId/documents/:documentId/file`.
+
 ## Organisation
 
 ```
