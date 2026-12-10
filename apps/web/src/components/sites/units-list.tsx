@@ -25,7 +25,7 @@ export function UnitsList({ units, onOpen }: { units: Unit[]; onOpen: (unit: Uni
             <button
               type="button"
               onClick={() => onOpen(u)}
-              className="flex w-full items-center gap-4 rounded-lg border bg-card p-4 text-left hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="flex w-full items-center gap-4 rounded-card border bg-card p-4 text-left hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="font-medium">Box {u.reference}</span>
@@ -42,7 +42,7 @@ export function UnitsList({ units, onOpen }: { units: Unit[]; onOpen: (unit: Uni
           </li>
         ))}
       </ul>
-      <div className="hidden rounded-lg border bg-card lg:block">
+      <div className="hidden rounded-card border bg-card lg:block">
         <Table>
           <TableHeader>
             <TableRow>

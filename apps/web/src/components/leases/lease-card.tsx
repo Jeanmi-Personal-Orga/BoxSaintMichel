@@ -27,7 +27,7 @@ export function LeaseCard({ unit, lease }: { unit: UnitDetail; lease: Lease | nu
 
   if (!lease) {
     return (
-      <div className="flex flex-col items-start gap-4 rounded-lg border border-dashed p-6">
+      <div className="flex flex-col items-start gap-4 rounded-card border border-dashed p-6">
         <p className="text-muted-foreground">
           {unit.status === 'PENDING'
             ? 'Une demande de réservation attend une réponse sur ce box. Acceptez-la pour créer le bail.'
@@ -58,7 +58,7 @@ export function LeaseCard({ unit, lease }: { unit: UnitDetail; lease: Lease | nu
   const status = LEASE_STATUS[lease.status];
   const endingSoon = lease.status === 'ACTIVE' && lease.endDate;
   return (
-    <div className="flex flex-col gap-4 rounded-lg border bg-card p-4 sm:p-6">
+    <div className="flex flex-col gap-4 rounded-card border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`${base}/locataires/${lease.tenant.id}`}

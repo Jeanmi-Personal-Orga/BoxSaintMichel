@@ -3,14 +3,17 @@
 import { ROLE_LABELS } from '@loumybox/shared';
 import {
   Building2,
-  ChevronsUpDown,
-  CreditCard,
-  FileText,
+  ChevronDown,
+  Folder,
   Inbox,
   LayoutDashboard,
   LogOut,
+  type LucideIcon,
+  Search,
+  Settings,
   User,
   Users,
+  Wallet,
   Warehouse,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -32,6 +35,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -42,53 +46,82 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { sectionOf } from '@/lib/navigation';
+import { useApplications, usePayments, useSites, useTenants } from '@/lib/queries';
 import { useCompany, useSignOut } from '@/lib/session';
 
-const NAV = [
-  { href: '', label: 'Accueil', icon: LayoutDashboard },
-  { href: '/sites', label: 'Sites et box', icon: Warehouse },
-  { href: '/locataires', label: 'Locataires', icon: Users },
-  { href: '/demandes', label: 'Demandes', icon: Inbox },
-  { href: '/paiements', label: 'Paiements', icon: CreditCard },
-  { href: '/documents', label: 'Documents', icon: FileText },
-] as const;
+type NavItem = { href: string; label: string; icon: LucideIcon; count?: number };
 
-/** Sélecteur de société, toujours visible en haut du menu (charte graphique). */
+/** Compteurs du menu (maquettes) : chaque requête est déjà en cache pour les pages. */
+function useNavCounts() {
+  const { company } = useCompany();
+  const sites = useSites(company.id);
+  const tenants = useTenants(company.id);
+  const applications = useApplications(company.id);
+  const late = usePayments(company.id, { status: 'LATE', limit: '1' });
+  return {
+    units: sites.data?.reduce((sum, s) => sum + s.unitCounts.total, 0),
+    applications: applications.data?.filter((a) => a.status === 'PENDING').length,
+    late: late.data?.totals.count,
+    tenants: tenants.data?.length,
+  };
+}
+
+function useNavGroups(): { label?: string; items: NavItem[] }[] {
+  const counts = useNavCounts();
+  return [
+    { items: [{ href: '', label: 'Tableau de bord', icon: LayoutDashboard }] },
+    {
+      label: 'Gestion',
+      items: [
+        { href: '/sites', label: 'Sites et box', icon: Warehouse, count: counts.units },
+        { href: '/demandes', label: 'Demandes', icon: Inbox, count: counts.applications },
+        { href: '/paiements', label: 'Paiements', icon: Wallet, count: counts.late },
+      ],
+    },
+    {
+      label: 'Dossiers',
+      items: [
+        { href: '/locataires', label: 'Locataires', icon: Users, count: counts.tenants },
+        { href: '/documents', label: 'Documents et emails', icon: Folder },
+      ],
+    },
+  ];
+}
+
+/** Sélecteur de société, toujours visible dans l'en-tête (maquettes). */
 function CompanySwitcher() {
   const { me, company } = useCompany();
   const router = useRouter();
   const pathname = usePathname();
-  const { isMobile, setOpenMobile } = useSidebar();
   // Même rubrique dans l'autre société : /gestion/<id>/box/<box> → /gestion/<autre>/sites.
   const section = sectionOf(pathname);
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary">
-            <Building2 className="size-4" strokeWidth={1.5} aria-hidden />
-          </span>
-          <span className="flex min-w-0 flex-col text-left leading-tight">
-            <span className="truncate font-medium">{company.name}</span>
-            <span className="truncate text-xs text-muted-foreground">
-              {ROLE_LABELS[company.role]}
-            </span>
-          </span>
-          <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" aria-hidden />
-          <span className="sr-only">Changer de société</span>
-        </SidebarMenuButton>
+      <DropdownMenuTrigger className="flex h-12 min-w-0 shrink items-center gap-3 rounded-full border bg-card pr-3.5 pl-4 text-left outline-none hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:border-primary/40">
+        <Building2
+          className="size-[18px] shrink-0 text-muted-foreground"
+          strokeWidth={1.5}
+          aria-hidden
+        />
+        <span className="flex min-w-0 flex-col">
+          <span className="text-xs leading-4 text-muted-foreground">Société</span>
+          <span className="truncate text-[13px] leading-5 font-semibold">{company.name}</span>
+        </span>
+        <ChevronDown
+          className="size-4 shrink-0 text-muted-foreground"
+          strokeWidth={1.5}
+          aria-hidden
+        />
+        <span className="sr-only">Changer de société</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side={isMobile ? 'bottom' : 'right'} className="min-w-64">
+      <DropdownMenuContent align="start" className="min-w-64">
         <DropdownMenuLabel className="text-xs text-muted-foreground uppercase">
           Sociétés
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={company.id}
-          onValueChange={(id) => {
-            setOpenMobile(false);
-            router.push(`/gestion/${id}${section}`);
-          }}
+          onValueChange={(id) => router.push(`/gestion/${id}${section}`)}
         >
           {me.companies.map((c) => (
             <DropdownMenuRadioItem
@@ -106,6 +139,34 @@ function CompanySwitcher() {
   );
 }
 
+/** Recherche de l'en-tête : ouvre la liste des locataires filtrée. */
+function HeaderSearch() {
+  const { company } = useCompany();
+  const router = useRouter();
+  const [term, setTerm] = useState('');
+  return (
+    <form
+      role="search"
+      className="hidden h-11 w-[340px] items-center gap-2 rounded-full border bg-card pr-3 pl-4 focus-within:border-primary/40 focus-within:ring-[3px] focus-within:ring-ring/50 md:flex"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const q = term.trim();
+        router.push(`/gestion/${company.id}/locataires${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+      }}
+    >
+      <Search className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+      <input
+        type="search"
+        value={term}
+        onChange={(e) => setTerm(e.target.value)}
+        placeholder="Rechercher un locataire"
+        aria-label="Rechercher un locataire"
+        className="min-w-0 flex-1 bg-transparent text-[13px] leading-5 font-medium outline-none placeholder:text-muted-foreground"
+      />
+    </form>
+  );
+}
+
 function UserMenu() {
   const { me, company } = useCompany();
   const signOut = useSignOut();
@@ -113,19 +174,34 @@ function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <SidebarMenuButton size="lg">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-medium">
+        <SidebarMenuButton
+          size="lg"
+          className="h-auto rounded-[14px] bg-background px-2.5 py-3 group-data-[collapsible=icon]:bg-transparent"
+        >
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[13px] font-semibold">
             {(me.firstName[0] ?? '') + (me.lastName[0] ?? '')}
           </span>
-          <span className="flex min-w-0 flex-col text-left leading-tight">
-            <span className="truncate font-medium">
+          <span className="flex min-w-0 flex-1 flex-col text-left">
+            <span className="truncate text-[13px] leading-5 font-semibold">
               {me.firstName} {me.lastName}
             </span>
-            <span className="truncate text-xs text-muted-foreground">{me.email}</span>
+            <span className="truncate text-xs leading-4 text-muted-foreground">
+              {ROLE_LABELS[company.role]}
+            </span>
           </span>
+          <Settings
+            className="size-[18px] shrink-0 text-muted-foreground"
+            strokeWidth={1.5}
+            aria-hidden
+          />
+          <span className="sr-only">Compte et déconnexion</span>
         </SidebarMenuButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side={isMobile ? 'top' : 'right'} className="min-w-56">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+          {me.email}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href={`/gestion/${company.id}/compte`}>
             <User strokeWidth={1.5} aria-hidden />
@@ -146,29 +222,48 @@ function Navigation() {
   const { company } = useCompany();
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
+  const groups = useNavGroups();
   const base = `/gestion/${company.id}`;
-  return (
-    <SidebarMenu>
-      {NAV.map(({ href, label, icon: Icon }) => {
-        const url = `${base}${href}`;
-        const active = sectionOf(pathname) === href;
-        return (
-          <SidebarMenuItem key={label}>
-            <SidebarMenuButton asChild isActive={active} tooltip={label}>
-              <Link
-                href={url}
-                onClick={() => setOpenMobile(false)}
-                aria-current={active ? 'page' : undefined}
-              >
-                <Icon strokeWidth={1.5} aria-hidden />
-                <span>{label}</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        );
-      })}
-    </SidebarMenu>
-  );
+  return groups.map((group, i) => (
+    <SidebarGroup key={group.label ?? i} className="px-0 py-0">
+      {group.label && (
+        <SidebarGroupLabel className="h-auto pt-5 pb-2 pl-3 text-[11px] leading-4 font-medium tracking-[0.08em] text-muted-foreground uppercase">
+          {group.label}
+        </SidebarGroupLabel>
+      )}
+      <SidebarGroupContent>
+        <SidebarMenu className="gap-0.5">
+          {group.items.map(({ href, label, icon: Icon, count }) => {
+            const active = sectionOf(pathname) === href;
+            return (
+              <SidebarMenuItem key={label}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={active}
+                  tooltip={label}
+                  className="h-10 gap-3 rounded-[10px] px-3 text-[13px] leading-5 font-medium text-muted-foreground data-[active=true]:font-semibold data-[active=true]:text-foreground [&>svg]:size-[18px]"
+                >
+                  <Link
+                    href={`${base}${href}`}
+                    onClick={() => setOpenMobile(false)}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <Icon strokeWidth={1.5} aria-hidden />
+                    <span className="flex-1">{label}</span>
+                    {count !== undefined && count > 0 && (
+                      <span className="rounded-full bg-background px-2 py-0.5 text-[11px] leading-4 font-semibold text-muted-foreground tabular">
+                        {count}
+                      </span>
+                    )}
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  ));
 }
 
 /**
@@ -189,22 +284,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
   return (
     <SidebarProvider open={open} onOpenChange={setOpen}>
-      <Sidebar collapsible="icon">
-        <SidebarHeader>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <CompanySwitcher />
-            </SidebarMenuItem>
-          </SidebarMenu>
+      <Sidebar collapsible="icon" variant="floating">
+        <SidebarHeader className="px-4 pt-7 pb-5 group-data-[collapsible=icon]:px-2">
+          <Link
+            href={`/gestion/${company.id}`}
+            className="flex flex-col gap-0.5 pl-3 group-data-[collapsible=icon]:hidden"
+          >
+            <span className="font-serif text-[28px] leading-9">Loumybox</span>
+            <span className="text-xs leading-4 text-muted-foreground">Espace propriétaire</span>
+          </Link>
         </SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <Navigation />
-            </SidebarGroupContent>
-          </SidebarGroup>
+        <SidebarContent className="gap-0 px-4 group-data-[collapsible=icon]:px-2">
+          <Navigation />
         </SidebarContent>
-        <SidebarFooter>
+        <SidebarFooter className="p-4 group-data-[collapsible=icon]:p-2">
           <SidebarMenu>
             <SidebarMenuItem>
               <UserMenu />
@@ -213,16 +306,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className="bg-background">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur md:px-8">
-          <SidebarTrigger className="-ml-1" aria-label="Ouvrir ou fermer le menu" />
-          <span className="truncate font-serif text-[20px] leading-7 text-primary md:hidden">
-            {company.name}
-          </span>
-          <span className="hidden font-serif text-[20px] leading-7 text-primary md:inline">
-            Loumybox
-          </span>
+        <header className="sticky top-0 z-10 flex items-center gap-3 bg-background/95 px-4 pt-5 pb-3 backdrop-blur md:px-10">
+          <SidebarTrigger className="-ml-1 lg:hidden" aria-label="Ouvrir ou fermer le menu" />
+          <CompanySwitcher />
+          <div className="ml-auto">
+            <HeaderSearch />
+          </div>
         </header>
-        <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 py-6 md:px-8 md:py-10">
+        <main className="mx-auto flex w-full max-w-[1184px] flex-col gap-8 px-4 py-6 md:px-10 md:pt-8 md:pb-12">
           {children}
         </main>
       </SidebarInset>

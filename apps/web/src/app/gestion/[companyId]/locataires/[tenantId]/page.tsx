@@ -114,7 +114,7 @@ export default function TenantPage() {
             {t.applications.length === 0 ? (
               <p className="text-muted-foreground">Aucune demande de réservation.</p>
             ) : (
-              <ul className="flex flex-col divide-y rounded-lg border bg-card">
+              <ul className="flex flex-col divide-y rounded-card border bg-card">
                 {t.applications.map((a) => (
                   <li key={a.id}>
                     <Link
@@ -147,7 +147,7 @@ export default function TenantPage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {t.leases.map((l) => (
-                  <li key={l.id} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+                  <li key={l.id} className="flex flex-col gap-2 rounded-card border bg-card p-4">
                     <div className="flex items-start justify-between gap-4">
                       <Link
                         href={`${base}/box/${l.unit.id}`}

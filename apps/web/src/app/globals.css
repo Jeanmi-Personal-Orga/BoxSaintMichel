@@ -4,10 +4,11 @@
 /* Pas de mode sombre en V1 : les styles « dark: » des composants ne suivent pas le système. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Charte graphique : tokens shadcn/ui surchargés, aucun mode sombre en V1. */
+/* Charte graphique et variables des maquettes Figma (prototype web) : tokens shadcn/ui surchargés,
+   aucun mode sombre en V1. */
 :root {
-  --radius: 0.5rem; /* cartes 8 px, boutons et champs 6 px (rounded-md) */
-  --background: #f3f5f7;
+  --radius: 0.5rem; /* boutons et champs 6 px (rounded-md) ; cartes 16 px (radius/card, Card) */
+  --background: #f6f3ee; /* surface/page : beige chaud */
   --foreground: #0f1b2d;
   --card: #ffffff;
   --card-foreground: #0f1b2d;
@@ -17,7 +18,7 @@
   --primary-foreground: #ffffff;
   --secondary: #e8dccb;
   --secondary-foreground: #0f1b2d;
-  --muted: #f3f5f7;
+  --muted: #f6f3ee;
   --muted-foreground: #5b6676;
   --accent: #e8dccb;
   --accent-foreground: #0f1b2d;
@@ -26,11 +27,11 @@
   --input: #e4e7eb;
   --ring: #1f5f6b;
 
-  --sidebar: #ffffff;
+  --sidebar: #ffffff; /* panneau du menu, posé sur le fond de page */
   --sidebar-foreground: #0f1b2d;
   --sidebar-primary: #1f5f6b;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f3f5f7;
+  --sidebar-accent: #f5efe6; /* accent/sand-soft : entrée active */
   --sidebar-accent-foreground: #0f1b2d;
   --sidebar-border: #e4e7eb;
   --sidebar-ring: #1f5f6b;
@@ -40,6 +41,12 @@
   --status-occupe: #8a94a3;
   --status-attente: #c9a45c;
   --status-impaye: #b5654f;
+  /* Fonds teintés des statuts et du sable (pastilles, encadrés) */
+  --status-libre-soft: #eff3f0;
+  --status-occupe-soft: #f1f2f4;
+  --status-attente-soft: #faf6ef;
+  --status-impaye-soft: #f8efed;
+  --sand-soft: #f5efe6;
 }
 
 @theme inline {
@@ -77,6 +84,12 @@
   --color-status-occupe: var(--status-occupe);
   --color-status-attente: var(--status-attente);
   --color-status-impaye: var(--status-impaye);
+  --color-status-libre-soft: var(--status-libre-soft);
+  --color-status-occupe-soft: var(--status-occupe-soft);
+  --color-status-attente-soft: var(--status-attente-soft);
+  --color-status-impaye-soft: var(--status-impaye-soft);
+  --color-sand-soft: var(--sand-soft);
+  --radius-card: 1rem;
   --font-sans: var(--font-inter);
   --font-serif: var(--font-cormorant);
 }

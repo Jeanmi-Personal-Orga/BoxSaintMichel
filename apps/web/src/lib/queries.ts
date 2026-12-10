@@ -6,6 +6,7 @@ import type {
   LeaseDetail,
   ApplicationDetail,
   Page,
+  PaymentList,
   Site,
   TenantDetail,
   TenantListItem,
@@ -33,6 +34,8 @@ export const keys = {
   documents: (companyId: string, filter: DocumentFilter) =>
     ['companies', companyId, 'documents', filter] as const,
   applications: (companyId: string) => ['companies', companyId, 'applications'] as const,
+  payments: (companyId: string, query: string) =>
+    ['companies', companyId, 'payments', query] as const,
   application: (companyId: string, applicationId: string) =>
     ['companies', companyId, 'applications', applicationId] as const,
 };
@@ -118,3 +121,15 @@ export const useDocuments = (companyId: string, filter: DocumentFilter) =>
       ),
     select: (page) => page.items,
   });
+
+/** Échéances filtrées (`month`, `status`, `siteId`, `tenantId`…), avec leurs totaux. */
+export const usePayments = (companyId: string, query: Record<string, string> = {}) => {
+  const search = new URLSearchParams(query).toString();
+  return useQuery({
+    queryKey: keys.payments(companyId, search),
+    queryFn: ({ signal }) =>
+      api<PaymentList>(`/companies/${companyId}/payments${search ? `?${search}` : ''}`, {
+        signal,
+      }),
+  });
+};
