@@ -14,3 +14,4 @@ export * from './tenants.ts';
 export * from './theme.ts';
 export * from './leases.ts';
 export * from './documents.ts';
+export * from './payments.ts';

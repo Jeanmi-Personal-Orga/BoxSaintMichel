@@ -112,6 +112,16 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 
 Les échéances ne se créent pas par l'API : la tâche planifiée les crée chaque mois, et l'activation d'un bail crée les premières.
 
+**Règles des paiements saisis**
+
+- **Liste** : filtres `month` (AAAA-MM, sur la date d'échéance), `status`, `siteId`, `tenantId`, `leaseId`, pagination `cursor` et `limit` (100 par défaut, 200 au plus). Les totaux (`count`, `dueCents`, `paidCents`, `remainingCents`, `lateCents`, `byStatus`) couvrent tout le filtre, pas seulement la page.
+- **Saisie** : `{ amountCents, paidAt, method }`, avec `method` parmi CHECK, CASH et TRANSFER en bêta. Le montant s'ajoute à ce qui a déjà été versé.
+  - Il est refusé s'il dépasse le reste dû (`PAYMENT_TOO_LARGE`) ou si l'échéance est soldée (`PAYMENT_ALREADY_PAID`).
+  - La date du paiement ne peut pas être à venir.
+  - Deux saisies simultanées ne peuvent pas dépasser le montant dû : la base refuse celle qui ne tient plus.
+- **Statut** : soldée, l'échéance est PAID. Non soldée et dépassée, elle est LATE, même payée en partie. Sinon, elle est PARTIAL si une somme a été versée, PENDING sinon.
+- **Annulation** : retire tout ce qui a été saisi sur l'échéance, avec sa quittance ou son reçu. L'échéance redevient PENDING, ou LATE si sa date est passée. Sans saisie, l'annulation est refusée (`PAYMENT_NOT_CONFIRMED`).
+
 ## Documents, emails et portail locataire
 
 **Documents**
