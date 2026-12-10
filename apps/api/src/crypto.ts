@@ -26,3 +26,23 @@ export function decrypt(stored: string, key = config.encryptionKey): string {
     decipher.final(),
   ]).toString('utf8');
 }
+
+// Fichiers (pièces d'identité…) : même algorithme, en binaire.
+// Format : 1 octet de version (1), IV de 12 octets, tag de 16 octets, puis le contenu chiffré.
+const FILE_VERSION = 1;
+
+export function encryptBuffer(plain: Buffer, key = config.encryptionKey): Buffer {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return Buffer.concat([Buffer.from([FILE_VERSION]), iv, cipher.getAuthTag(), data]);
+}
+
+export function decryptBuffer(stored: Buffer, key = config.encryptionKey): Buffer {
+  if (stored.length < 29 || stored[0] !== FILE_VERSION) {
+    throw new Error('Fichier chiffré illisible.');
+  }
+  const decipher = createDecipheriv('aes-256-gcm', key, stored.subarray(1, 13));
+  decipher.setAuthTag(stored.subarray(13, 29));
+  return Buffer.concat([decipher.update(stored.subarray(29)), decipher.final()]);
+}

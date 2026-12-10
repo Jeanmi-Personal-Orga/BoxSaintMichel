@@ -49,7 +49,7 @@ Issue #18 · Branche `feat/a5-leases`
 
 ## Points d'attention
 
-- **Échéances des mois suivants** : elles seront créées par la tâche du 1er du mois, avec la tâche des paiements (A6). Un bail terminé n'en recevra plus.
+- **Échéances des mois suivants** : elles seront créées par la tâche du 1er du mois, avec la tâche des paiements (P1). Un bail terminé n'en recevra plus.
 - **Messages de validation en anglais** : quand une valeur de liste est invalide (par exemple `status=FOO`), le détail renvoyé par Zod est en anglais. C'était déjà le cas avant A5. On peut passer tous les messages de Zod en français par une ligne de configuration, dans une tâche à part.
 - Pas de suppression d'un bail brouillon : la spécification n'en prévoit pas. Le candidat peut annuler sa demande acceptée, et le brouillon part avec elle (A4).
 

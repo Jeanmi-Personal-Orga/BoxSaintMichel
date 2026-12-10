@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 const isProduction = process.env.NODE_ENV === 'production';
 
 function jwtSecret(): string {
@@ -29,6 +31,8 @@ export const config = {
   corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000,http://localhost:8081').split(','),
   jwtSecret: jwtSecret(),
   encryptionKey: encryptionKey(),
+  /** Dossier des fichiers (volume persistant en production) ; apps/api/data/files en développement. */
+  filesDir: process.env.FILES_DIR ?? fileURLToPath(new URL('../data/files', import.meta.url)),
   /** Adresse du site, pour les liens envoyés par email. */
   webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
   smtp: {

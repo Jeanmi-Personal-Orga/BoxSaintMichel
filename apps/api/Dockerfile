@@ -43,6 +43,9 @@ COPY package.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN npx -w apps/api prisma generate
+# Fichiers des documents : monter ici le volume persistant (Dokploy, sur le SSD).
+ENV FILES_DIR=/data/files
+RUN mkdir -p /data/files && chown node:node /data/files
 USER node
 EXPOSE 4000
 WORKDIR /app/apps/api
