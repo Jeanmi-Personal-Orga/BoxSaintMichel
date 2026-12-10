@@ -58,9 +58,9 @@ Issue #19 · Branche `feat/a6-documents`
 4. **Lecture d'une clé invalide.** La lecture d'un fichier par une clé invalide levait l'erreur tout de suite au lieu de la renvoyer comme les autres échecs. Le test du stockage l'a montré. C'est corrigé.
 5. **Rapport A5** : il annonçait la création des échéances mensuelles avec A6. Elle se fait avec P1. Le rapport est corrigé.
 
-## Questions pour toi
+## Décisions
 
-- **Justificatif de domicile** : je l'ai traité comme la pièce d'identité. Il est chiffré et caché à l'associé, parce qu'il donne l'adresse d'un particulier. La spécification ne cite que la pièce d'identité. Garde-t-on cette règle ?
+- **Justificatif de domicile** : traité comme la pièce d'identité, chiffré et caché à l'associé, parce qu'il donne l'adresse d'un particulier. La spécification ne citait que la pièce d'identité ; règle validée.
 
 ## Points d'attention
 
