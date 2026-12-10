@@ -4,6 +4,7 @@ import { expireApplications } from './applications/lifecycle.ts';
 import { config } from './config.ts';
 import { startDailyJobs } from './jobs/scheduler.ts';
 import { endDueLeases } from './leases/lifecycle.ts';
+import { createMonthlyPayments } from './payments/monthly.ts';
 
 const prisma = new PrismaClient();
 const app = buildApp({ prisma });
@@ -12,6 +13,9 @@ const stopJobs = startDailyJobs(
   [
     { name: 'expiration des demandes', hour: 3, run: () => expireApplications(prisma) },
     { name: 'fin des baux', hour: 3, run: () => endDueLeases(prisma) },
+    // Spécification : le 1er du mois à 6 h. Lancée chaque jour, elle rattrape un 1er manqué
+    // (API arrêtée) et ne crée rien quand les échéances du mois existent déjà.
+    { name: 'création des échéances', hour: 6, run: () => createMonthlyPayments(prisma) },
   ],
   app.log,
 );
