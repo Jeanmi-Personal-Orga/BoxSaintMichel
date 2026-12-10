@@ -3,10 +3,20 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /** Écran avec titre serif, marges de 20 px et 24 px entre les blocs (charte, section Mobile). */
-export function Screen({ title, children }: { title: string; children?: ReactNode }) {
+export function Screen({
+  title,
+  header,
+  children,
+}: {
+  title: string;
+  /** Au-dessus du titre (sélecteur de société de l'accueil). */
+  header?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <ScrollView contentContainerClassName="gap-6 px-5 pb-8 pt-6">
+        {header}
         <Text accessibilityRole="header" className="font-serif text-screen-title text-foreground">
           {title}
         </Text>

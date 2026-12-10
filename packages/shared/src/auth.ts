@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { CompanyRole } from './constants.ts';
 
 /** Email normalisé : espaces retirés, minuscules. */
 export const emailSchema = z
@@ -40,3 +41,15 @@ export const authTokensSchema = z.object({
   refreshToken: z.string(),
 });
 export type AuthTokens = z.infer<typeof authTokensSchema>;
+
+/** Réponse de `GET /me` : profil et sociétés, avec le rôle dans chacune. */
+export type MeCompany = { id: string; name: string; role: CompanyRole };
+export type Me = {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+  companies: MeCompany[];
+  isTenant: boolean;
+};
