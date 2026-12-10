@@ -110,6 +110,10 @@ describe('critère A4 : une demande crée un locataire, passe le box en attente 
     expect(mailer.sent.map((m) => m.to).sort()).toEqual([emails.MANAGER, emails.OWNER].sort());
     expect(mailer.sent[0]!.subject).toBe(`Nouvelle demande pour le box ${unit.reference}`);
     expect(mailer.sent[0]!.text).toMatch(/Sans réponse, la demande expire le \d+ \S+\./);
+    // Le bouton « Voir la demande » ouvre la page Demandes du site web sur cette demande.
+    expect(mailer.sent[0]!.text).toContain(
+      `/gestion/${companyId}/demandes?demande=${application.id}`,
+    );
 
     // Une pièce déposée, pour vérifier qu'elle est programmée pour suppression.
     await prisma.document.create({

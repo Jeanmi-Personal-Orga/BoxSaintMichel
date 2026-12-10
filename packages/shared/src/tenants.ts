@@ -65,3 +65,93 @@ export type ApplicationCreateInput = z.input<typeof applicationCreateSchema>;
 export const applicationListQuerySchema = z
   .object({ status: z.enum(APPLICATION_STATUSES).optional() })
   .strict();
+
+// ─── Réponses de l'API ───────────────────────────────────────────────────────
+
+export type PaymentPreference = (typeof BETA_PAYMENT_METHODS)[number];
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+export type Tenant = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  address: string | null;
+  paymentPreference: PaymentPreference;
+  isProfessional: boolean;
+  hasAccount: boolean;
+  createdAt: string;
+};
+
+export type TenantListItem = Tenant & { activeLeases: number };
+
+export type TenantDetail = Tenant & {
+  leases: {
+    id: string;
+    status: 'DRAFT' | 'ACTIVE' | 'ENDED';
+    startDate: string;
+    endDate: string | null;
+    monthlyRentCents: number;
+    paymentReference: string;
+    unit: { id: string; reference: string; site: { id: string; name: string } };
+  }[];
+  payments: {
+    id: string;
+    leaseId: string;
+    kind: 'RENT' | 'DEPOSIT';
+    period: string | null;
+    dueDate: string;
+    amountDueCents: number;
+    amountPaidCents: number;
+    status: 'PENDING' | 'PARTIAL' | 'PAID' | 'LATE';
+    paidAt: string | null;
+    method: 'CHECK' | 'CASH' | 'TRANSFER' | 'DIRECT_DEBIT' | null;
+  }[];
+  applications: {
+    id: string;
+    status: ApplicationStatus;
+    mode: 'REQUEST' | 'DIRECT';
+    createdAt: string;
+    unit: { id: string; reference: string };
+  }[];
+};
+
+export type Application = {
+  id: string;
+  status: ApplicationStatus;
+  mode: 'REQUEST' | 'DIRECT';
+  message: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  /** Date d'expiration d'une demande en attente, sinon null. */
+  expiresAt: string | null;
+  unitId: string;
+  unit: {
+    id: string;
+    reference: string;
+    monthlyRentCents: number;
+    depositCents: number;
+    site: { id: string; name: string; publicSlug: string };
+  };
+  tenant: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string | null;
+    isProfessional: boolean;
+  };
+};
+
+export type ApplicationDetail = Application & {
+  documents: {
+    id: string;
+    type: string;
+    mimeType: string;
+    sizeBytes: number;
+    reviewStatus: 'PENDING' | 'VALIDATED' | 'REJECTED';
+    validUntil: string | null;
+    createdAt: string;
+  }[];
+};

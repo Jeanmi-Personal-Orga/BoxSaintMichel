@@ -22,14 +22,22 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  pendingLabel = 'Suppression…',
+  destructive = true,
   onConfirm,
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
   confirmLabel: string;
+  /** Texte du bouton pendant l'action. */
+  pendingLabel?: string;
+  /** Bouton rouge pour une suppression ; bleu pétrole pour une décision (accepter). */
+  destructive?: boolean;
   onConfirm: () => Promise<void>;
+  children?: React.ReactNode;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +54,7 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {error ? (
           <p
             role="alert"
@@ -57,7 +66,7 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>Annuler</AlertDialogCancel>
           <Button
-            variant="destructive"
+            variant={destructive ? 'destructive' : 'default'}
             disabled={pending}
             onClick={async () => {
               setPending(true);
@@ -72,7 +81,7 @@ export function ConfirmDialog({
               }
             }}
           >
-            {pending ? 'Suppression…' : confirmLabel}
+            {pending ? pendingLabel : confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
