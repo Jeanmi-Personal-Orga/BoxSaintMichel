@@ -2,6 +2,8 @@
 
 Issue #21 · Branche `feat/p2-payment-confirmation` (à partir de W4, #80)
 
+Exemples de requêtes et de réponses : [`docs/exemples/paiements/api`](../exemples/paiements/README.md) (ajoutés avec P3).
+
 ## Critère de fin
 
 > Un paiement confirmé passe l'échéance en payé ; une échéance dépassée passe en retard.

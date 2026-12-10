@@ -1,0 +1,24 @@
+{
+  "requête": {
+    "méthode": "POST",
+    "route": "/companies/:companyId/payments/:paymentId/confirm",
+    "corps": {
+      "amountCents": 8600,
+      "paidAt": "2026-12-10",
+      "method": "CASH"
+    }
+  },
+  "statut": 400,
+  "réponse": {
+    "error": {
+      "code": "PAYMENT_TOO_LARGE",
+      "message": "Le montant dépasse le reste dû (85,00 €). Répartissez le paiement sur plusieurs échéances.",
+      "details": [
+        {
+          "path": "amountCents",
+          "message": "Au plus 85,00 €."
+        }
+      ]
+    }
+  }
+}

@@ -7,7 +7,9 @@ import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import { parisToday } from '../dates.ts';
-import { createDiskStorage, newFileKey } from '../files/storage.ts';
+import { createMemoryMailer } from '../emails/mailer.ts';
+import { createDiskStorage } from '../files/storage.ts';
+import { issueReceipt } from '../payments/receipt.ts';
 import { addMonths } from '../leases/lifecycle.ts';
 import { addPayment, markLatePayments } from '../payments/status.ts';
 import { createCompanyWithRoles, deleteRun, runId } from '../test-utils.ts';
@@ -17,6 +19,7 @@ const run = runId('payments');
 const DAY = 24 * 60 * 60 * 1000;
 let root = '';
 let app: ReturnType<typeof buildApp>;
+const mailer = createMemoryMailer();
 
 type Who = 'OWNER' | 'MANAGER' | 'PARTNER' | 'OUTSIDER';
 const tokens = {} as Record<Who, string>;
@@ -75,7 +78,7 @@ const paid = (amountCents: number, extra: object = {}) => ({
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'loumybox-payments-'));
-  app = buildApp({ prisma, storage: createDiskStorage(root) });
+  app = buildApp({ prisma, storage: createDiskStorage(root), mailer });
   const { company, users } = await createCompanyWithRoles(prisma, run);
   companyId = company.id;
   const [site, site2] = await Promise.all(
@@ -286,20 +289,12 @@ describe('annulation d’une saisie', () => {
   it('le propriétaire seul annule : tout est retiré, quittance comprise, et tracé', async () => {
     const payment = await newPayment({ dueDate: pastDue() });
     await confirm(payment.id, paid(8500));
-    // Quittance de la saisie (générée par P3) : elle doit disparaître avec l'annulation.
-    const fileKey = newFileKey();
-    await createDiskStorage(root).put(fileKey, Buffer.from('%PDF-1.4'));
-    const receipt = await prisma.document.create({
-      data: {
-        companyId,
-        leaseId,
-        type: 'RECEIPT',
-        fileKey,
-        mimeType: 'application/pdf',
-        sizeBytes: 8,
-        receiptPayment: { connect: { id: payment.id } },
-      },
+    // Quittance émise à la saisie : elle doit disparaître avec l'annulation.
+    const receipt = await prisma.document.findFirstOrThrow({
+      where: { receiptPayment: { id: payment.id } },
     });
+    const fileKey = receipt.fileKey;
+    expect(existsSync(join(root, fileKey))).toBe(true);
 
     const url = `${base()}/${payment.id}/cancel-confirmation`;
     expect((await req('POST', url, 'MANAGER')).statusCode).toBe(403);
@@ -345,5 +340,129 @@ describe('tâche « passage en retard »', () => {
     expect(await status(dueToday.id)).toBe('PENDING');
     // Relancée : rien de plus.
     expect((await markLatePayments(prisma)).late).toBe(0);
+  });
+});
+
+describe('quittances et reçus', () => {
+  const receiptOf = async (paymentId: string) =>
+    prisma.payment.findUniqueOrThrow({
+      where: { id: paymentId },
+      select: { receiptNumber: true, receiptDocument: { select: { id: true, fileKey: true } } },
+    });
+  const year = () => today().getUTCFullYear();
+  let code = '';
+
+  beforeAll(async () => {
+    const company = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    code = (await import('../payments/receipt.ts')).companyCode(company.name);
+  });
+
+  it('loyer soldé : quittance numérotée, rangée, envoyée au locataire', async () => {
+    mailer.sent.length = 0;
+    const payment = await newPayment({});
+    const res = await confirm(payment.id, paid(8500));
+    expect(res.statusCode, res.body).toBe(200);
+    const { receiptNumber, receiptDocument } = await receiptOf(payment.id);
+    expect(receiptNumber).toMatch(new RegExp(`^${code}-${year()}-\\d{4}$`));
+    expect(res.json<PaymentDetail>()).toMatchObject({
+      receiptNumber,
+      receiptDocumentId: receiptDocument!.id,
+    });
+    const document = await prisma.document.findUniqueOrThrow({
+      where: { id: receiptDocument!.id },
+    });
+    expect(document).toMatchObject({ type: 'RECEIPT', leaseId, tenantId, isEncrypted: false });
+
+    expect(mailer.sent).toHaveLength(1);
+    const [mail] = mailer.sent;
+    expect(mail!.to).toBe(`pay-un-${run}@example.test`);
+    expect(mail!.subject).toMatch(/^Quittance de loyer – .+ – box P1$/);
+    expect(mail!.attachments![0]!.filename).toBe(`${receiptNumber}-P1.pdf`);
+    expect(mail!.attachments![0]!.content.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('numéros qui se suivent, sans trou, même émis en même temps', async () => {
+    const payments = await Promise.all([newPayment({}), newPayment({}), newPayment({})]);
+    await Promise.all(
+      payments.map((p) =>
+        prisma.payment.update({
+          where: { id: p.id },
+          data: { amountPaidCents: 8500, status: 'PAID' },
+        }),
+      ),
+    );
+    await Promise.all(payments.map((p) => issueReceipt(prisma, createDiskStorage(root), p.id)));
+    const numbers = (
+      await Promise.all(payments.map(async (p) => (await receiptOf(p.id)).receiptNumber!))
+    )
+      .map((n) => Number(n.split('-').pop()))
+      .sort((a, b) => a - b);
+    expect(numbers[1]).toBe(numbers[0]! + 1);
+    expect(numbers[2]).toBe(numbers[0]! + 2);
+    const sequence = await prisma.receiptSequence.findUniqueOrThrow({
+      where: { companyId_year: { companyId, year: year() } },
+    });
+    expect(sequence.lastNumber).toBe(numbers[2]);
+  });
+
+  it('reçu partiel non numéroté, remplacé par la quittance au paiement complet', async () => {
+    mailer.sent.length = 0;
+    const payment = await newPayment({});
+    await confirm(payment.id, paid(3000));
+    const partial = await receiptOf(payment.id);
+    expect(partial.receiptNumber).toBeNull();
+    expect(partial.receiptDocument).not.toBeNull();
+    expect(mailer.sent[0]!.subject).toMatch(/^Reçu de paiement – loyer de .+ – box P1$/);
+
+    await confirm(payment.id, paid(5500));
+    const full = await receiptOf(payment.id);
+    expect(full.receiptNumber).not.toBeNull();
+    expect(full.receiptDocument!.id).not.toBe(partial.receiptDocument!.id);
+    expect(
+      await prisma.document.findUnique({ where: { id: partial.receiptDocument!.id } }),
+    ).toBeNull();
+    expect(existsSync(join(root, partial.receiptDocument!.fileKey))).toBe(false);
+    expect(mailer.sent[1]!.subject).toMatch(/^Quittance de loyer/);
+  });
+
+  it('dépôt de garantie : reçu de dépôt, sans numéro de quittance', async () => {
+    mailer.sent.length = 0;
+    const deposit = await prisma.payment.create({
+      data: { leaseId: lease2Id, kind: 'DEPOSIT', dueDate: day(1), amountDueCents: 6500 },
+    });
+    await confirm(deposit.id, paid(6500));
+    expect((await receiptOf(deposit.id)).receiptNumber).toBeNull();
+    expect(mailer.sent[0]!.subject).toBe('Reçu de dépôt de garantie – box P2');
+  });
+
+  it('annulée puis ressaisie, la quittance garde son numéro', async () => {
+    const payment = await newPayment({});
+    await confirm(payment.id, paid(8500));
+    const first = (await receiptOf(payment.id)).receiptNumber;
+    await req('POST', `${base()}/${payment.id}/cancel-confirmation`, 'OWNER');
+    expect((await receiptOf(payment.id)).receiptDocument).toBeNull();
+    await confirm(payment.id, paid(8500));
+    expect((await receiptOf(payment.id)).receiptNumber).toBe(first);
+  });
+
+  it('téléchargement : PDF pour tous les rôles, émis s’il manque, 404 sans paiement', async () => {
+    const unpaid = await newPayment({});
+    const url = (id: string) => `${base()}/${id}/receipt`;
+    expect((await req('GET', url(unpaid.id), 'OWNER')).statusCode).toBe(404);
+
+    // Payée avant P3 (données existantes) : pas encore de document.
+    const old = await newPayment({ status: 'PAID', amountPaidCents: 8500 });
+    const res = await req('GET', url(old.id), 'PARTNER');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    const { receiptNumber } = await receiptOf(old.id);
+    expect(res.headers['content-disposition']).toBe(
+      `attachment; filename="${receiptNumber}-P1.pdf"`,
+    );
+    expect(res.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    // Second téléchargement : le même document, pas un nouveau numéro.
+    await req('GET', url(old.id), 'OWNER');
+    expect((await receiptOf(old.id)).receiptNumber).toBe(receiptNumber);
+    expect((await req('GET', url(old.id), 'OUTSIDER')).statusCode).toBe(404);
   });
 });
