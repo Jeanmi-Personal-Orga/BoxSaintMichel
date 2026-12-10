@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/.next/**',
       '**/next-env.d.ts',
       '**/dist/**',
+      '**/.expo/**',
+      '**/expo-env.d.ts',
       '**/coverage/**',
       'docs/**',
     ],
@@ -23,6 +25,12 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
+  },
+  {
+    // Babel, Metro et Tailwind 3 lisent leur configuration en CommonJS.
+    files: ['apps/mobile/*.config.js'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     files: ['apps/web/**/*.{ts,tsx}'],

@@ -25,6 +25,8 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      # L'app mobile doit se compiler comme le ferait Expo Go (aucun téléphone en CI).
+      - run: npx -w apps/mobile expo export --platform android --output-dir /tmp/expo-android
 
   # Même docker-compose.yml que sur les machines de développement.
   compose:
