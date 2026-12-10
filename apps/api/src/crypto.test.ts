@@ -13,8 +13,17 @@ describe('chiffrement AES-256-GCM', () => {
 
   it('refuse une valeur modifiée ou une autre clé', () => {
     const stored = encrypt('code');
-    const tampered = stored.slice(0, -2) + (stored.endsWith('A') ? 'BB' : 'AA');
-    expect(() => decrypt(tampered)).toThrow();
+    // Modifier un octet décodé, pas un caractère : le dernier caractère base64 porte des bits
+    // inutilisés, et le changer peut laisser les octets intacts (test faussement en échec).
+    const flip = (part: number) => {
+      const parts = stored.split('.');
+      const bytes = Buffer.from(parts[part]!, 'base64url');
+      bytes[0] = bytes[0]! ^ 1;
+      parts[part] = bytes.toString('base64url');
+      return parts.join('.');
+    };
+    expect(() => decrypt(flip(3))).toThrow(); // données
+    expect(() => decrypt(flip(2))).toThrow(); // étiquette d'authentification
     expect(() => decrypt(stored, randomBytes(32))).toThrow();
   });
 });
