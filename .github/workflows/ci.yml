@@ -42,7 +42,9 @@ jobs:
       - name: Vérifier l'API et le site
         run: |
           curl --fail --silent http://localhost:4000/health
-          curl --fail --silent http://localhost:3000 | grep -q 'base joignable'
+          # Le site sert sa page de connexion et relaie l'API (qui joint la base).
+          curl --fail --silent http://localhost:3000/connexion | grep -q 'Se connecter'
+          curl --fail --silent http://localhost:3000/api/proxy/health | grep -q '"database":"up"'
       - name: Migrations sur une base vide
         run: docker compose exec -T api npm run db:deploy
       - name: Schéma et migrations alignés
