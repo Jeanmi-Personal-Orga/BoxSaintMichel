@@ -6,3 +6,4 @@ export * from './health.ts';
 export * from './sites.ts';
 export * from './tenants.ts';
 export * from './theme.ts';
+export * from './leases.ts';

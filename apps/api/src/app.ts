@@ -12,6 +12,7 @@ import { authRoutes } from './routes/auth.ts';
 import { companyRoutes } from './routes/companies.ts';
 import { healthRoutes } from './routes/health.ts';
 import { invitationRoutes } from './routes/invitations.ts';
+import { leaseRoutes } from './routes/leases.ts';
 import { memberRoutes } from './routes/members.ts';
 import { meRoutes } from './routes/me.ts';
 import { applicationRoutes } from './routes/applications.ts';
@@ -91,6 +92,7 @@ export function buildApp({ prisma, pingDatabase, mailer = createSmtpMailer() }: 
   void app.register(publicRoutes, { prisma, mailer });
   void app.register(tenantRoutes, { prisma });
   void app.register(applicationRoutes, { prisma, mailer });
+  void app.register(leaseRoutes, { prisma });
 
   return app;
 }
