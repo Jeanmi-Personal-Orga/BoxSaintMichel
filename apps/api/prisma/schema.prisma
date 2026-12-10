@@ -154,23 +154,24 @@ model Session {
 }
 
 model Company {
-  id            String         @id @default(uuid())
-  name          String
-  legalForm     String         @default("SCI")
-  siret         String?
-  address       String?
-  ibanEncrypted String?
-  bic           String?
-  inboundEmail  String?        @unique
-  logoKey       String?
-  memberships   Membership[]
-  invitations   Invitation[]
-  sites         Site[]
-  tenants       Tenant[]
-  documents     Document[]
-  emails        EmailMessage[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id               String            @id @default(uuid())
+  name             String
+  legalForm        String            @default("SCI")
+  siret            String?
+  address          String?
+  ibanEncrypted    String?
+  bic              String?
+  inboundEmail     String?           @unique
+  logoKey          String?
+  memberships      Membership[]
+  invitations      Invitation[]
+  sites            Site[]
+  tenants          Tenant[]
+  documents        Document[]
+  emails           EmailMessage[]
+  receiptSequences ReceiptSequence[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 }
 
 model Membership {
@@ -336,6 +337,9 @@ model Payment {
   confirmedById     String?
   receiptDocument   Document?      @relation("PaymentReceipt", fields: [receiptDocumentId], references: [id])
   receiptDocumentId String?        @unique
+  // Numéro de la quittance (loyer soldé), par société et par année : « ABCSCI-2027-0042 ».
+  // Gardé si la saisie est annulée : la quittance réémise reprend le même numéro.
+  receiptNumber     String?        @unique
   reminders         Reminder[]
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
@@ -498,4 +502,14 @@ model DocumentRequest {
 
   @@index([applicationId])
   @@index([status, dueAt])
+}
+
+/// Dernier numéro de quittance attribué, par société et par année : numérotation sans trou.
+model ReceiptSequence {
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId  String
+  year       Int
+  lastNumber Int     @default(0)
+
+  @@id([companyId, year])
 }
