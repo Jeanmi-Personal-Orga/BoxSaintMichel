@@ -13,35 +13,60 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { initials } from '@/lib/candidate';
+import { hasPortal } from '@/lib/portal';
+import { useTenantLeases } from '@/lib/queries';
 import { useMe, useSignOut } from '@/lib/session';
 import { cn } from 'cn';
 
-/** En-tête de l'espace locataire (maquettes « Web / E / 07 à 10 »). */
+/**
+ * En-tête de l'espace locataire (maquettes « Web / E / 07 à 10 ») ; avec un bail actif, les
+ * onglets du portail (« Mobile / Navigation / 01 à 04 »).
+ */
 export function TenantFrame({ children }: { children: ReactNode }) {
   const me = useMe();
   const signOut = useSignOut();
   const pathname = usePathname();
+  const portal = hasPortal(useTenantLeases().data);
   const user = me.data;
   return (
     <div className="flex min-h-screen flex-col gap-3 bg-background p-3">
-      <header className="flex items-center justify-between gap-4 rounded-[20px] border bg-card px-5 py-3 lg:px-7">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[20px] border bg-card px-5 py-3 lg:px-7">
         <Link href="/espace" className="font-serif text-[24px] leading-8">
           Loumybox
         </Link>
         <nav
           aria-label="Espace locataire"
-          className="flex items-center gap-1 text-[13px] leading-5"
+          className="order-last flex w-full items-center justify-between gap-1 text-[13px] leading-5 sm:order-none sm:w-auto sm:justify-start"
         >
-          <Link
-            href="/espace"
-            aria-current={pathname.startsWith('/espace') ? 'page' : undefined}
-            className={cn(
-              'rounded-full px-4 py-2 font-medium',
-              pathname.startsWith('/espace') ? 'bg-secondary' : 'text-muted-foreground',
-            )}
-          >
-            Mon box
-          </Link>
+          {(portal
+            ? [
+                ['/espace', 'Mon box'],
+                ['/espace/paiements', 'Paiements'],
+                ['/espace/documents', 'Documents'],
+                ['/espace/compte', 'Compte'],
+              ]
+            : [['/espace', 'Mon box']]
+          ).map(([href, label]) => {
+            const current =
+              href === '/espace'
+                ? !['/espace/paiements', '/espace/documents', '/espace/compte'].some((p) =>
+                    pathname.startsWith(p),
+                  )
+                : pathname.startsWith(href!);
+            return (
+              <Link
+                key={href}
+                href={href!}
+                aria-current={current ? 'page' : undefined}
+                className={cn(
+                  'rounded-full px-2.5 py-2 font-medium whitespace-nowrap sm:px-4',
+                  current ? 'bg-secondary' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </nav>
         {user ? (
           <DropdownMenu>

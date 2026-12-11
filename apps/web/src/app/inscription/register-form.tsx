@@ -32,11 +32,13 @@ type FormValues = z.infer<typeof formSchema>;
 
 /**
  * Création du compte, puis la prise en main (société, site, box, associés) ; ou, pour une
- * personne invitée, retour à l'invitation (`?suite=/invitations/…`).
+ * personne invitée, retour à l'invitation (`?suite=/invitations/…`, ou
+ * `/invitation-locataire/…` avec `&email=`).
  */
 export function RegisterForm() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get('suite'), '/gestion/prise-en-main');
+  const params = useSearchParams();
+  const next = safeNext(params.get('suite'), '/gestion/prise-en-main');
   const [formError, setFormError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -47,7 +49,8 @@ export function RegisterForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { acceptTerms: false },
+    // Adresse d'une invitation (locataire) : déjà remplie, elle doit être la même.
+    defaultValues: { acceptTerms: false, email: params.get('email') ?? '' },
   });
 
   async function onSubmit(values: FormValues) {

@@ -4,19 +4,45 @@ import type { CandidateApplication } from '@loumybox/shared';
 import { DOCUMENT_TYPE_LABELS } from '@loumybox/shared';
 import { AlertCircle, Check, FileText } from 'lucide-react';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/app/states';
 import { StatusBadge } from '@/components/app/status-badge';
+import { PortalHome } from '@/components/portal/portal-home';
 import { TrackCard } from '@/components/tenant-space/track-card';
 import { VisitsCard } from '@/components/tenant-space/visits-card';
 import { Button } from '@/components/ui/button';
 import { canSendDocuments, documentRows, initials, mainApplication } from '@/lib/candidate';
 import { formatDate } from '@/lib/format';
 import { APPLICATION_STATUS } from '@/lib/labels';
-import { useCandidateApplications } from '@/lib/queries';
+import { hasPortal } from '@/lib/portal';
+import { useCandidateApplications, useTenantLeases } from '@/lib/queries';
 import { useMe } from '@/lib/session';
 
-/** « Mon box » : suivi de la demande en cours, contact du propriétaire, autres demandes. */
+/**
+ * « Mon box » : le portail dès qu'un bail est actif (W11) ; avant, le suivi de la demande en
+ * cours, le contact du propriétaire et les autres demandes.
+ */
 export default function TenantHome() {
+  const me = useMe();
+  const leases = useTenantLeases();
+  if (leases.isPending) {
+    return (
+      <main className="mx-auto max-w-[1100px] px-2 py-8 lg:px-8">
+        <LoadingBlock lines={5} />
+      </main>
+    );
+  }
+  if (hasPortal(leases.data)) {
+    return (
+      <Suspense>
+        <PortalHome leases={leases.data!} firstName={me.data?.firstName} />
+      </Suspense>
+    );
+  }
+  return <CandidateHome />;
+}
+
+function CandidateHome() {
   const me = useMe();
   const applications = useCandidateApplications();
   const items = applications.data;

@@ -1,6 +1,9 @@
 'use client';
 
 import type {
+  TenantDocument,
+  TenantLease,
+  TenantPayment,
   Application,
   CandidateApplication,
   CompanyDocument,
@@ -53,6 +56,9 @@ export const keys = {
     ['companies', companyId, 'sites', siteId, 'visit-settings'] as const,
   /** Visites du visiteur connecté. */
   myVisits: ['me', 'visits'] as const,
+  tenantLeases: ['tenant', 'leases'] as const,
+  tenantPayments: ['tenant', 'payments'] as const,
+  tenantDocuments: ['tenant', 'documents'] as const,
   application: (companyId: string, applicationId: string) =>
     ['companies', companyId, 'applications', applicationId] as const,
 };
@@ -218,4 +224,28 @@ export const useMyVisits = () =>
     queryKey: keys.myVisits,
     queryFn: ({ signal }) => api<Page<Visit>>('/me/visits', { signal }),
     select: (page) => page.items,
+  });
+
+/** Portail locataire : ses baux, toutes sociétés confondues. */
+export const useTenantLeases = () =>
+  useQuery({
+    queryKey: keys.tenantLeases,
+    queryFn: ({ signal }) => api<Page<TenantLease>>('/tenant/leases', { signal }),
+    select: (page) => page.items,
+  });
+
+export const useTenantPayments = () =>
+  useQuery({
+    queryKey: keys.tenantPayments,
+    queryFn: ({ signal }) => api<Page<TenantPayment>>('/tenant/payments', { signal }),
+    select: (page) => page.items,
+  });
+
+export const useTenantDocuments = () =>
+  useQuery({
+    queryKey: keys.tenantDocuments,
+    queryFn: ({ signal }) => api<Page<TenantDocument>>('/tenant/documents', { signal }),
+    select: (page) => page.items,
+    // Une quittance téléchargée pour la première fois devient un document : relire à l'ouverture.
+    refetchOnMount: 'always',
   });

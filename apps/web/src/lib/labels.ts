@@ -1,7 +1,7 @@
 import type { ApplicationStatus, PaymentPreference } from '@loumybox/shared';
 import type { StatusTone } from '@/components/app/status-badge';
 
-type Status = { tone: StatusTone; label: string };
+export type Status = { tone: StatusTone; label: string };
 
 /** Demandes : en attente (jaune), acceptée (vert), refusée/annulée/expirée (gris). */
 export const APPLICATION_STATUS: Record<ApplicationStatus, Status> = {

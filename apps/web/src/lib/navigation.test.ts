@@ -8,6 +8,7 @@ describe('retour après connexion', () => {
 
   it('garde une invitation à accepter', () => {
     expect(safeNext('/invitations/jeton')).toBe('/invitations/jeton');
+    expect(safeNext('/invitation-locataire/jeton')).toBe('/invitation-locataire/jeton');
   });
 
   it('garde une demande de box en cours', () => {
