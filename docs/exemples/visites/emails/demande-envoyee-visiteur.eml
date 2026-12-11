@@ -1,0 +1,37 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <lucas.moreau+exemple1797014043355@demo.loumybox.fr>; Fri, 11 Dec 2026 18:34:03 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: lucas.moreau+exemple1797014043355@demo.loumybox.fr
+Subject: =?UTF-8?Q?Votre_demande_de_visite_est_envoy=C3=A9e?=
+Message-ID: <8cf354c0-43e6-c715-8642-4d7292b14256@loumybox.fr>
+Date: Fri, 11 Dec 2026 18:34:03 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-a1a1289422ff1fab-Part_1"
+
+----_NmP-a1a1289422ff1fab-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Vous demandez =C3=A0 visiter Box Saint-Michel le lundi 14 d=C3=A9cembre =
+=C3=A0 10 h 40.
+
+Le propri=C3=A9taire vous confirmera la visite, ou vous =
+proposera un autre cr=C3=A9neau.
+
+Voir ma visite : http://localhost:3000/es=
+pace
+
+----_NmP-a1a1289422ff1fab-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Vous demandez =C3=A0 visiter Box Saint-Michel le lundi 14 d=C3=A9cembre =
+=C3=A0 10 h 40.</p>
+<p>Le propri=C3=A9taire vous confirmera la visite, ou =
+vous proposera un autre cr=C3=A9neau.</p>
+<p><a href=3D"http://localhost:30=
+00/espace">Voir ma visite</a></p>
+----_NmP-a1a1289422ff1fab-Part_1--

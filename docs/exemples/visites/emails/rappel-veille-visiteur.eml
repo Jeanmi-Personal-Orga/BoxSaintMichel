@@ -1,0 +1,40 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <lucas.moreau+exemple1797014043355@demo.loumybox.fr>; Fri, 11 Dec 2026 18:34:04 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: lucas.moreau+exemple1797014043355@demo.loumybox.fr
+Subject: =?UTF-8?Q?Rappel_=3A_visite_demain_=C3=A0_10_h_40?=
+Message-ID: <aad05182-980d-0782-e535-d43e8033aa20@loumybox.fr>
+Date: Fri, 11 Dec 2026 18:34:04 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-735b77f04e02323f-Part_1"
+
+----_NmP-735b77f04e02323f-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Votre visite de Box Saint-Michel a lieu demain, lundi 14 d=C3=A9cembre =
+=C3=A0 10 h 40.
+
+Adresse : [figma] Adresse du site.
+
+Consignes : Sonnez au portail : je vous attends devant le box B12.
+
+Un emp=C3=AAchement ? Annulez la visite depuis votre espace.
+
+Voir ma visite : http://localhost:3000/espace
+
+----_NmP-735b77f04e02323f-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Votre visite de Box Saint-Michel a lieu demain, lundi 14 d=C3=A9cembre =
+=C3=A0 10 h 40.</p>
+<p>Adresse : [figma] Adresse du site.</p>
+<p>Consignes : Sonnez au portail : je vous attends devant le box B12.</p>
+<p>Un emp=C3=AAchement ? Annulez la visite depuis votre espace.</p>
+<p><a href=3D"http://localhost:3000/espace">Voir ma =
+visite</a></p>
+----_NmP-735b77f04e02323f-Part_1--

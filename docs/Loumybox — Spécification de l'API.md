@@ -184,7 +184,7 @@ Ajoutées avec les maquettes (parcours E à I). Demander une visite ou déposer 
 | Méthode | Route | Rôles | Effet |
 | --- | --- | --- | --- |
 | GET | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER, PARTNER | Réglages des visites du site |
-| PUT | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER | Active ou désactive les visites ; jours, plages, durée, délai minimum, confirmation manuelle, consignes |
+| PUT | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER | Active ou désactive les visites ; jours (1 = lundi), jusqu'à 3 plages en heure de Paris, durée (15, 20 ou 30 min), délai minimum en heures, confirmation manuelle, consignes. Activées : au moins un jour et une plage. Sans réglage, les visites sont désactivées. La page publique du site dit si elles sont proposées (`visits`) |
 | GET | `/companies/:companyId/sites/:siteId/document-requirements` | OWNER, MANAGER, PARTNER | Documents demandés aux candidats |
 | PUT | `/companies/:companyId/sites/:siteId/document-requirements` | OWNER, MANAGER | Remplace la liste : justificatif de domicile, attestation d'assurance, Kbis, chacun exigé avant la décision (`isRequired`) ou attendu avant l'entrée (pièce d'identité toujours exigée ; RIB refusé pendant la bêta). La page publique du site donne la liste (`documents`) |
 
@@ -192,15 +192,15 @@ Ajoutées avec les maquettes (parcours E à I). Demander une visite ou déposer 
 
 | Méthode | Route | Rôles | Effet |
 | --- | --- | --- | --- |
-| GET | `/public/sites/:publicSlug/visit-slots` | PUBLIC | Créneaux libres des 14 prochains jours ; 404 si les visites sont désactivées |
-| POST | `/public/sites/:publicSlug/visits` | Connecté | Demande une visite sur un créneau, avec un box d'intérêt facultatif |
-| GET | `/me/visits` | Connecté | Visites demandées par l'utilisateur |
-| POST | `/me/visits/:visitId/accept-slot` | Connecté | Accepte le créneau proposé par le propriétaire |
-| POST | `/me/visits/:visitId/cancel` | Connecté | Annule sa visite |
-| GET | `/companies/:companyId/visits` | OWNER, MANAGER, PARTNER | Visites, filtrables par statut, site, date |
-| POST | `/companies/:companyId/visits/:visitId/confirm` | OWNER, MANAGER | Confirme la visite |
-| POST | `/companies/:companyId/visits/:visitId/propose-slot` | OWNER, MANAGER | Propose un autre créneau, avec un message |
-| POST | `/companies/:companyId/visits/:visitId/cancel` | OWNER, MANAGER | Annule la visite, avec un message |
+| GET | `/public/sites/:publicSlug/visit-slots` | PUBLIC | Créneaux libres des 14 prochains jours : plages découpées à la durée d'une visite, après le délai minimum, sans les créneaux pris ou proposés (un visiteur par créneau). 404 `VISITS_DISABLED` si les visites sont désactivées |
+| POST | `/public/sites/:publicSlug/visits` | Connecté | Demande une visite sur un créneau libre, avec un box d'intérêt et un message facultatifs. TO_CONFIRM, ou CONFIRMED d'office si le site ne confirme pas. Créneau pris ou hors grille : 409 `SLOT_UNAVAILABLE` ; une visite déjà prévue sur ce site : 409 `VISIT_ALREADY_PLANNED`. Emails au propriétaire et au gestionnaire, et au visiteur |
+| GET | `/me/visits` | Connecté | Visites demandées par l'utilisateur : à venir et des 30 derniers jours. Une visite terminée se lit PAST |
+| POST | `/me/visits/:visitId/accept-slot` | Connecté | Accepte le créneau proposé par le propriétaire : la visite y passe, CONFIRMED. Email au propriétaire |
+| POST | `/me/visits/:visitId/cancel` | Connecté | Annule sa visite, avec un message facultatif. Visite passée ou annulée : 409 `VISIT_NOT_OPEN` |
+| GET | `/companies/:companyId/visits` | OWNER, MANAGER, PARTNER | Visites de la société : à venir et des 30 derniers jours (quelques dizaines au plus : le filtre se fait dans la page) |
+| POST | `/companies/:companyId/visits/:visitId/confirm` | OWNER, MANAGER | Confirme une visite TO_CONFIRM ; le visiteur reçoit l'adresse et les consignes |
+| POST | `/companies/:companyId/visits/:visitId/propose-slot` | OWNER, MANAGER | Propose un autre créneau à venir, libre, de la même durée, avec un message ; la visite passe en RESCHEDULED jusqu'à la réponse du visiteur |
+| POST | `/companies/:companyId/visits/:visitId/cancel` | OWNER, MANAGER | Annule la visite, avec un message ; l'email au visiteur propose de reprendre un créneau. Exemples : `docs/exemples/visites` |
 
 **Demande côté candidat**
 
@@ -246,8 +246,8 @@ La route d'acceptation d'une demande répond 409 tant qu'une pièce n'est pas va
 | Tâche ajoutée | Quand | Effet |
 | --- | --- | --- |
 | Expiration des pièces redemandées | Chaque jour, 3 h | Demande de pièce sans réponse depuis 7 jours : passe en EXPIRED, la demande de location est annulée, le box redevient libre |
-| Rappel de visite | Chaque jour, 18 h | Rappel par email et notification dans l'app pour les visites confirmées du lendemain (pas de SMS en V1) |
-| Visites passées | Chaque heure | Visites terminées : passent en PAST |
+| Rappel de visite | Chaque jour, 18 h | Rappel par email (la notification viendra avec l'application mobile) pour les visites confirmées du lendemain, une seule fois (pas de SMS en V1) |
+| Visites passées | Chaque jour, 1 h | Visites terminées : passent en PAST. Les routes lisent déjà PAST une visite terminée entre deux passages |
 
 La règle de nettoyage RGPD applique les nouvelles durées : 3 mois après la fin du bail, 30 jours après une demande refusée, annulée ou expirée.
 

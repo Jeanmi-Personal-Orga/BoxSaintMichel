@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/public/sites/box-saint-michel",
+    "note": "champ visits seulement"
+  },
+  "status": 200,
+  "response": {
+    "name": "Box Saint-Michel",
+    "visits": true
+  }
+}

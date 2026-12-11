@@ -1,0 +1,35 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <cfvsci@demo.loumybox.fr>; Fri, 11 Dec 2026 18:34:03 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: cfvsci@demo.loumybox.fr
+Subject: =?UTF-8?Q?Visite_confirm=C3=A9e_le_lundi_14_d?=
+ =?UTF-8?Q?=C3=A9cembre_=C3=A0_15_h_20?=
+Message-ID: <4fe32dd0-6004-b644-9f41-347f22ea68d4@loumybox.fr>
+Date: Fri, 11 Dec 2026 18:34:03 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-f490d79fee5dd4a6-Part_1"
+
+----_NmP-f490d79fee5dd4a6-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Lucas Moreau accepte le cr=C3=A9neau propos=C3=A9 : visite de Box =
+Saint-Michel le lundi 14 d=C3=A9cembre =C3=A0 15 h 20.
+
+Voir la visite : http://localhost:3000/gestion/d13dc442-7bdc-44c4-92d4-29a0=
+901ba841/demandes?onglet=3Dvisites&visite=3D72b95319-62f3-4501-b269-ff16256=
+b022d
+
+----_NmP-f490d79fee5dd4a6-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Lucas Moreau accepte le cr=C3=A9neau propos=C3=A9 : visite de Box =
+Saint-Michel le lundi 14 d=C3=A9cembre =C3=A0 15 h 20.</p>
+<p><a href=3D"http://localhost:3000/gestion/d13dc442-7bdc-44c4-92d4-29a0901=
+ba841/demandes?onglet=3Dvisites&#38;visite=3D72b95319-62f3-4501-b269-ff1625=
+6b022d">Voir la visite</a></p>
+----_NmP-f490d79fee5dd4a6-Part_1--
