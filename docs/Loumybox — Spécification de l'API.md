@@ -33,8 +33,8 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | POST | `/auth/login` | PUBLIC | Renvoie le jeton d'accès et le jeton de renouvellement |
 | POST | `/auth/refresh` | PUBLIC | Renouvelle le jeton d'accès |
 | POST | `/auth/logout` | Tous | Invalide le jeton de renouvellement |
-| POST | `/auth/password/forgot` | PUBLIC | Envoie un lien de réinitialisation |
-| POST | `/auth/password/reset` | PUBLIC | Change le mot de passe avec le lien reçu |
+| POST | `/auth/password/forgot` | PUBLIC | Envoie un lien de réinitialisation (valable une heure, une fois) ; répond toujours 204, que le compte existe ou non |
+| POST | `/auth/password/reset` | PUBLIC | Change le mot de passe avec le lien reçu et ferme toutes les sessions ; lien utilisé, remplacé ou expiré : 400 `RESET_LINK_INVALID` |
 | GET | `/me` | Tous | Profil et liste des sociétés de l'utilisateur, avec son rôle dans chacune |
 | PATCH | `/me` | Tous | Modifie nom, téléphone, mot de passe |
 | POST | `/companies` | Tous | Crée une société ; le créateur en devient propriétaire |
@@ -76,7 +76,7 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | --- | --- | --- |
 | GET | `/public/sites/:publicSlug` | Nom, adresse, photos, description, mode de location |
 | GET | `/public/sites/:publicSlug/units` | Box libres : référence, surface, prix, position sur le plan (jamais le locataire ni le code) |
-| POST | `/public/sites/:publicSlug/applications` | Crée une demande ou une location directe : identité, contact, préférence de paiement ; demande d'être connecté (compte obligatoire, créé à l'étape 2 du tunnel) ; le box passe en attente |
+| POST | `/public/sites/:publicSlug/applications` | Crée une demande ou une location directe : identité, contact, préférence de paiement, date d'entrée souhaitée et usage (facultatifs, date non passée) ; demande d'être connecté (compte obligatoire, créé à l'étape 2 du tunnel) ; le box passe en attente |
 | POST | `/public/applications/:applicationId/documents` | Ajoute la pièce d'identité du candidat (stockée chiffrée) ; le RIB s'ajoutera en phase 3, aucune donnée bancaire n'étant collectée pendant la bêta |
 
 ## Locataires, demandes et baux

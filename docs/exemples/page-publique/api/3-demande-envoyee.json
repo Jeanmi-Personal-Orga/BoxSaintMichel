@@ -1,0 +1,17 @@
+{
+  "id": "6d1778e2-3263-4a7c-97c3-04f2c6f4ce70",
+  "status": "PENDING",
+  "mode": "REQUEST",
+  "createdAt": "2026-12-11T15:29:25.299Z",
+  "desiredStartDate": "2027-01-04",
+  "usage": "Meubles et cartons",
+  "expiresAt": "2026-12-18T15:29:25.299Z",
+  "unit": {
+    "id": "bffe9be1-f909-4dfb-b64b-8c9a3aec48d4",
+    "reference": "B17"
+  },
+  "site": {
+    "name": "Box Saint-Michel",
+    "publicSlug": "box-saint-michel"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "La date d'entrée ne peut pas être passée.",
+    "details": [
+      {
+        "path": "desiredStartDate",
+        "message": "La date d'entrée ne peut pas être passée."
+      }
+    ]
+  }
+}

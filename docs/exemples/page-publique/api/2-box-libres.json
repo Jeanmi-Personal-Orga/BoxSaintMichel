@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "id": "82c80bbb-66ac-40ad-ba7a-d4d9ac92efb7",
+      "reference": "B01",
+      "type": "BOX",
+      "areaM2": 4,
+      "monthlyRentCents": 6500,
+      "depositCents": 6500,
+      "planX": 0,
+      "planY": 0
+    },
+    {
+      "id": "edf087fe-3e0b-417f-bb92-1d4de237c94c",
+      "reference": "B07",
+      "type": "BOX",
+      "areaM2": 4,
+      "monthlyRentCents": 6500,
+      "depositCents": 6500,
+      "planX": 6,
+      "planY": 0
+    },
+    {
+      "id": "f10c75b7-393a-4053-a161-07391cbb7c02",
+      "reference": "B08",
+      "type": "BOX",
+      "areaM2": 4,
+      "monthlyRentCents": 6500,
+      "depositCents": 6500,
+      "planX": 0,
+      "planY": 1
+    }
+  ],
+  "nextCursor": null,
+  "…": "et les autres box libres"
+}
