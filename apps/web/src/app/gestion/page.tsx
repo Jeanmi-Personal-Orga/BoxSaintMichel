@@ -2,26 +2,25 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { EmptyState, ErrorState, LoadingBlock } from '@/components/app/states';
-import { Button } from '@/components/ui/button';
+import { ErrorState, LoadingBlock } from '@/components/app/states';
 import { unfinishedCompany } from '@/lib/onboarding';
-import { lastCompany, useMe, useSignOut } from '@/lib/session';
+import { lastCompany, useMe } from '@/lib/session';
 
 /**
  * Ouvre la dernière société consultée, ou la première. Un propriétaire dont la prise en main
- * n'est pas finie y reprend ; un compte sans société (hors locataire) la commence.
+ * n'est pas finie y reprend ; un compte sans société la commence, sauf un locataire, qui va à
+ * son espace.
  */
 export default function ManagementHome() {
   const router = useRouter();
   const me = useMe();
-  const signOut = useSignOut();
   const companies = me.data?.companies;
   const isTenant = me.data?.isTenant;
 
   useEffect(() => {
     if (!companies) return;
     if (companies.length === 0) {
-      if (!isTenant) router.replace('/gestion/prise-en-main');
+      router.replace(isTenant ? '/espace' : '/gestion/prise-en-main');
       return;
     }
     const unfinished = unfinishedCompany(companies);
@@ -38,16 +37,6 @@ export default function ManagementHome() {
     <main className="mx-auto flex max-w-[640px] flex-col gap-6 px-4 py-16 md:px-8">
       {me.isError ? (
         <ErrorState error={me.error} onRetry={() => void me.refetch()} />
-      ) : me.data && me.data.companies.length === 0 && me.data.isTenant ? (
-        <EmptyState
-          title="Aucune société pour ce compte"
-          description="Votre compte est celui d’un locataire. L’espace locataire arrive bientôt sur le site."
-          action={
-            <Button variant="outline" onClick={() => void signOut()}>
-              Se déconnecter
-            </Button>
-          }
-        />
       ) : (
         <LoadingBlock />
       )}

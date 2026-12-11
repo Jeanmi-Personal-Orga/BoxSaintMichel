@@ -12,7 +12,8 @@ export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const signedIn = request.cookies.has(REFRESH_COOKIE);
 
-  if ((pathname.startsWith('/gestion') || pathname.startsWith('/invitations/')) && !signedIn) {
+  const privatePage = ['/gestion', '/espace', '/invitations/'].some((p) => pathname.startsWith(p));
+  if (privatePage && !signedIn) {
     const url = new URL('/connexion', request.url);
     url.searchParams.set('suite', `${pathname}${search}`);
     return NextResponse.redirect(url);
@@ -25,5 +26,12 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/connexion', '/inscription', '/gestion/:path*', '/invitations/:path*'],
+  matcher: [
+    '/',
+    '/connexion',
+    '/inscription',
+    '/gestion/:path*',
+    '/espace/:path*',
+    '/invitations/:path*',
+  ],
 };

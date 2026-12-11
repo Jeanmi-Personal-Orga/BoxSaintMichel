@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Folder,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   type LucideIcon,
@@ -211,6 +212,14 @@ function UserMenu() {
             Mon compte
           </Link>
         </DropdownMenuItem>
+        {me.isTenant ? (
+          <DropdownMenuItem asChild>
+            <Link href="/espace">
+              <KeyRound strokeWidth={1.5} aria-hidden />
+              Mon espace locataire
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOut strokeWidth={1.5} aria-hidden />

@@ -1,0 +1,124 @@
+'use client';
+
+import type { CandidateApplication } from '@loumybox/shared';
+import Link from 'next/link';
+import { EmptyState, ErrorState, LoadingBlock } from '@/components/app/states';
+import { StatusBadge } from '@/components/app/status-badge';
+import { TrackCard } from '@/components/tenant-space/track-card';
+import { Button } from '@/components/ui/button';
+import { initials, mainApplication } from '@/lib/candidate';
+import { formatDate } from '@/lib/format';
+import { APPLICATION_STATUS } from '@/lib/labels';
+import { useCandidateApplications } from '@/lib/queries';
+import { useMe } from '@/lib/session';
+
+/** « Mon box » : suivi de la demande en cours, contact du propriétaire, autres demandes. */
+export default function TenantHome() {
+  const me = useMe();
+  const applications = useCandidateApplications();
+  const items = applications.data;
+  const main = items ? mainApplication(items) : null;
+  const others = items?.filter((a) => a.id !== main?.id) ?? [];
+
+  return (
+    <main className="mx-auto flex max-w-[1100px] flex-col gap-6 px-2 py-8 lg:px-8">
+      <div className="flex flex-col gap-1">
+        <h1 className="font-serif text-[36px] leading-[44px]">
+          Bonjour{me.data ? ` ${me.data.firstName}` : ''}
+        </h1>
+        {main ? (
+          <p className="text-[13px] leading-5 text-muted-foreground">
+            Votre {main.lease?.status === 'ACTIVE' ? 'box' : 'demande'} pour {main.unit.site.name}
+          </p>
+        ) : null}
+      </div>
+
+      {applications.isError ? (
+        <ErrorState error={applications.error} onRetry={() => void applications.refetch()} />
+      ) : !items ? (
+        <LoadingBlock lines={5} />
+      ) : !main ? (
+        <EmptyState
+          title="Aucune demande pour l’instant"
+          description="Choisissez un box libre sur la page d’un site Loumybox : votre demande apparaîtra ici, avec ses étapes jusqu’au code d’accès."
+        />
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <TrackCard key={main.id} application={main} />
+          <aside className="flex flex-col gap-4">
+            <OwnerCard application={main} />
+            {others.length > 0 ? <OtherApplications items={others} /> : null}
+          </aside>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function OwnerCard({ application: a }: { application: CandidateApplication }) {
+  const contact = a.company.contact;
+  return (
+    <section className="flex flex-col gap-4 rounded-card border bg-card p-5">
+      <h2 className="text-[18px] leading-6 font-semibold">Votre propriétaire</h2>
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-[12px] font-semibold">
+          {contact
+            ? initials(...(contact.name.split(' ', 2) as [string, string]))
+            : a.company.name.slice(0, 2).toUpperCase()}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[14px] leading-5 font-semibold">
+            {contact?.name ?? a.company.name}
+          </span>
+          <span className="truncate text-[12px] leading-4 text-muted-foreground">
+            {a.company.name}
+            {contact ? ` · ${contact.email}` : ''}
+          </span>
+        </span>
+      </div>
+      {contact ? (
+        <Button variant="outline" asChild>
+          <a
+            href={`mailto:${contact.email}?subject=${encodeURIComponent(`Box ${a.unit.reference} · ${a.unit.site.name}`)}`}
+          >
+            Écrire au propriétaire
+          </a>
+        </Button>
+      ) : null}
+    </section>
+  );
+}
+
+function OtherApplications({ items }: { items: CandidateApplication[] }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-card border bg-card p-5">
+      <h2 className="text-[18px] leading-6 font-semibold">Vos autres demandes</h2>
+      <ul className="flex flex-col">
+        {items.map((a) => (
+          <li
+            key={a.id}
+            className="flex items-center justify-between gap-3 border-b py-2.5 last:border-b-0"
+          >
+            <span className="flex flex-col">
+              <span className="text-[13px] leading-5 font-medium">
+                Box {a.unit.reference} · {a.unit.site.name}
+              </span>
+              <span className="text-[12px] leading-4 text-muted-foreground">
+                Envoyée le {formatDate(a.createdAt)}
+              </span>
+            </span>
+            <StatusBadge tone={APPLICATION_STATUS[a.status].tone}>
+              {APPLICATION_STATUS[a.status].label}
+            </StatusBadge>
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={`/sites/${items[0]!.unit.site.publicSlug}`}
+        className="text-[13px] font-semibold text-primary hover:underline"
+      >
+        Voir les box libres
+      </Link>
+    </section>
+  );
+}
