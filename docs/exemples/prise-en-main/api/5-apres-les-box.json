@@ -1,0 +1,18 @@
+{
+  "step": "PARTNERS",
+  "completedAt": null,
+  "company": {
+    "id": "6b2bf6cc-4781-4f69-8835-2d0ff05ee84c",
+    "name": "ABCSCI Moulin",
+    "legalForm": "SCI",
+    "siret": null
+  },
+  "site": {
+    "id": "62b9bfea-89c5-42fa-9a8b-7c477ff4deec",
+    "name": "Les Box du Moulin",
+    "address": "12 chemin du Moulin, 49000 Angers",
+    "rentalMode": "DIRECT"
+  },
+  "unitCount": 13,
+  "invitations": []
+}

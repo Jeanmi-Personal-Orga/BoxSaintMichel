@@ -30,7 +30,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 const FIELDS = ['name', 'address', 'rentalMode', 'description', 'isPublic'] as const;
 
-const MODES = [
+export const RENTAL_MODE_OPTIONS = [
   {
     value: 'REQUEST',
     label: 'Demande de réservation',
@@ -134,7 +134,7 @@ export function SiteFormSheet({
             name="rentalMode"
             render={({ field }) => (
               <RadioGroup value={field.value} onValueChange={field.onChange} className="gap-3">
-                {MODES.map((m) => (
+                {RENTAL_MODE_OPTIONS.map((m) => (
                   <Label
                     key={m.value}
                     className="flex cursor-pointer items-start gap-3 rounded-md border p-4 font-normal has-[[data-state=checked]]:border-primary"

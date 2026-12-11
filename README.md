@@ -54,6 +54,7 @@ Après `npm run db:seed`, tous les comptes ont le mot de passe `demo1234` :
 
 `POST /companies/:companyId/sites/:siteId/units/import`, avec le fichier comme corps de la requête
 (`Content-Type` : `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` ou `text/csv`).
+Avec `?dryRun=1`, l'API renvoie un aperçu sans rien créer (exemples : [`docs/exemples/prise-en-main`](docs/exemples/prise-en-main/README.md)).
 
 | Colonne (1re ligne) | Obligatoire | Exemple       |
 | ------------------- | ----------- | ------------- |

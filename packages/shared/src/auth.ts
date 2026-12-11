@@ -43,7 +43,13 @@ export const authTokensSchema = z.object({
 export type AuthTokens = z.infer<typeof authTokensSchema>;
 
 /** Réponse de `GET /me` : profil et sociétés, avec le rôle dans chacune. */
-export type MeCompany = { id: string; name: string; role: CompanyRole };
+export type MeCompany = {
+  id: string;
+  name: string;
+  role: CompanyRole;
+  /** Fin de la prise en main (W7) ; null tant qu'elle n'est pas terminée. */
+  onboardedAt: string | null;
+};
 export type Me = {
   id: string;
   email: string;

@@ -58,7 +58,8 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
       > = {};
       for (const c of companies) {
         const company = await tx.company.create({
-          data: { name: c.name, inboundEmail: c.inboundEmail },
+          // Sociétés de démonstration : prise en main déjà faite.
+          data: { name: c.name, inboundEmail: c.inboundEmail, onboardedAt: new Date() },
         });
         const site = await tx.site.create({
           data: {

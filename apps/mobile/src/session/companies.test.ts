@@ -3,8 +3,8 @@ import { pickCompany } from './companies';
 import { validateLogin } from './login';
 
 const companies = [
-  { id: 'c1', name: 'ABCSCI', role: 'OWNER' as const },
-  { id: 'c2', name: 'CFVSCI', role: 'PARTNER' as const },
+  { id: 'c1', name: 'ABCSCI', role: 'OWNER' as const, onboardedAt: null },
+  { id: 'c2', name: 'CFVSCI', role: 'PARTNER' as const, onboardedAt: null },
 ];
 
 describe('pickCompany', () => {

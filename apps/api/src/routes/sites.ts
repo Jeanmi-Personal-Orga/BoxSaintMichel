@@ -17,6 +17,12 @@ import { uniqueSlug } from '../sites/slug.ts';
 const READ = ['OWNER', 'MANAGER', 'PARTNER'] as const;
 const WRITE = ['OWNER', 'MANAGER'] as const;
 
+/** `?dryRun=1` (ou `true`) : aperçu de l'import. */
+const isDryRun = (query: unknown) => {
+  const value = (query as { dryRun?: string } | undefined)?.dryRun;
+  return value === '1' || value === 'true';
+};
+
 type SiteParams = { companyId: string; siteId: string };
 type UnitParams = { companyId: string; unitId: string };
 
@@ -220,7 +226,7 @@ export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (a
           'Envoyez un fichier Excel (.xlsx) ou CSV.',
         );
       }
-      const { rows, errors } = await readUnitsFile(request.body, contentType);
+      const { rows, errors, columns } = await readUnitsFile(request.body, contentType);
 
       const existing = new Set(
         (await prisma.unit.findMany({ where: { siteId }, select: { reference: true } })).map((u) =>
@@ -236,6 +242,22 @@ export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (a
         });
         return false;
       });
+
+      // Aperçu : ce qui serait créé et ce qui serait ignoré, sans rien écrire.
+      if (isDryRun(request.query)) {
+        errors.sort((a, b) => a.line - b.line);
+        return {
+          columns,
+          units: toCreate.map(({ line, unit }) => ({
+            line,
+            reference: unit.reference,
+            areaM2: unit.areaM2 ?? null,
+            monthlyRentCents: unit.monthlyRentCents,
+            depositCents: unit.depositCents ?? 0,
+          })),
+          errors,
+        };
+      }
 
       let created: ReturnType<typeof toUnit>[];
       try {

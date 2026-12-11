@@ -1,7 +1,11 @@
-/** Adresse de retour après connexion : seulement une page de l'espace, jamais un autre site. */
-export function safeNext(value: string | null) {
-  if (!value || !value.startsWith('/gestion') || value.startsWith('//')) return '/gestion';
-  return value;
+/**
+ * Adresse de retour après connexion ou création de compte : une page de l'espace ou une
+ * invitation à accepter, jamais un autre site.
+ */
+export function safeNext(value: string | null, fallback = '/gestion') {
+  if (!value || value.startsWith('//')) return fallback;
+  if (value.startsWith('/gestion') || value.startsWith('/invitations/')) return value;
+  return fallback;
 }
 
 /** Rubriques du menu de l'espace de gestion (après `/gestion/<société>`). */

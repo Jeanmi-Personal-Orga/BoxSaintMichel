@@ -1,0 +1,25 @@
+{
+  "step": "DONE",
+  "completedAt": "2026-12-11T15:02:35.644Z",
+  "company": {
+    "id": "6b2bf6cc-4781-4f69-8835-2d0ff05ee84c",
+    "name": "ABCSCI Moulin",
+    "legalForm": "SCI",
+    "siret": null
+  },
+  "site": {
+    "id": "62b9bfea-89c5-42fa-9a8b-7c477ff4deec",
+    "name": "Les Box du Moulin",
+    "address": "12 chemin du Moulin, 49000 Angers",
+    "rentalMode": "DIRECT"
+  },
+  "unitCount": 13,
+  "invitations": [
+    {
+      "id": "dd140fdf-71f1-45fe-a01b-fa1adbb52d57",
+      "email": "claire.associee@demo.loumybox.fr",
+      "role": "PARTNER",
+      "expiresAt": "2026-12-18T15:02:35.610Z"
+    }
+  ]
+}

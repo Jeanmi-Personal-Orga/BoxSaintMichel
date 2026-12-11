@@ -1,0 +1,13 @@
+{
+  "step": "SITE",
+  "completedAt": null,
+  "company": {
+    "id": "6b2bf6cc-4781-4f69-8835-2d0ff05ee84c",
+    "name": "ABCSCI Moulin",
+    "legalForm": "SCI",
+    "siret": null
+  },
+  "site": null,
+  "unitCount": 0,
+  "invitations": []
+}

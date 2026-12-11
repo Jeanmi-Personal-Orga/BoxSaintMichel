@@ -116,7 +116,23 @@ export type UnitDetail = Unit & {
 /** Liste paginée de l'API (la pagination n'est pas encore utilisée : `nextCursor` vaut null). */
 export type Page<T> = { items: T[]; nextCursor: string | null };
 
+export type UnitImportError = { line: number; reference?: string; message: string };
+
 export type UnitImportResult = {
   created: Unit[];
-  errors: { line: number; reference?: string; message: string }[];
+  errors: UnitImportError[];
+};
+
+/** Aperçu d'un import (`?dryRun=1`) : rien n'est créé. */
+export type UnitImportPreview = {
+  /** Colonnes reconnues, dans l'ordre du fichier. */
+  columns: string[];
+  units: {
+    line: number;
+    reference: string;
+    areaM2: number | null;
+    monthlyRentCents: number;
+    depositCents: number;
+  }[];
+  errors: UnitImportError[];
 };

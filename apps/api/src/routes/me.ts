@@ -14,7 +14,7 @@ export const meRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app
         lastName: true,
         phone: true,
         memberships: {
-          select: { role: true, company: { select: { id: true, name: true } } },
+          select: { role: true, company: { select: { id: true, name: true, onboardedAt: true } } },
           orderBy: { company: { name: 'asc' } },
         },
         _count: { select: { tenantProfiles: true } },

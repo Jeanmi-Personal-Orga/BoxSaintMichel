@@ -1,0 +1,32 @@
+{
+  "created": [
+    {
+      "id": "5a19d033-baef-4769-9ed5-3406d46f1f45",
+      "siteId": "62b9bfea-89c5-42fa-9a8b-7c477ff4deec",
+      "reference": "A01",
+      "type": "BOX",
+      "monthlyRentCents": 5500,
+      "depositCents": 0,
+      "status": "FREE",
+      "planX": null,
+      "planY": null,
+      "areaM2": 4,
+      "hasAccessCode": false
+    },
+    {
+      "id": "e9e809ea-dd37-447c-8ef0-af1d6357a0c8",
+      "siteId": "62b9bfea-89c5-42fa-9a8b-7c477ff4deec",
+      "reference": "A02",
+      "type": "BOX",
+      "monthlyRentCents": 5500,
+      "depositCents": 0,
+      "status": "FREE",
+      "planX": null,
+      "planY": null,
+      "areaM2": 4,
+      "hasAccessCode": false
+    }
+  ],
+  "errors": [],
+  "…": "11 autres box créés"
+}

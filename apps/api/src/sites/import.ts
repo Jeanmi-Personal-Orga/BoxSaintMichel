@@ -128,7 +128,7 @@ async function readRows(buffer: Buffer, contentType: string): Promise<Cell[][]> 
 export async function readUnitsFile(
   buffer: Buffer,
   contentType: string,
-): Promise<{ rows: ImportRow[]; errors: ImportError[] }> {
+): Promise<{ rows: ImportRow[]; errors: ImportError[]; columns: string[] }> {
   const [header, ...lines] = await readRows(buffer, contentType);
   if (!header) throw invalidFile('Le fichier est vide.');
   const columns = findColumns(header);
@@ -205,5 +205,21 @@ export async function readUnitsFile(
     }
     rows.push({ line, unit: parsed.data });
   });
-  return { rows, errors };
+  return { rows, errors, columns: recognizedColumns(columns) };
+}
+
+const COLUMN_LABELS: Record<Column, string> = {
+  reference: 'Référence',
+  areaM2: 'Surface',
+  monthlyRent: 'Loyer',
+  deposit: 'Dépôt',
+  planX: 'Position X',
+  planY: 'Position Y',
+};
+
+/** Colonnes reconnues, dans l'ordre du fichier : « Référence, Surface, Loyer ». */
+function recognizedColumns(found: Partial<Record<Column, number>>): string[] {
+  return (Object.entries(found) as [Column, number][])
+    .sort((a, b) => a[1] - b[1])
+    .map(([column]) => COLUMN_LABELS[column]);
 }

@@ -1,0 +1,16 @@
+{
+  "id": "7aa9944f-4d86-493e-817b-287f78a00ef8",
+  "email": "julien.marchand+exemple1797001355@demo.loumybox.fr",
+  "firstName": "Julien",
+  "lastName": "Marchand",
+  "phone": null,
+  "companies": [
+    {
+      "id": "6b2bf6cc-4781-4f69-8835-2d0ff05ee84c",
+      "name": "ABCSCI Moulin",
+      "onboardedAt": "2026-12-11T15:02:35.644Z",
+      "role": "OWNER"
+    }
+  ],
+  "isTenant": false
+}

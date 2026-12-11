@@ -163,6 +163,8 @@ model Company {
   bic              String?
   inboundEmail     String?           @unique
   logoKey          String?
+  /// Fin de la prise en main (W7) : tant qu'elle est vide, le propriétaire y est ramené.
+  onboardedAt      DateTime?
   memberships      Membership[]
   invitations      Invitation[]
   sites            Site[]

@@ -15,6 +15,7 @@ import { dashboardRoutes } from './routes/dashboard.ts';
 import { documentRoutes } from './routes/documents.ts';
 import { healthRoutes } from './routes/health.ts';
 import { invitationRoutes } from './routes/invitations.ts';
+import { onboardingRoutes } from './routes/onboarding.ts';
 import { leaseRoutes } from './routes/leases.ts';
 import { paymentRoutes } from './routes/payments.ts';
 import { memberRoutes } from './routes/members.ts';
@@ -112,6 +113,7 @@ export function buildApp({
   void app.register(companyRoutes, { prisma, storage });
   void app.register(memberRoutes, { prisma });
   void app.register(invitationRoutes, { prisma, mailer });
+  void app.register(onboardingRoutes, { prisma });
   void app.register(siteRoutes, { prisma });
   void app.register(publicRoutes, { prisma, mailer });
   void app.register(tenantRoutes, { prisma });
