@@ -1,0 +1,121 @@
+{
+  "inboundEmail": "abcsci@loumybox.fr",
+  "company": {
+    "documents": 0
+  },
+  "sites": [
+    {
+      "id": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+      "name": "Les Box du Moulin",
+      "documents": 0,
+      "emails": 4,
+      "units": [
+        {
+          "id": "151d7f9c-8dc0-482d-b68b-8fc623417831",
+          "reference": "A01",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "0612f9a1-cbb6-4b3e-8b89-e7238b7f6bfa",
+          "reference": "A02",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "3845beb1-947c-42e1-bfce-7dada827b475",
+          "reference": "A03",
+          "status": "OCCUPIED",
+          "tenantName": "Thomas Leroy",
+          "documents": 0,
+          "emails": 3
+        },
+        {
+          "id": "fe5af3db-55ef-48a2-9c29-4423ac16e11b",
+          "reference": "A04",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "774965e2-7eda-46b2-9b0d-2107b141c35e",
+          "reference": "A05",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "766eadc0-48ab-48cf-bfe9-9a961e29e474",
+          "reference": "A06",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "b87a4127-be67-4e41-9dc2-f69b0e5a9548",
+          "reference": "A07",
+          "status": "OCCUPIED",
+          "tenantName": "Sophie Bernard",
+          "documents": 0,
+          "emails": 1
+        },
+        {
+          "id": "c52c3b58-aece-46f0-a55d-4b74710c5671",
+          "reference": "A08",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "978b9610-0079-4448-978a-16a11469ea24",
+          "reference": "A09",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "95f6129b-d9e8-4067-aaee-b9ed0d0b4c01",
+          "reference": "A10",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "997a536d-f094-4fd1-bdd5-a4749ef1182f",
+          "reference": "A11",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "901608ac-2c2c-4117-8862-bdf4cfc4ac3b",
+          "reference": "A12",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        },
+        {
+          "id": "490d5da2-57b2-40a4-9e30-67b116c84245",
+          "reference": "A13",
+          "status": "FREE",
+          "tenantName": null,
+          "documents": 0,
+          "emails": 0
+        }
+      ]
+    }
+  ],
+  "unfiledEmails": 1
+}

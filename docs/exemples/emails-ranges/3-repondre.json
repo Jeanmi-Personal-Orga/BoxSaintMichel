@@ -1,0 +1,23 @@
+{
+  "id": "a6674bbb-fe39-43b6-ae1b-25c905f5fb12",
+  "direction": "OUT",
+  "fromAddress": "abcsci@loumybox.fr",
+  "toAddress": "thomas.leroy@demo.loumybox.fr",
+  "subject": "Re : Retard de paiement de décembre",
+  "receivedAt": "2026-12-11T20:02:50.208Z",
+  "unit": {
+    "id": "3845beb1-947c-42e1-bfce-7dada827b475",
+    "reference": "A03",
+    "site": {
+      "id": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+      "name": "Les Box du Moulin"
+    }
+  },
+  "tenant": {
+    "id": "749344a4-fa8b-4fa1-80ff-860fbc10d174",
+    "firstName": "Thomas",
+    "lastName": "Leroy"
+  },
+  "excerpt": "Bonjour Thomas, Merci de nous avoir prévenus. Le virement de vendredi soldera le loyer de décembre. Bonne journée, Claire Martin",
+  "bodyText": "Bonjour Thomas,\n\nMerci de nous avoir prévenus. Le virement de vendredi soldera le loyer de décembre.\n\nBonne journée,\nClaire Martin"
+}

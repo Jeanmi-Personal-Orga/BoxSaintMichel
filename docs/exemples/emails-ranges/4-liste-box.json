@@ -1,0 +1,71 @@
+{
+  "items": [
+    {
+      "id": "a6674bbb-fe39-43b6-ae1b-25c905f5fb12",
+      "direction": "OUT",
+      "fromAddress": "abcsci@loumybox.fr",
+      "toAddress": "thomas.leroy@demo.loumybox.fr",
+      "subject": "Re : Retard de paiement de décembre",
+      "receivedAt": "2026-12-11T20:02:50.208Z",
+      "unit": {
+        "id": "3845beb1-947c-42e1-bfce-7dada827b475",
+        "reference": "A03",
+        "site": {
+          "id": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+          "name": "Les Box du Moulin"
+        }
+      },
+      "tenant": {
+        "id": "749344a4-fa8b-4fa1-80ff-860fbc10d174",
+        "firstName": "Thomas",
+        "lastName": "Leroy"
+      },
+      "excerpt": "Bonjour Thomas, Merci de nous avoir prévenus. Le virement de vendredi soldera le loyer de décembre. Bonne journée, Claire Martin"
+    },
+    {
+      "id": "835f563b-3e41-4362-9bcd-f8dd3f891799",
+      "direction": "IN",
+      "fromAddress": "t.leroy.perso@exemple.fr",
+      "toAddress": "abcsci@loumybox.fr",
+      "subject": "Nouvelle adresse email",
+      "receivedAt": "2026-12-11T20:02:42.616Z",
+      "unit": {
+        "id": "3845beb1-947c-42e1-bfce-7dada827b475",
+        "reference": "A03",
+        "site": {
+          "id": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+          "name": "Les Box du Moulin"
+        }
+      },
+      "tenant": {
+        "id": "749344a4-fa8b-4fa1-80ff-860fbc10d174",
+        "firstName": "Thomas",
+        "lastName": "Leroy"
+      },
+      "excerpt": "Bonjour, J’écris désormais depuis cette adresse, pour le box A03. Thomas Leroy"
+    },
+    {
+      "id": "26de886d-a0a5-4b56-8691-c5a438e64747",
+      "direction": "IN",
+      "fromAddress": "thomas.leroy@demo.loumybox.fr",
+      "toAddress": "abcsci@loumybox.fr",
+      "subject": "Retard de paiement de décembre",
+      "receivedAt": "2026-12-11T20:02:42.606Z",
+      "unit": {
+        "id": "3845beb1-947c-42e1-bfce-7dada827b475",
+        "reference": "A03",
+        "site": {
+          "id": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+          "name": "Les Box du Moulin"
+        }
+      },
+      "tenant": {
+        "id": "749344a4-fa8b-4fa1-80ff-860fbc10d174",
+        "firstName": "Thomas",
+        "lastName": "Leroy"
+      },
+      "excerpt": "Bonjour, Je suis en retard pour le loyer de ce mois, je fais le virement vendredi. Désolé pour le contretemps, Thomas Leroy"
+    }
+  ],
+  "nextCursor": null
+}

@@ -158,10 +158,11 @@ Les échéances ne se créent pas par l'API : la tâche planifiée les crée cha
 
 | Méthode | Route | Rôles | Effet |
 | --- | --- | --- | --- |
-| GET | `/companies/:companyId/emails` | OWNER, MANAGER | Emails reçus et envoyés, filtrables par box ou locataire |
-| GET | `/companies/:companyId/emails/:emailId` | OWNER, MANAGER | Contenu d'un email et ses pièces jointes |
-| PATCH | `/companies/:companyId/emails/:emailId` | OWNER, MANAGER | Rattache à la main un email au bon box ou locataire |
-| POST | `/companies/:companyId/emails` | OWNER, MANAGER | Envoie un email à un locataire depuis l'adresse de la société |
+| GET | `/companies/:companyId/emails` | OWNER, MANAGER | Emails reçus et envoyés, les plus récents d'abord, par pages de 50. Filtres : `direction` (`IN`, `OUT`), `siteId`, `unitId`, `tenantId`, `unfiled=true` (ni box ni locataire), `q` (objet ou adresse). Exemples : `docs/exemples/emails-ranges` |
+| GET | `/companies/:companyId/emails/:emailId` | OWNER, MANAGER | Contenu d'un email (texte). Pièces jointes : pas encore conservées |
+| PATCH | `/companies/:companyId/emails/:emailId` | OWNER, MANAGER | Rattache à la main un email au bon box ou locataire (`unitId`, `tenantId`, `null` pour retirer) ; 404 si le box ou le locataire n'est pas de la société |
+| POST | `/companies/:companyId/emails` | OWNER, MANAGER | Envoie un email à un locataire au nom de la société (« ABCSCI via Loumybox », réponse vers son adresse dédiée) et le range dans son box (celui de la réponse, sinon son seul bail actif). 502 `EMAIL_NOT_SENT` si l'envoi échoue |
+| GET | `/companies/:companyId/vault` | OWNER, MANAGER, PARTNER | Coffre-fort : adresse dédiée, documents et emails comptés par société, site et box, emails à ranger (sans les emails pour l'associé) |
 
 **Portail locataire** (rôle TENANT : seulement ses propres baux, toutes sociétés confondues). Un compte voit les baux des fiches locataire qui lui sont rattachées : à la demande de location en ligne, ou en acceptant une invitation. Exemples : `docs/exemples/portail-locataire`
 
@@ -230,7 +231,7 @@ La route d'acceptation d'une demande répond 409 tant qu'une pièce n'est pas va
 
 | Route | Appelé par | Effet | Phase |
 | --- | --- | --- | --- |
-| `POST /webhooks/inbound-email` | Service d'emails | Enregistre l'email reçu sur l'adresse d'une société et le rattache au locataire et au box d'après l'expéditeur | 2 |
+| `POST /webhooks/inbound-email` | Service d'emails | Enregistre l'email reçu sur l'adresse d'une société et le rattache au locataire et au box d'après l'expéditeur (le box s'il n'en loue qu'un). Corps : `messageId`, `from`, `to`, `subject`, `text` ; un même `messageId` n'est rangé qu'une fois. Vérifié par un secret partagé (en-tête `x-loumybox-secret`, `INBOUND_WEBHOOK_SECRET`) en attendant la signature du service choisi ; fermé en production sans secret. 202, ou 404 si aucune société n'a l'adresse | 2 |
 | `POST /webhooks/payments` | Stripe ou GoCardless | Confirme un prélèvement ou un paiement en ligne et met à jour l'échéance | 3 |
 | `POST /webhooks/signature` | Service de signature | Marque le bail comme signé et l'active | 3 |
 
