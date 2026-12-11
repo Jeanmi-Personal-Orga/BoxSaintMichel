@@ -23,6 +23,7 @@ import { memberRoutes } from './routes/members.ts';
 import { meRoutes } from './routes/me.ts';
 import { applicationRoutes } from './routes/applications.ts';
 import { candidateDocumentRoutes } from './routes/candidate-documents.ts';
+import { tenantPortalRoutes } from './routes/tenant-portal.ts';
 import { visitRoutes } from './routes/visits.ts';
 import { publicRoutes } from './routes/public.ts';
 import { siteRoutes } from './routes/sites.ts';
@@ -123,6 +124,7 @@ export function buildApp({
   void app.register(tenantRoutes, { prisma });
   void app.register(applicationRoutes, { prisma, mailer });
   void app.register(candidateDocumentRoutes, { prisma, storage, mailer });
+  void app.register(tenantPortalRoutes, { prisma, storage, mailer });
   void app.register(visitRoutes, { prisma, mailer });
   void app.register(leaseRoutes, { prisma });
   void app.register(paymentRoutes, { prisma, storage, mailer });

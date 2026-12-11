@@ -83,7 +83,7 @@ export const tenantRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
     async (request) => {
       const { tenantId } = request.params as TenantParams;
       const tenant = toTenant(await findTenant(request.membership.companyId, tenantId));
-      const [leases, payments, applications] = await Promise.all([
+      const [leases, payments, applications, linked, invitation] = await Promise.all([
         prisma.lease.findMany({
           where: { tenantId },
           select: {
@@ -126,8 +126,23 @@ export const tenantRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
           },
           orderBy: { createdAt: 'desc' },
         }),
+        prisma.tenant.count({ where: { id: tenantId, userId: { not: null } } }),
+        prisma.tenantInvitation.findFirst({
+          where: { tenantId, acceptedAt: null, expiresAt: { gt: new Date() } },
+          select: { createdAt: true, expiresAt: true },
+          orderBy: { createdAt: 'desc' },
+        }),
       ]);
-      return { ...tenant, leases, payments, applications };
+      // Accès au portail : compte rattaché, invitation en cours, ou rien.
+      const portal = linked > 0 ? 'LINKED' : invitation ? 'INVITED' : 'NONE';
+      return {
+        ...tenant,
+        leases,
+        payments,
+        applications,
+        portal,
+        portalInvitedAt: portal === 'INVITED' ? invitation!.createdAt : null,
+      };
     },
   );
 

@@ -6,6 +6,7 @@ import type {
   DocumentRequirement,
 } from './documents.ts';
 import type { Payment } from './leases.ts';
+import type { TenantPortalStatus } from './portal.ts';
 
 /** Pas de prélèvement pendant la bêta : il demande un RIB, et aucune donnée bancaire n'est collectée. */
 export const BETA_PAYMENT_METHODS = ['CHECK', 'CASH', 'TRANSFER'] as const;
@@ -97,6 +98,9 @@ export type Tenant = {
 export type TenantListItem = Tenant & { activeLeases: number };
 
 export type TenantDetail = Tenant & {
+  /** Accès au portail locataire (W11). */
+  portal: TenantPortalStatus;
+  portalInvitedAt: string | null;
   leases: {
     id: string;
     status: 'DRAFT' | 'ACTIVE' | 'ENDED';
