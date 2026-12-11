@@ -14,7 +14,7 @@ Loumybox est écrit entièrement en TypeScript, avec React pour toutes les inter
 | API | Fastify 5 | API REST unique pour le web et le mobile |
 | Validation | Zod | Schémas partagés entre API, web et mobile |
 | Base de données | PostgreSQL, via Prisma 6 | Données métier, migrations |
-| Authentification | NextAuth (web), JWT (API et mobile) | Connexion, rôles par société |
+| Authentification | JWT (API et mobile) ; sur le web, jetons gardés par le serveur Next dans des cookies httpOnly, relais `/api/proxy` | Connexion, rôles par société |
 | Emails | Nodemailer vers un service d'envoi externe | Invitations, quittances, relances |
 | Conteneurs | Docker, Dockerfile par application | Développement et tests en local (Docker Compose), images déployées par Dokploy |
 | Hébergement | Raspberry Pi 4 avec Dokploy (Traefik, Docker Swarm) | Web, API, base de données, fichiers |

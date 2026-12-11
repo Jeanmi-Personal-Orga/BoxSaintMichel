@@ -70,3 +70,29 @@ describe('contrôle des accès', () => {
     expect(res.json().error.details.length).toBeGreaterThan(0);
   });
 });
+
+describe('adresse du visiteur derrière les relais', () => {
+  const ipOf = async (remoteAddress: string, forwardedFor?: string) => {
+    const app = buildApp({ prisma, pingDatabase: async () => {} });
+    app.get('/ip', { config: { access: 'public' } }, async (request) => request.ip);
+    const res = await app.inject({
+      method: 'GET',
+      url: '/ip',
+      remoteAddress,
+      headers: forwardedFor ? { 'x-forwarded-for': forwardedFor } : {},
+    });
+    return res.body;
+  };
+
+  it("prend l'adresse transmise par un relais du réseau privé (site Next, Traefik)", async () => {
+    expect(await ipOf('172.18.0.5', '203.0.113.7')).toBe('203.0.113.7');
+    expect(await ipOf('127.0.0.1', '203.0.113.7')).toBe('203.0.113.7');
+  });
+
+  it('ne croit pas un en-tête ajouté par le visiteur lui-même', async () => {
+    // Le visiteur envoie une fausse adresse ; Traefik ajoute la vraie à la suite.
+    expect(await ipOf('172.18.0.5', '1.2.3.4, 203.0.113.7')).toBe('203.0.113.7');
+    // Sans relais : l'en-tête est ignoré.
+    expect(await ipOf('198.51.100.9', '1.2.3.4')).toBe('198.51.100.9');
+  });
+});

@@ -29,6 +29,12 @@ export const config = {
   // En développement : le site (3000) et l'app mobile ouverte dans le navigateur (8081).
   // Les apps iOS et Android ne sont pas concernées : CORS ne s'applique qu'aux navigateurs.
   corsOrigin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000,http://localhost:8081').split(','),
+  /**
+   * Relais dont on croit l'en-tête X-Forwarded-For : Traefik, le site Next, le tunnel, tous sur
+   * le réseau privé. L'adresse du visiteur est alors la première adresse publique en partant de
+   * la droite : un visiteur ne peut pas la falsifier en envoyant son propre en-tête.
+   */
+  trustProxy: process.env.TRUST_PROXY ?? 'loopback,uniquelocal',
   jwtSecret: jwtSecret(),
   encryptionKey: encryptionKey(),
   /** Dossier des fichiers (volume persistant en production) ; apps/api/data/files en développement. */

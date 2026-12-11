@@ -67,6 +67,12 @@ Les en-têtes sont reconnus sans accents ni unités ; les CSV d'Excel (point-vir
 sont acceptés. Les lignes valides sont créées, les autres renvoyées avec leur numéro et la raison.
 Exemple : `apps/api/src/sites/fixtures/40-box.xlsx`.
 
+## Site web
+
+`http://localhost:3000` : connexion avec un compte de démo, puis l'espace de gestion
+(`/gestion/<société>`). Les jetons de l'API ne quittent jamais le serveur Next : ils sont gardés dans des
+cookies httpOnly, et la page parle à l'API par le relais `/api/proxy/…`, qui renouvelle la session.
+
 ## Envoi de documents
 
 `POST /companies/:companyId/documents?type=LEASE&leaseId=…`, avec le fichier comme corps de la
