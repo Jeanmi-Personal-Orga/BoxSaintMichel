@@ -1,0 +1,23 @@
+{
+  "id": "835f563b-3e41-4362-9bcd-f8dd3f891799",
+  "direction": "IN",
+  "fromAddress": "t.leroy.perso@exemple.fr",
+  "toAddress": "abcsci@loumybox.fr",
+  "subject": "Nouvelle adresse email",
+  "receivedAt": "2026-12-11T20:02:42.616Z",
+  "unit": {
+    "id": "3845beb1-947c-42e1-bfce-7dada827b475",
+    "reference": "A03",
+    "site": {
+      "id": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+      "name": "Les Box du Moulin"
+    }
+  },
+  "tenant": {
+    "id": "749344a4-fa8b-4fa1-80ff-860fbc10d174",
+    "firstName": "Thomas",
+    "lastName": "Leroy"
+  },
+  "excerpt": "Bonjour, J’écris désormais depuis cette adresse, pour le box A03. Thomas Leroy",
+  "bodyText": "Bonjour,\n\nJ’écris désormais depuis cette adresse, pour le box A03.\n\nThomas Leroy"
+}

@@ -3,6 +3,7 @@ import { parisToday } from '../dates.ts';
 import type { Mailer } from '../emails/mailer.ts';
 import { reminderEmail } from '../emails/reminders.ts';
 import { isUniqueViolation } from '../errors.ts';
+import { sendToTenant } from '../emails/store.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -43,6 +44,7 @@ export const reminderSelect = {
   amountDueCents: true,
   amountPaidCents: true,
   reminders: { select: { level: true, sentAt: true } },
+  leaseId: true,
   lease: {
     select: {
       paymentReference: true,
@@ -54,6 +56,7 @@ export const reminderSelect = {
             select: {
               company: {
                 select: {
+                  id: true,
                   name: true,
                   address: true,
                   inboundEmail: true,
@@ -119,7 +122,11 @@ export async function sendReminder(
     throw error;
   }
   try {
-    await mailer.send(buildReminder(payment, textLevel));
+    // Rangée dans les emails de la société (W12) une fois partie.
+    await sendToTenant(prisma, mailer, buildReminder(payment, textLevel), {
+      companyId: payment.lease.unit.site.company.id,
+      leaseId: payment.leaseId,
+    });
   } catch (error) {
     await prisma.reminder.delete({ where: { id: reminder.id } });
     throw error;

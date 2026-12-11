@@ -106,3 +106,29 @@ export function remindersDue(dueDate: Date, today: Date): { level: number; sentA
     }))
     .filter((r) => r.sentAt.getTime() <= today.getTime());
 }
+
+/**
+ * Emails rangés de la démo (maquette « Web / Navigation / 02 ») [figma] : reçus sur l'adresse
+ * d'ABCSCI, `daysAgo` jours avant aujourd'hui. `from` est un locataire (rangé dans son box) ou
+ * une adresse inconnue (à ranger).
+ */
+export const demoEmails = [
+  {
+    from: 'thomas' as const,
+    daysAgo: 4,
+    subject: 'Retard de paiement de décembre',
+    text: 'Bonjour,\n\nJe suis en retard pour le loyer de ce mois, je fais le virement vendredi.\n\nDésolé pour le contretemps,\nThomas Leroy',
+  },
+  {
+    from: 'sophie' as const,
+    daysAgo: 8,
+    subject: 'Attestation d’assurance 2027',
+    text: 'Bonjour,\n\nVoici mon attestation d’assurance pour 2027, comme demandé.\n\nBonne journée,\nSophie Bernard',
+  },
+  {
+    from: 'avis@assurances-exemple.fr',
+    daysAgo: 21,
+    subject: 'Avis d’échéance 2027',
+    text: 'Madame, Monsieur,\n\nVous trouverez ci-dessous l’avis d’échéance 2027 du contrat multirisque du site Les Box du Moulin.\n\nLe service clients',
+  },
+];

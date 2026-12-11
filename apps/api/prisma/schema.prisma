@@ -448,6 +448,9 @@ model EmailMessage {
   tenant      Tenant?          @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   tenantId    String?
   direction   MessageDirection
+  /// Identifiant du message chez le service d'emails (Message-ID) : un email livré deux fois
+  /// n'est rangé qu'une fois.
+  externalId  String?          @unique
   fromAddress String
   toAddress   String
   subject     String

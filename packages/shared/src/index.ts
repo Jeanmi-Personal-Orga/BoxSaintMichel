@@ -19,3 +19,4 @@ export * from './dashboard.ts';
 export * from './onboarding.ts';
 export * from './visits.ts';
 export * from './portal.ts';
+export * from './emails.ts';

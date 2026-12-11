@@ -24,6 +24,7 @@ import {
   sendReminder,
 } from '../payments/reminders.ts';
 import { addPayment, paymentStatus } from '../payments/status.ts';
+import { sendToTenant } from '../emails/store.ts';
 
 const READ = ['OWNER', 'MANAGER', 'PARTNER'] as const;
 const WRITE = ['OWNER', 'MANAGER'] as const;
@@ -326,8 +327,12 @@ export const paymentRoutes: FastifyPluginAsync<{
       try {
         const receipt = await issueReceipt(prisma, storage, paymentId);
         if (receipt) {
-          await mailer.send(
+          await sendToTenant(
+            prisma,
+            mailer,
             receiptEmail({ to: receipt.tenantEmail, data: receipt.data, pdf: receipt.pdf }),
+            { companyId: receipt.companyId, leaseId: receipt.leaseId },
+            (error) => request.log.error({ err: error, paymentId }, 'quittance non rangée'),
           );
         }
       } catch (error) {

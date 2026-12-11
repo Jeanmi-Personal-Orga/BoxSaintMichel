@@ -24,6 +24,7 @@ import {
 import type { Mailer } from '../emails/mailer.ts';
 import { AppError, notFound, parse } from '../errors.ts';
 import { newPaymentReference } from '../leases/reference.ts';
+import { sendToTenant } from '../emails/store.ts';
 
 const READ = ['OWNER', 'MANAGER', 'PARTNER'] as const;
 const WRITE = ['OWNER', 'MANAGER'] as const;
@@ -101,8 +102,15 @@ export const applicationRoutes: FastifyPluginAsync<{
   const sendQuietly = (
     log: { error: (o: object, m: string) => void },
     message: Parameters<Mailer['send']>[0],
+    /** Email au candidat : rangé dans les emails de la société (W12). */
+    filing?: { companyId: string; unitId: string; tenantId: string },
   ) =>
-    mailer.send(message).catch((error: unknown) => log.error({ err: error }, 'email non envoyé'));
+    (filing
+      ? sendToTenant(prisma, mailer, message, filing, (error) =>
+          log.error({ err: error }, 'email non rangé'),
+        )
+      : mailer.send(message)
+    ).catch((error: unknown) => log.error({ err: error }, 'email non envoyé'));
 
   // ─── Côté société ──────────────────────────────────────────────────────────
 
@@ -255,6 +263,7 @@ export const applicationRoutes: FastifyPluginAsync<{
           paymentReference: lease.paymentReference,
           leaseLink: `${config.webUrl}/espace/bail/${lease.id}`,
         }),
+        { companyId, unitId: application.unit.id, tenantId: application.tenant.id },
       );
       return { ...(await findApplication(companyId, applicationId)), expiresAt: null, lease };
     },
@@ -280,6 +289,7 @@ export const applicationRoutes: FastifyPluginAsync<{
           siteName: application.unit.site.name,
           siteLink: `${config.webUrl}/sites/${application.unit.site.publicSlug}`,
         }),
+        { companyId, unitId: application.unit.id, tenantId: application.tenant.id },
       );
       return { ...(await findApplication(companyId, applicationId)), expiresAt: null };
     },

@@ -1,0 +1,8 @@
+{
+  "from": "t.leroy.perso@exemple.fr",
+  "to": [
+    "abcsci@loumybox.fr"
+  ],
+  "subject": "Nouvelle adresse email",
+  "text": "Bonjour,\n\nJ’écris désormais depuis cette adresse, pour le box A03.\n\nThomas Leroy"
+}

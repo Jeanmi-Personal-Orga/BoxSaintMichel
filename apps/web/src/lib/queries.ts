@@ -1,6 +1,10 @@
 'use client';
 
 import type {
+  CompanyEmail,
+  CompanyEmailDetail,
+  EmailListQuery,
+  Vault,
   TenantDocument,
   TenantLease,
   TenantPayment,
@@ -21,10 +25,13 @@ import type {
   Visit,
   VisitSettings,
 } from '@loumybox/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
 /** Rattachement d'une liste de documents (un seul critère à la fois). */
+/** Filtres de la liste des emails (W12), tels que l'API les attend. */
+export type EmailFilter = Omit<EmailListQuery, 'cursor'>;
+
 export type DocumentFilter = { unitId: string } | { leaseId: string } | { tenantId: string };
 
 /** Clés du cache : invalider `['companies', id]` recharge tout ce qui concerne la société. */
@@ -57,6 +64,12 @@ export const keys = {
   /** Visites du visiteur connecté. */
   myVisits: ['me', 'visits'] as const,
   tenantLeases: ['tenant', 'leases'] as const,
+  emails: (companyId: string, filter: EmailFilter) =>
+    ['companies', companyId, 'emails', 'list', filter] as const,
+  email: (companyId: string, emailId: string) =>
+    ['companies', companyId, 'emails', 'one', emailId] as const,
+  allEmails: (companyId: string) => ['companies', companyId, 'emails'] as const,
+  vault: (companyId: string) => ['companies', companyId, 'vault'] as const,
   tenantPayments: ['tenant', 'payments'] as const,
   tenantDocuments: ['tenant', 'documents'] as const,
   application: (companyId: string, applicationId: string) =>
@@ -248,4 +261,36 @@ export const useTenantDocuments = () =>
     select: (page) => page.items,
     // Une quittance téléchargée pour la première fois devient un document : relire à l'ouverture.
     refetchOnMount: 'always',
+  });
+
+/** Emails de la société, par pages de 50 (« Voir les emails plus anciens »). */
+export const useEmails = (companyId: string, filter: EmailFilter, enabled = true) =>
+  useInfiniteQuery({
+    queryKey: keys.emails(companyId, filter),
+    enabled,
+    initialPageParam: null as string | null,
+    queryFn: ({ signal, pageParam }) => {
+      const params = new URLSearchParams(
+        Object.entries({ ...filter, ...(pageParam ? { cursor: pageParam } : {}) })
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => [k, String(v)]),
+      );
+      return api<Page<CompanyEmail>>(`/companies/${companyId}/emails?${params}`, { signal });
+    },
+    getNextPageParam: (page) => page.nextCursor,
+  });
+
+export const useEmail = (companyId: string, emailId: string | null) =>
+  useQuery({
+    queryKey: keys.email(companyId, emailId ?? ''),
+    enabled: emailId !== null,
+    queryFn: ({ signal }) =>
+      api<CompanyEmailDetail>(`/companies/${companyId}/emails/${emailId}`, { signal }),
+  });
+
+/** Coffre-fort : documents et emails par société, site et box. */
+export const useVault = (companyId: string) =>
+  useQuery({
+    queryKey: keys.vault(companyId),
+    queryFn: ({ signal }) => api<Vault>(`/companies/${companyId}/vault`, { signal }),
   });
