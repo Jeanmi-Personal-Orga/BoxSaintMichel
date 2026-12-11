@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "CONSENT_REQUIRED",
+    "message": "Acceptez que vos documents soient transmis au propriétaire.",
+    "details": [
+      {
+        "path": "consent",
+        "message": "Acceptez que vos documents soient transmis au propriétaire."
+      }
+    ]
+  }
+}

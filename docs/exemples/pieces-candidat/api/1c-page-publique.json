@@ -1,0 +1,22 @@
+{
+  "name": "Box Saint-Michel",
+  "address": "[figma] Adresse du site",
+  "description": null,
+  "rentalMode": "REQUEST",
+  "publicSlug": "box-saint-michel",
+  "companyName": "CFVSCI",
+  "documents": [
+    {
+      "type": "ID_DOCUMENT",
+      "isRequired": true
+    },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "isRequired": true
+    },
+    {
+      "type": "INSURANCE_CERTIFICATE",
+      "isRequired": false
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "DOCUMENT_NOT_ASKED",
+    "message": "Ce site ne demande pas cette pièce."
+  }
+}

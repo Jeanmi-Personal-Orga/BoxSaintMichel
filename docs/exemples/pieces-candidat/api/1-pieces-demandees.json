@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "type": "ID_DOCUMENT",
+      "isRequired": true
+    },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "isRequired": true
+    },
+    {
+      "type": "INSURANCE_CERTIFICATE",
+      "isRequired": false
+    }
+  ]
+}

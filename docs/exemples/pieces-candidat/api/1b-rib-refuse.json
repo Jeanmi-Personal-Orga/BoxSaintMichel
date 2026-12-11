@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Le RIB ne peut pas être demandé pendant la bêta.",
+    "details": [
+      {
+        "path": "items",
+        "message": "Le RIB ne peut pas être demandé pendant la bêta."
+      }
+    ]
+  }
+}

@@ -186,7 +186,7 @@ Ajoutées avec les maquettes (parcours E à I). Demander une visite ou déposer 
 | GET | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER, PARTNER | Réglages des visites du site |
 | PUT | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER | Active ou désactive les visites ; jours, plages, durée, délai minimum, confirmation manuelle, consignes |
 | GET | `/companies/:companyId/sites/:siteId/document-requirements` | OWNER, MANAGER, PARTNER | Documents demandés aux candidats |
-| PUT | `/companies/:companyId/sites/:siteId/document-requirements` | OWNER, MANAGER | Active ou désactive RIB, justificatif de domicile, attestation d'assurance, Kbis (pièce d'identité toujours exigée ; RIB refusé pendant la bêta) |
+| PUT | `/companies/:companyId/sites/:siteId/document-requirements` | OWNER, MANAGER | Remplace la liste : justificatif de domicile, attestation d'assurance, Kbis, chacun exigé avant la décision (`isRequired`) ou attendu avant l'entrée (pièce d'identité toujours exigée ; RIB refusé pendant la bêta). La page publique du site donne la liste (`documents`) |
 
 **Visites**
 
@@ -208,15 +208,16 @@ Ajoutées avec les maquettes (parcours E à I). Demander une visite ou déposer 
 | --- | --- | --- | --- |
 | GET | `/me/applications` | Connecté | Ses demandes et leur suivi : box et site, société et contact du propriétaire, paiement choisi, expiration ; une fois acceptée, le bail (début, loyer, référence, signature) ; IBAN pour un virement ; code d'accès une fois le bail actif et un premier paiement reçu |
 | POST | `/me/applications/:applicationId/cancel` | Connecté | Annule sa demande ; le box redevient libre |
-| POST | `/me/applications/:applicationId/documents` | Connecté | Dépose ou renvoie une pièce ; refus immédiat si la photo est floue ou la pièce expirée, avec le motif |
+| POST | `/me/applications/:applicationId/documents` | Connecté | Dépose ou remplace une pièce (corps : le fichier ; `?type=…&validUntil=AAAA-MM-JJ&consent=1`). Accord RGPD exigé au premier dépôt (`CONSENT_REQUIRED`) ; date de validité exigée pour la pièce d'identité, refusée si passée (`DOCUMENT_EXPIRED`) ; pièce non demandée par le site (`DOCUMENT_NOT_ASKED`) ; pièce déjà validée (`DOCUMENT_ALREADY_VALIDATED`). Une pièce redemandée passe en FULFILLED. La photo floue est arrêtée dans le navigateur, avant l'envoi |
+| DELETE | `/me/applications/:applicationId/documents/:documentId` | Connecté | Retire une pièce pas encore validée |
 | POST | `/me/applications/:applicationId/sign` | Connecté | Signature du bail : simulée pendant la bêta (nom de la fiche et case « J'ai lu le bail », gardés avec la date, mode `SIMULATED`), réelle en phase 3 via le prestataire de signature. Demande non acceptée : 409 `APPLICATION_NOT_ACCEPTED` ; déjà signé : 409 `LEASE_NOT_DRAFT`. Email au propriétaire et au gestionnaire |
 
 **Vérification des pièces côté propriétaire**
 
 | Méthode | Route | Rôles | Effet |
 | --- | --- | --- | --- |
-| POST | `/companies/:companyId/documents/:documentId/validate` | OWNER, MANAGER | Valide une pièce |
-| POST | `/companies/:companyId/applications/:applicationId/document-requests` | OWNER, MANAGER | Redemande une pièce : type, motif (illisible, expirée, mauvais document, autre), message ; délai de 7 jours |
+| POST | `/companies/:companyId/documents/:documentId/validate` | OWNER, MANAGER | Valide une pièce d'une demande en attente ou acceptée |
+| POST | `/companies/:companyId/applications/:applicationId/document-requests` | OWNER, MANAGER | Redemande une pièce : type, motif (illisible, expirée, mauvais document, autre), message ; délai de 7 jours. La pièce déposée passe en REJECTED ; le candidat reçoit un email avec le lien vers ses pièces. Le détail d'une demande donne les pièces demandées (`askedDocuments`) et redemandées (`documentRequests`) |
 
 La route d'acceptation d'une demande répond 409 tant qu'une pièce n'est pas validée.
 
