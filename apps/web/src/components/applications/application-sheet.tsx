@@ -1,12 +1,13 @@
 'use client';
 
-import type { Application } from '@loumybox/shared';
+import { type Application, DOCUMENT_TYPE_LABELS } from '@loumybox/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CandidateDocuments } from '@/components/applications/candidate-documents';
+import { acceptBlockers } from '@/lib/application-decision';
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { Details, Section } from '@/components/app/section';
 import { StatusBadge } from '@/components/app/status-badge';
@@ -42,8 +43,10 @@ export function ApplicationSheet({
   const [deciding, setDeciding] = useState<'accept' | 'reject' | null>(null);
   const a = application;
   // Tant que les pièces ne sont pas chargées, on ne sait pas si la demande peut être acceptée.
-  const pendingDocs =
-    detail.data?.documents.filter((d) => d.reviewStatus !== 'VALIDATED').length ?? null;
+  const blockers = detail.data ? acceptBlockers(detail.data) : null;
+  const missingNames = (blockers?.missing ?? [])
+    .map((t) => DOCUMENT_TYPE_LABELS[t].toLowerCase())
+    .join(', ');
 
   async function decide(action: 'accept' | 'reject') {
     if (!a) return;
@@ -167,10 +170,16 @@ export function ApplicationSheet({
           ) : null}
           {a && editable && a.status === 'PENDING' ? (
             <div className="flex flex-col gap-3 border-t p-6">
-              {pendingDocs ? (
+              {blockers?.missing.length ? (
                 <p className="text-[13px] text-muted-foreground">
-                  {pendingDocs} pièce{pendingDocs > 1 ? 's' : ''} à vérifier avant de pouvoir
-                  accepter la demande.
+                  Il manque : {missingNames}. Le candidat l’envoie depuis son espace ; vous pourrez
+                  accepter une fois la pièce reçue et validée.
+                </p>
+              ) : null}
+              {blockers?.toReview ? (
+                <p className="text-[13px] text-muted-foreground">
+                  {blockers.toReview} pièce{blockers.toReview > 1 ? 's' : ''} à vérifier avant de
+                  pouvoir accepter la demande.
                 </p>
               ) : null}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -178,7 +187,10 @@ export function ApplicationSheet({
                   <X aria-hidden strokeWidth={1.5} />
                   Refuser la demande
                 </Button>
-                <Button onClick={() => setDeciding('accept')} disabled={pendingDocs !== 0}>
+                <Button
+                  onClick={() => setDeciding('accept')}
+                  disabled={!blockers || blockers.missing.length > 0 || blockers.toReview > 0}
+                >
                   <Check aria-hidden strokeWidth={1.5} />
                   Accepter la demande
                 </Button>
