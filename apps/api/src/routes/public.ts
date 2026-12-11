@@ -152,7 +152,8 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
                 siteName: site.name,
                 candidateName,
                 expiresAt,
-                link: `${config.webUrl}/companies/${site.companyId}/applications/${application.id}`,
+                // Page « Demandes » du site web, la demande ouverte.
+                link: `${config.webUrl}/gestion/${site.companyId}/demandes?demande=${application.id}`,
               }),
             )
             .catch((error: unknown) =>

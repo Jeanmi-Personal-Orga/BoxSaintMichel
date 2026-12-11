@@ -1,6 +1,15 @@
 'use client';
 
-import type { Page, Site, Unit, UnitDetail } from '@loumybox/shared';
+import type {
+  Application,
+  ApplicationDetail,
+  Page,
+  Site,
+  TenantDetail,
+  TenantListItem,
+  Unit,
+  UnitDetail,
+} from '@loumybox/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
@@ -11,6 +20,12 @@ export const keys = {
   units: (companyId: string, siteId: string) =>
     ['companies', companyId, 'sites', siteId, 'units'] as const,
   unit: (companyId: string, unitId: string) => ['companies', companyId, 'units', unitId] as const,
+  tenants: (companyId: string) => ['companies', companyId, 'tenants'] as const,
+  tenant: (companyId: string, tenantId: string) =>
+    ['companies', companyId, 'tenants', tenantId] as const,
+  applications: (companyId: string) => ['companies', companyId, 'applications'] as const,
+  application: (companyId: string, applicationId: string) =>
+    ['companies', companyId, 'applications', applicationId] as const,
 };
 
 export const useSites = (companyId: string) =>
@@ -39,4 +54,37 @@ export const useUnit = (companyId: string, unitId: string | null) =>
     queryKey: keys.unit(companyId, unitId ?? ''),
     queryFn: ({ signal }) => api<UnitDetail>(`/companies/${companyId}/units/${unitId}`, { signal }),
     enabled: Boolean(unitId),
+  });
+
+export const useTenants = (companyId: string) =>
+  useQuery({
+    queryKey: keys.tenants(companyId),
+    queryFn: ({ signal }) =>
+      api<Page<TenantListItem>>(`/companies/${companyId}/tenants`, { signal }),
+    select: (page) => page.items,
+  });
+
+export const useTenant = (companyId: string, tenantId: string) =>
+  useQuery({
+    queryKey: keys.tenant(companyId, tenantId),
+    queryFn: ({ signal }) =>
+      api<TenantDetail>(`/companies/${companyId}/tenants/${tenantId}`, { signal }),
+  });
+
+/** Toutes les demandes : le filtre par statut se fait dans la page (quelques dizaines au plus). */
+export const useApplications = (companyId: string) =>
+  useQuery({
+    queryKey: keys.applications(companyId),
+    queryFn: ({ signal }) =>
+      api<Page<Application>>(`/companies/${companyId}/applications`, { signal }),
+    select: (page) => page.items,
+  });
+
+/** Détail avec les pièces : propriétaire et gestionnaire seulement (`enabled`). */
+export const useApplication = (companyId: string, applicationId: string | null, enabled = true) =>
+  useQuery({
+    queryKey: keys.application(companyId, applicationId ?? ''),
+    queryFn: ({ signal }) =>
+      api<ApplicationDetail>(`/companies/${companyId}/applications/${applicationId}`, { signal }),
+    enabled: enabled && Boolean(applicationId),
   });
