@@ -12,6 +12,7 @@ import { Details, Section } from '@/components/app/section';
 import { ErrorState, LoadingBlock } from '@/components/app/states';
 import { StatusBadge, UNIT_STATUS } from '@/components/app/status-badge';
 import { DocumentsSection } from '@/components/documents/documents-section';
+import { RecentEmails } from '@/components/emails/recent-emails';
 import { LeaseCard } from '@/components/leases/lease-card';
 import { PaymentList } from '@/components/leases/payment-list';
 import { UnitFormSheet } from '@/components/sites/unit-form';
@@ -131,6 +132,14 @@ export default function UnitPage() {
             }
             currentLeaseId={unit.currentLease?.id}
           />
+          {editable ? (
+            <RecentEmails
+              companyId={company.id}
+              filter={{ unitId: unit.id }}
+              allHref={`${base}/documents?box=${unit.id}`}
+              empty={`Aucun email pour le box ${unit.reference}.`}
+            />
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-8">
