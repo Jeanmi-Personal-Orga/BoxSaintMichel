@@ -1,14 +1,14 @@
 'use client';
 
-import { type Application, DOCUMENT_TYPE_LABELS, type DocumentType } from '@loumybox/shared';
+import type { Application } from '@loumybox/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Download, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { CandidateDocuments } from '@/components/applications/candidate-documents';
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { Details, Section } from '@/components/app/section';
-import { ErrorState, LoadingBlock } from '@/components/app/states';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,49 +18,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { api, fileUrl } from '@/lib/api';
+import { api } from '@/lib/api';
 import { formatCents, formatDate } from '@/lib/format';
-import { APPLICATION_STATUS, REVIEW_STATUS, fullName } from '@/lib/labels';
+import { APPLICATION_STATUS, fullName } from '@/lib/labels';
 import { useApplication } from '@/lib/queries';
-import { fileSize } from '@/lib/upload';
 import { canEdit, useCompany } from '@/lib/session';
-
-function Documents({ applicationId }: { applicationId: string }) {
-  const { company } = useCompany();
-  const query = useApplication(company.id, applicationId);
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  if (!query.data) return <LoadingBlock lines={2} />;
-  const docs = query.data.documents;
-  if (docs.length === 0) {
-    return <p className="text-muted-foreground">Le candidat n’a pas encore envoyé de pièce.</p>;
-  }
-  return (
-    <ul className="flex flex-col divide-y rounded-card border bg-card">
-      {docs.map((d) => (
-        <li key={d.id} className="flex items-center gap-3 px-4 py-3">
-          <span className="min-w-0 flex-1">
-            {DOCUMENT_TYPE_LABELS[d.type as DocumentType] ?? d.type}
-            <span className="block text-[13px] text-muted-foreground">
-              {d.mimeType === 'application/pdf' ? 'PDF' : 'Photo'} · {fileSize(d.sizeBytes)}
-              {d.validUntil ? ` · valable jusqu’au ${formatDate(d.validUntil)}` : ''}
-            </span>
-          </span>
-          <StatusBadge tone={REVIEW_STATUS[d.reviewStatus].tone}>
-            {REVIEW_STATUS[d.reviewStatus].label}
-          </StatusBadge>
-          <Button variant="ghost" size="icon" asChild>
-            <a
-              href={fileUrl(`/companies/${company.id}/documents/${d.id}/file`)}
-              aria-label={`Télécharger : ${DOCUMENT_TYPE_LABELS[d.type as DocumentType] ?? d.type}`}
-            >
-              <Download aria-hidden strokeWidth={1.5} />
-            </a>
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /**
  * Détail d'une demande. Propriétaire et gestionnaire voient les pièces et décident ; l'associé
@@ -194,7 +156,7 @@ export function ApplicationSheet({
               </Section>
               <Section title="Pièces du candidat">
                 {editable ? (
-                  <Documents applicationId={a.id} />
+                  <CandidateDocuments applicationId={a.id} open={a.status === 'PENDING'} />
                 ) : (
                   <p className="text-muted-foreground">
                     Les pièces ne sont visibles que par le propriétaire et le gestionnaire.

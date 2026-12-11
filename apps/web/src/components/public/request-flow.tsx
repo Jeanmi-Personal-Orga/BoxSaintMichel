@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type ApplicationCreated,
+  DOCUMENT_TYPE_LABELS,
   emailSchema,
   type Me,
   passwordSchema,
@@ -761,6 +762,18 @@ function Sent({
       detail: `Avant le ${formatDate(sent.expiresAt)}`,
       tone: 'bg-status-attente',
     },
+    ...(site.documents.length > 0
+      ? [
+          {
+            title: 'Vos pièces',
+            detail: `À envoyer maintenant : ${site.documents
+              .filter((d) => d.isRequired)
+              .map((d) => DOCUMENT_TYPE_LABELS[d.type].toLowerCase())
+              .join(', ')}`,
+            tone: 'bg-status-attente',
+          },
+        ]
+      : []),
     { title: 'Signature du bail', detail: 'Après acceptation', tone: 'bg-border' },
     {
       title: `${paymentLabel} de ${total} et code d’accès`,
@@ -791,12 +804,25 @@ function Sent({
           ))}
         </ol>
         <div className="flex flex-col gap-2">
-          <Button asChild>
-            <Link href="/espace">Suivre ma demande</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href={`/sites/${site.publicSlug}`}>Retour à {site.name}</Link>
-          </Button>
+          {site.documents.length > 0 ? (
+            <>
+              <Button asChild>
+                <Link href={`/espace/demandes/${sent.id}/pieces`}>Envoyer mes pièces</Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/espace">Suivre ma demande</Link>
+              </Button>
+            </>
+          ) : (
+            <Button asChild>
+              <Link href="/espace">Suivre ma demande</Link>
+            </Button>
+          )}
+          {site.documents.length === 0 ? (
+            <Button variant="outline" asChild>
+              <Link href={`/sites/${site.publicSlug}`}>Retour à {site.name}</Link>
+            </Button>
+          ) : null}
         </div>
       </div>
     </main>

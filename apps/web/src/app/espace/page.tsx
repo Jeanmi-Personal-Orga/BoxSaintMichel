@@ -1,12 +1,14 @@
 'use client';
 
 import type { CandidateApplication } from '@loumybox/shared';
+import { DOCUMENT_TYPE_LABELS } from '@loumybox/shared';
+import { AlertCircle, Check, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/app/states';
 import { StatusBadge } from '@/components/app/status-badge';
 import { TrackCard } from '@/components/tenant-space/track-card';
 import { Button } from '@/components/ui/button';
-import { initials, mainApplication } from '@/lib/candidate';
+import { canSendDocuments, documentRows, initials, mainApplication } from '@/lib/candidate';
 import { formatDate } from '@/lib/format';
 import { APPLICATION_STATUS } from '@/lib/labels';
 import { useCandidateApplications } from '@/lib/queries';
@@ -47,6 +49,10 @@ export default function TenantHome() {
           <TrackCard key={main.id} application={main} />
           <aside className="flex flex-col gap-4">
             <OwnerCard application={main} />
+            {main.documents.asked.length > 0 &&
+            (canSendDocuments(main) || main.documents.items.length > 0) ? (
+              <DocumentsCard application={main} />
+            ) : null}
             {others.length > 0 ? <OtherApplications items={others} /> : null}
           </aside>
         </div>
@@ -119,6 +125,54 @@ function OtherApplications({ items }: { items: CandidateApplication[] }) {
       >
         Voir les box libres
       </Link>
+    </section>
+  );
+}
+
+/** « Pièces transmises » (maquette E / 07) : état de chaque pièce demandée, lien vers le dépôt. */
+function DocumentsCard({ application: a }: { application: CandidateApplication }) {
+  const rows = documentRows(a);
+  const label = {
+    validated: 'validée',
+    pending: 'envoyée',
+    missing: 'à envoyer',
+    requested: 'à renvoyer',
+  } as const;
+  return (
+    <section className="flex flex-col gap-3 rounded-card border bg-card p-5">
+      <h2 className="text-[18px] leading-6 font-semibold">Pièces transmises</h2>
+      <ul className="flex flex-col gap-2.5">
+        {rows.map((r) => {
+          const Icon =
+            r.state === 'requested' ? AlertCircle : r.state === 'missing' ? FileText : Check;
+          return (
+            <li key={r.type} className="flex items-center gap-3 text-[13px] leading-5">
+              <Icon
+                className={
+                  r.state === 'requested'
+                    ? 'size-4 text-status-impaye'
+                    : r.state === 'missing'
+                      ? 'size-4 text-muted-foreground'
+                      : 'size-4 text-status-libre'
+                }
+                aria-hidden
+              />
+              <span className="flex-1">{DOCUMENT_TYPE_LABELS[r.type]}</span>
+              <span className="text-[12px] text-muted-foreground">{label[r.state]}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {canSendDocuments(a) ? (
+        <Link
+          href={`/espace/demandes/${a.id}/pieces`}
+          className="text-[13px] font-semibold text-primary hover:underline"
+        >
+          {rows.some((r) => r.state === 'missing' || r.state === 'requested')
+            ? 'Envoyer mes pièces'
+            : 'Gérer mes pièces'}
+        </Link>
+      ) : null}
     </section>
   );
 }

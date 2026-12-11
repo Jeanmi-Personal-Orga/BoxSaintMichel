@@ -103,3 +103,31 @@ export const initials = (firstName: string, lastName: string) =>
   `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
 
 export { day as calendarDay };
+
+export type DocumentState = 'missing' | 'pending' | 'validated' | 'requested';
+
+/** Chaque pièce demandée par le site, avec la pièce déposée et la demande ouverte éventuelles. */
+export function documentRows(a: Pick<CandidateApplication, 'documents'>) {
+  return a.documents.asked.map((asked) => {
+    const doc = a.documents.items.find((d) => d.type === asked.type) ?? null;
+    const request =
+      a.documents.requests.find((r) => r.documentType === asked.type && r.status === 'OPEN') ??
+      null;
+    const state: DocumentState = request
+      ? 'requested'
+      : !doc || doc.reviewStatus === 'REJECTED'
+        ? 'missing'
+        : doc.reviewStatus === 'VALIDATED'
+          ? 'validated'
+          : 'pending';
+    return { ...asked, doc, request, state };
+  });
+}
+
+/** Pièces exigées avant la décision et pas encore envoyées (ou à renvoyer). */
+export const missingRequired = (a: Pick<CandidateApplication, 'documents'>) =>
+  documentRows(a).filter((r) => r.isRequired && (r.state === 'missing' || r.state === 'requested'));
+
+/** Les pièces se déposent tant que la demande est en attente ou acceptée. */
+export const canSendDocuments = (a: Pick<CandidateApplication, 'status'>) =>
+  a.status === 'PENDING' || a.status === 'ACCEPTED';

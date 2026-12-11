@@ -1,5 +1,6 @@
 'use client';
 
+import { DocumentRequirements } from '@/components/sites/document-requirements';
 import type { Unit } from '@loumybox/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -251,6 +252,22 @@ export default function SitePage() {
             )}
           </>
         )}
+      </section>
+
+      <section className="flex flex-col gap-4" aria-labelledby="documents-title">
+        <div className="flex flex-col gap-1">
+          <h2
+            id="documents-title"
+            className="font-serif text-[22px] leading-7 lg:text-[28px] lg:leading-9"
+          >
+            Pièces demandées aux candidats
+          </h2>
+          <p className="text-[13px] text-muted-foreground">
+            Les candidats les déposent depuis leur espace ; vous les validez ou les redemandez
+            depuis la demande.
+          </p>
+        </div>
+        <DocumentRequirements companyId={company.id} siteId={siteId} editable={editable} />
       </section>
 
       <UnitSheet unitId={openUnit} onOpenChange={(open) => !open && setOpenUnit(null)} />
