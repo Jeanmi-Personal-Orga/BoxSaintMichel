@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { PublicFrame } from '@/components/public/public-frame';
+import { VisitDialog } from '@/components/public/visit-dialog';
 import { UnitPicker } from '@/components/public/unit-picker';
 import { areaTitle, modeTexts, priceRange } from '@/lib/public-site';
 import { loadPublicSite } from '@/server/public-site';
@@ -37,6 +39,11 @@ export default async function PublicSitePage({ params }: Props) {
             {areaTitle(units)}, réservés en ligne.
           </h1>
           {prices ? <p className="text-muted-foreground">{prices}</p> : null}
+          {site.visits ? (
+            <Suspense fallback={null}>
+              <VisitDialog site={site} units={units} />
+            </Suspense>
+          ) : null}
         </section>
 
         <section id="box" className="flex scroll-mt-6 flex-col gap-5">
