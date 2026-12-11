@@ -1,0 +1,15 @@
+{
+  "name": "Box Saint-Michel",
+  "address": "3 avenue Saint-Michel",
+  "description": null,
+  "rentalMode": "REQUEST",
+  "publicSlug": "box-saint-michel",
+  "companyName": "CFVSCI",
+  "documents": [
+    {
+      "type": "ID_DOCUMENT",
+      "isRequired": true
+    }
+  ],
+  "visits": true
+}

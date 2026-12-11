@@ -1,0 +1,22 @@
+{
+  "id": "554639c3-5f08-4075-93e6-9a26f57421ac",
+  "email": "proprietaire@demo.loumybox.fr",
+  "firstName": "Claire",
+  "lastName": "Martin",
+  "phone": null,
+  "companies": [
+    {
+      "id": "97b0795f-5331-4a4d-b5b2-5667768cad09",
+      "name": "ABCSCI",
+      "onboardedAt": "2026-12-11T22:01:30.351Z",
+      "role": "OWNER"
+    },
+    {
+      "id": "a2f4fdba-6656-4843-9b77-3f7ecfcc600b",
+      "name": "CFVSCI",
+      "onboardedAt": "2026-12-11T22:01:30.367Z",
+      "role": "PARTNER"
+    }
+  ],
+  "isTenant": false
+}

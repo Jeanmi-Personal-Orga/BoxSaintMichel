@@ -1,0 +1,224 @@
+# API Loumybox
+
+Résumé de l'API REST telle qu'elle est écrite dans `apps/api`. La référence complète (corps des requêtes, réponses, codes d'erreur, phases) est la [Spécification de l'API](docs/Loumybox%20—%20Spécification%20de%20l'API.md). Les données sont décrites dans le [Modèle de données](docs/Loumybox%20—%20Modèle%20de%20données.md), et le cycle des loyers dans [Paiements](docs/Loumybox%20—%20Paiements.md).
+
+Une seule API sert le site web et, plus tard, l'application mobile : `http://localhost:4000` en développement, `https://api.loumybox.fr` en production.
+
+## Conventions
+
+| Sujet            | Règle                                                                                                                                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format           | JSON en entrée et en sortie, champs en `camelCase`, dates ISO 8601 en UTC, montants en centimes                                                                                                                                                                 |
+| Validation       | Chaque corps de requête est validé par un schéma Zod de `packages/shared`                                                                                                                                                                                       |
+| Authentification | `Authorization: Bearer <jeton>` : jeton d'accès de 15 minutes, jeton de renouvellement de 30 jours (`POST /auth/refresh`). Sur le web, les jetons restent côté serveur Next, dans des cookies httpOnly. Les pages appellent `/api/proxy/…`, qui ajoute le jeton |
+| Société courante | Les routes d'une société sont sous `/companies/:companyId/…`. Le rôle est vérifié à chaque appel                                                                                                                                                                |
+| Erreurs          | `{ "error": { "code": "…", "message": "…" } }` : 400 données invalides, 401 non connecté, 403 rôle insuffisant, 404 introuvable ou d'une autre société, 409 règle métier, 429 trop de requêtes                                                                  |
+| Limites          | 300 requêtes par minute. Connexion, inscription et mot de passe oublié : 10 par 15 minutes et par adresse IP. Demandes de location : 10 par heure                                                                                                               |
+
+## Droits
+
+Chaque route déclare qui peut l'appeler (`config.access`). L'API refuse de démarrer si une route n'en déclare pas (`src/auth/access.ts`).
+
+| Valeur                    | Qui                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `public`                  | Tout le monde, sans connexion (page publique, inscription, invitations)                              |
+| `connecté`                | Tout utilisateur connecté, pour ses propres données (`/me/…`, `/tenant/…`)                           |
+| `OWNER`                   | Propriétaire de la société : société, membres, invitations, suppression                              |
+| `OWNER, MANAGER`          | Propriétaire ou gestionnaire : toute la gestion courante (box, baux, paiements, demandes, documents) |
+| `OWNER, MANAGER, PARTNER` | Les mêmes, plus l'associé en lecture seule : consultation uniquement                                 |
+
+Un utilisateur qui n'est pas membre de la société reçoit 404, pour ne pas révéler qu'elle existe. Un membre sans le bon rôle reçoit 403. Un locataire n'est jamais membre d'une société : il passe par le portail `/tenant/…`, qui ne lui montre que ses propres baux.
+
+## Routes
+
+Les 100 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026.
+
+### Comptes et session
+
+| Méthode | Route                   | Droits   | Fichier              |
+| ------- | ----------------------- | -------- | -------------------- |
+| POST    | `/auth/register`        | public   | `routes/auth.ts`     |
+| POST    | `/auth/login`           | public   | `routes/auth.ts`     |
+| POST    | `/auth/refresh`         | public   | `routes/auth.ts`     |
+| POST    | `/auth/logout`          | connecté | `routes/auth.ts`     |
+| GET     | `/me`                   | connecté | `routes/me.ts`       |
+| POST    | `/auth/password/forgot` | public   | `routes/password.ts` |
+| POST    | `/auth/password/reset`  | public   | `routes/password.ts` |
+
+### Sociétés, membres et invitations
+
+| Méthode | Route                                             | Droits                  | Fichier                 |
+| ------- | ------------------------------------------------- | ----------------------- | ----------------------- |
+| POST    | `/companies`                                      | connecté                | `routes/companies.ts`   |
+| GET     | `/companies/:companyId`                           | OWNER, MANAGER, PARTNER | `routes/companies.ts`   |
+| PATCH   | `/companies/:companyId`                           | OWNER                   | `routes/companies.ts`   |
+| DELETE  | `/companies/:companyId`                           | OWNER                   | `routes/companies.ts`   |
+| GET     | `/companies/:companyId/dashboard`                 | OWNER, MANAGER, PARTNER | `routes/dashboard.ts`   |
+| POST    | `/companies/:companyId/invitations`               | OWNER                   | `routes/invitations.ts` |
+| GET     | `/companies/:companyId/invitations`               | OWNER                   | `routes/invitations.ts` |
+| DELETE  | `/companies/:companyId/invitations/:invitationId` | OWNER                   | `routes/invitations.ts` |
+| GET     | `/invitations`                                    | connecté                | `routes/invitations.ts` |
+| POST    | `/invitations/:token/accept`                      | connecté                | `routes/invitations.ts` |
+| GET     | `/companies/:companyId/members`                   | OWNER, MANAGER, PARTNER | `routes/members.ts`     |
+| PATCH   | `/companies/:companyId/members/:membershipId`     | OWNER                   | `routes/members.ts`     |
+| DELETE  | `/companies/:companyId/members/:membershipId`     | OWNER                   | `routes/members.ts`     |
+| GET     | `/companies/:companyId/onboarding`                | OWNER                   | `routes/onboarding.ts`  |
+| POST    | `/companies/:companyId/onboarding/complete`       | OWNER                   | `routes/onboarding.ts`  |
+
+### Sites, box et page publique
+
+| Méthode | Route                                              | Droits                  | Fichier            |
+| ------- | -------------------------------------------------- | ----------------------- | ------------------ |
+| GET     | `/public/sites/:publicSlug`                        | public                  | `routes/public.ts` |
+| GET     | `/public/sites/:publicSlug/units`                  | public                  | `routes/public.ts` |
+| POST    | `/public/sites/:publicSlug/applications`           | connecté                | `routes/public.ts` |
+| GET     | `/companies/:companyId/sites`                      | OWNER, MANAGER, PARTNER | `routes/sites.ts`  |
+| POST    | `/companies/:companyId/sites`                      | OWNER, MANAGER          | `routes/sites.ts`  |
+| GET     | `/companies/:companyId/sites/:siteId`              | OWNER, MANAGER, PARTNER | `routes/sites.ts`  |
+| PATCH   | `/companies/:companyId/sites/:siteId`              | OWNER, MANAGER          | `routes/sites.ts`  |
+| DELETE  | `/companies/:companyId/sites/:siteId`              | OWNER                   | `routes/sites.ts`  |
+| GET     | `/companies/:companyId/sites/:siteId/units`        | OWNER, MANAGER, PARTNER | `routes/sites.ts`  |
+| POST    | `/companies/:companyId/sites/:siteId/units`        | OWNER, MANAGER          | `routes/sites.ts`  |
+| POST    | `/companies/:companyId/sites/:siteId/units/import` | OWNER, MANAGER          | `routes/sites.ts`  |
+| GET     | `/companies/:companyId/units/:unitId`              | OWNER, MANAGER, PARTNER | `routes/sites.ts`  |
+| PATCH   | `/companies/:companyId/units/:unitId`              | OWNER, MANAGER          | `routes/sites.ts`  |
+| DELETE  | `/companies/:companyId/units/:unitId`              | OWNER, MANAGER          | `routes/sites.ts`  |
+| GET     | `/companies/:companyId/units/:unitId/access-code`  | OWNER, MANAGER          | `routes/sites.ts`  |
+
+### Locataires, demandes et baux
+
+| Méthode | Route                                                      | Droits                  | Fichier                  |
+| ------- | ---------------------------------------------------------- | ----------------------- | ------------------------ |
+| GET     | `/companies/:companyId/applications`                       | OWNER, MANAGER, PARTNER | `routes/applications.ts` |
+| GET     | `/companies/:companyId/applications/:applicationId`        | OWNER, MANAGER          | `routes/applications.ts` |
+| POST    | `/companies/:companyId/applications/:applicationId/accept` | OWNER, MANAGER          | `routes/applications.ts` |
+| POST    | `/companies/:companyId/applications/:applicationId/reject` | OWNER, MANAGER          | `routes/applications.ts` |
+| GET     | `/me/applications`                                         | connecté                | `routes/applications.ts` |
+| POST    | `/me/applications/:applicationId/sign`                     | connecté                | `routes/applications.ts` |
+| POST    | `/me/applications/:applicationId/cancel`                   | connecté                | `routes/applications.ts` |
+| GET     | `/companies/:companyId/leases`                             | OWNER, MANAGER, PARTNER | `routes/leases.ts`       |
+| POST    | `/companies/:companyId/leases`                             | OWNER, MANAGER          | `routes/leases.ts`       |
+| GET     | `/companies/:companyId/leases/:leaseId`                    | OWNER, MANAGER, PARTNER | `routes/leases.ts`       |
+| PATCH   | `/companies/:companyId/leases/:leaseId`                    | OWNER, MANAGER          | `routes/leases.ts`       |
+| POST    | `/companies/:companyId/leases/:leaseId/activate`           | OWNER, MANAGER          | `routes/leases.ts`       |
+| POST    | `/companies/:companyId/leases/:leaseId/end`                | OWNER, MANAGER          | `routes/leases.ts`       |
+| GET     | `/companies/:companyId/tenants`                            | OWNER, MANAGER, PARTNER | `routes/tenants.ts`      |
+| POST    | `/companies/:companyId/tenants`                            | OWNER, MANAGER          | `routes/tenants.ts`      |
+| GET     | `/companies/:companyId/tenants/:tenantId`                  | OWNER, MANAGER, PARTNER | `routes/tenants.ts`      |
+| PATCH   | `/companies/:companyId/tenants/:tenantId`                  | OWNER, MANAGER          | `routes/tenants.ts`      |
+
+### Paiements, quittances et relances
+
+| Méthode | Route                                                           | Droits                  | Fichier              |
+| ------- | --------------------------------------------------------------- | ----------------------- | -------------------- |
+| GET     | `/companies/:companyId/payments`                                | OWNER, MANAGER, PARTNER | `routes/payments.ts` |
+| GET     | `/companies/:companyId/payments/export`                         | OWNER, MANAGER, PARTNER | `routes/payments.ts` |
+| GET     | `/companies/:companyId/payments/:paymentId`                     | OWNER, MANAGER, PARTNER | `routes/payments.ts` |
+| POST    | `/companies/:companyId/payments/:paymentId/confirm`             | OWNER, MANAGER          | `routes/payments.ts` |
+| POST    | `/companies/:companyId/payments/:paymentId/cancel-confirmation` | OWNER                   | `routes/payments.ts` |
+| GET     | `/companies/:companyId/payments/:paymentId/receipt`             | OWNER, MANAGER, PARTNER | `routes/payments.ts` |
+| POST    | `/companies/:companyId/payments/:paymentId/remind`              | OWNER, MANAGER          | `routes/payments.ts` |
+
+### Documents, pièces des candidats et emails
+
+| Méthode | Route                                                                 | Droits                  | Fichier                         |
+| ------- | --------------------------------------------------------------------- | ----------------------- | ------------------------------- |
+| GET     | `/companies/:companyId/sites/:siteId/document-requirements`           | OWNER, MANAGER, PARTNER | `routes/candidate-documents.ts` |
+| PUT     | `/companies/:companyId/sites/:siteId/document-requirements`           | OWNER, MANAGER          | `routes/candidate-documents.ts` |
+| POST    | `/me/applications/:applicationId/documents`                           | connecté                | `routes/candidate-documents.ts` |
+| DELETE  | `/me/applications/:applicationId/documents/:documentId`               | connecté                | `routes/candidate-documents.ts` |
+| POST    | `/companies/:companyId/documents/:documentId/validate`                | OWNER, MANAGER          | `routes/candidate-documents.ts` |
+| POST    | `/companies/:companyId/applications/:applicationId/document-requests` | OWNER, MANAGER          | `routes/candidate-documents.ts` |
+| GET     | `/companies/:companyId/documents`                                     | OWNER, MANAGER, PARTNER | `routes/documents.ts`           |
+| POST    | `/companies/:companyId/documents`                                     | OWNER, MANAGER          | `routes/documents.ts`           |
+| GET     | `/companies/:companyId/documents/:documentId/file`                    | OWNER, MANAGER, PARTNER | `routes/documents.ts`           |
+| DELETE  | `/companies/:companyId/documents/:documentId`                         | OWNER, MANAGER          | `routes/documents.ts`           |
+| GET     | `/companies/:companyId/emails`                                        | OWNER, MANAGER          | `routes/emails.ts`              |
+| GET     | `/companies/:companyId/emails/:emailId`                               | OWNER, MANAGER          | `routes/emails.ts`              |
+| PATCH   | `/companies/:companyId/emails/:emailId`                               | OWNER, MANAGER          | `routes/emails.ts`              |
+| POST    | `/companies/:companyId/emails`                                        | OWNER, MANAGER          | `routes/emails.ts`              |
+| GET     | `/companies/:companyId/vault`                                         | OWNER, MANAGER, PARTNER | `routes/emails.ts`              |
+| POST    | `/webhooks/inbound-email`                                             | secret partagé          | `routes/emails.ts`              |
+
+### Visites
+
+| Méthode | Route                                                | Droits                  | Fichier            |
+| ------- | ---------------------------------------------------- | ----------------------- | ------------------ |
+| GET     | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER, PARTNER | `routes/visits.ts` |
+| PUT     | `/companies/:companyId/sites/:siteId/visit-settings` | OWNER, MANAGER          | `routes/visits.ts` |
+| GET     | `/public/sites/:publicSlug/visit-slots`              | public                  | `routes/visits.ts` |
+| POST    | `/public/sites/:publicSlug/visits`                   | connecté                | `routes/visits.ts` |
+| GET     | `/me/visits`                                         | connecté                | `routes/visits.ts` |
+| POST    | `/me/visits/:visitId/accept-slot`                    | connecté                | `routes/visits.ts` |
+| POST    | `/me/visits/:visitId/cancel`                         | connecté                | `routes/visits.ts` |
+| GET     | `/companies/:companyId/visits`                       | OWNER, MANAGER, PARTNER | `routes/visits.ts` |
+| POST    | `/companies/:companyId/visits/:visitId/confirm`      | OWNER, MANAGER          | `routes/visits.ts` |
+| POST    | `/companies/:companyId/visits/:visitId/propose-slot` | OWNER, MANAGER          | `routes/visits.ts` |
+| POST    | `/companies/:companyId/visits/:visitId/cancel`       | OWNER, MANAGER          | `routes/visits.ts` |
+
+### Portail locataire
+
+| Méthode | Route                                            | Droits         | Fichier                   |
+| ------- | ------------------------------------------------ | -------------- | ------------------------- |
+| POST    | `/companies/:companyId/tenants/:tenantId/invite` | OWNER, MANAGER | `routes/tenant-portal.ts` |
+| GET     | `/tenant-invitations/:token`                     | public         | `routes/tenant-portal.ts` |
+| POST    | `/tenant-invitations/:token/accept`              | connecté       | `routes/tenant-portal.ts` |
+| GET     | `/tenant/leases`                                 | connecté       | `routes/tenant-portal.ts` |
+| GET     | `/tenant/leases/:leaseId`                        | connecté       | `routes/tenant-portal.ts` |
+| GET     | `/tenant/payments`                               | connecté       | `routes/tenant-portal.ts` |
+| GET     | `/tenant/payments/:paymentId/receipt`            | connecté       | `routes/tenant-portal.ts` |
+| GET     | `/tenant/documents`                              | connecté       | `routes/tenant-portal.ts` |
+| GET     | `/tenant/documents/:documentId/file`             | connecté       | `routes/tenant-portal.ts` |
+| PATCH   | `/tenant/profile`                                | connecté       | `routes/tenant-portal.ts` |
+| POST    | `/tenant/messages`                               | connecté       | `routes/tenant-portal.ts` |
+
+### Santé
+
+| Méthode | Route     | Droits | Fichier            |
+| ------- | --------- | ------ | ------------------ |
+| GET     | `/health` | public | `routes/health.ts` |
+
+## Écarts avec la spécification
+
+Comparaison des routes du code et de celles de la spécification, le 11 décembre 2026 :
+
+| Route de la spécification                             | Dans le code                                                                                                                                 |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /me` (nom, téléphone, mot de passe)            | Pas encore écrite : la page « Mon compte » du propriétaire est en lecture seule. Le locataire modifie son profil par `PATCH /tenant/profile` |
+| `GET /companies/:companyId/tenants/:tenantId/iban`    | Phase 3 : aucune donnée bancaire n'est collectée pendant la bêta                                                                             |
+| `POST /webhooks/payments`, `POST /webhooks/signature` | Phase 3                                                                                                                                      |
+
+La spécification a été corrigée en même temps : la pièce du candidat se dépose par `POST /me/applications/:applicationId/documents` (le candidat est connecté), et `GET /health` y est ajoutée.
+
+## Webhook entrant
+
+`POST /webhooks/inbound-email` reçoit les emails envoyés à l'adresse d'une société (`abcsci@loumybox.fr`), et les range sur le locataire et le box de l'expéditeur. Le service d'emails l'appelle avec l'en-tête `x-loumybox-secret` (variable `INBOUND_WEBHOOK_SECRET`). Sans secret, la route est fermée en production. Exemple : `docs/exemples/emails-ranges`.
+
+Les webhooks de paiement en ligne et de signature électronique sont prévus pour la phase 3.
+
+## Tâches planifiées
+
+L'API lance elle-même ses tâches quotidiennes, à l'heure de Paris (`src/jobs/scheduler.ts`, liste dans `src/server.ts`). Chaque tâche tourne une fois par jour, à partir de son heure.
+
+| Heure | Tâche                                                                              |
+| ----- | ---------------------------------------------------------------------------------- |
+| 1 h   | Visites passées                                                                    |
+| 3 h   | Expiration des demandes (7 jours), expiration des pièces redemandées, fin des baux |
+| 4 h   | Nettoyage RGPD des documents                                                       |
+| 6 h   | Création des échéances du mois                                                     |
+| 7 h   | Passage en retard                                                                  |
+| 9 h   | Relances à 5, 15 et 30 jours                                                       |
+| 18 h  | Rappel des visites du lendemain                                                    |
+
+## Essayer
+
+```sh
+docker compose up -d && docker compose exec api npm run db:seed
+curl -s localhost:4000/health
+curl -s localhost:4000/public/sites/box-saint-michel
+TOKEN=$(curl -s localhost:4000/auth/login -H 'content-type: application/json' \
+  -d '{"email":"proprietaire@demo.loumybox.fr","password":"demo1234"}' | jq -r .accessToken)
+curl -s localhost:4000/me -H "authorization: Bearer $TOKEN"
+```
+
+Des réponses réelles sont rangées dans `docs/exemples/api`.
