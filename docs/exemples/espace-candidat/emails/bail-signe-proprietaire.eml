@@ -1,0 +1,40 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <cfvsci@demo.loumybox.fr>; Fri, 11 Dec 2026 15:55:17 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: cfvsci@demo.loumybox.fr
+Subject: =?UTF-8?Q?Bail_sign=C3=A9_pour_le_box_B13?=
+Message-ID: <ed683872-ba5a-6109-ef8b-f7da84b82632@loumybox.fr>
+Date: Fri, 11 Dec 2026 15:55:17 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-f2fc92e1d8931077-Part_1"
+
+----_NmP-f2fc92e1d8931077-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Lucas Moreau a sign=C3=A9 le bail du box B13 sur le site Box Saint-Michel.
+
+Activez le bail =C3=A0 la r=C3=A9ception du premier paiement : les =
+=C3=A9ch=C3=A9ances sont alors cr=C3=A9=C3=A9es et le locataire re=C3=A7oit=
+ son code d'acc=C3=A8s.
+
+Voir le bail : http://localhost:3000/gestion/d13dc=
+442-7bdc-44c4-92d4-29a0901ba841/locataires/e5237784-8de0-4849-aeaa-cdb7522b=
+ab28
+
+----_NmP-f2fc92e1d8931077-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Lucas Moreau a sign=C3=A9 le bail du box B13 sur le site Box =
+Saint-Michel.</p>
+<p>Activez le bail =C3=A0 la r=C3=A9ception du premier =
+paiement : les =C3=A9ch=C3=A9ances sont alors cr=C3=A9=C3=A9es et le =
+locataire re=C3=A7oit son code d&#39;acc=C3=A8s.</p>
+<p><a href=3D"http://localhost:3000/gestion/d13dc442-7bdc-44c4-92d4-29a0901=
+ba841/locataires/e5237784-8de0-4849-aeaa-cdb7522bab28">Voir le =
+bail</a></p>
+----_NmP-f2fc92e1d8931077-Part_1--

@@ -206,10 +206,10 @@ Ajoutées avec les maquettes (parcours E à I). Demander une visite ou déposer 
 
 | Méthode | Route | Rôles | Effet |
 | --- | --- | --- | --- |
-| GET | `/me/applications` | Connecté | Ses demandes et leur suivi (envoyée, en attente, acceptée, bail signé, code d'accès) |
+| GET | `/me/applications` | Connecté | Ses demandes et leur suivi : box et site, société et contact du propriétaire, paiement choisi, expiration ; une fois acceptée, le bail (début, loyer, référence, signature) ; IBAN pour un virement ; code d'accès une fois le bail actif et un premier paiement reçu |
 | POST | `/me/applications/:applicationId/cancel` | Connecté | Annule sa demande ; le box redevient libre |
 | POST | `/me/applications/:applicationId/documents` | Connecté | Dépose ou renvoie une pièce ; refus immédiat si la photo est floue ou la pièce expirée, avec le motif |
-| POST | `/me/applications/:applicationId/sign` | Connecté | Signature du bail : simulée pendant la bêta (nom et code affichés), réelle en phase 3 via le prestataire de signature |
+| POST | `/me/applications/:applicationId/sign` | Connecté | Signature du bail : simulée pendant la bêta (nom de la fiche et case « J'ai lu le bail », gardés avec la date, mode `SIMULATED`), réelle en phase 3 via le prestataire de signature. Demande non acceptée : 409 `APPLICATION_NOT_ACCEPTED` ; déjà signé : 409 `LEASE_NOT_DRAFT`. Email au propriétaire et au gestionnaire |
 
 **Vérification des pièces côté propriétaire**
 

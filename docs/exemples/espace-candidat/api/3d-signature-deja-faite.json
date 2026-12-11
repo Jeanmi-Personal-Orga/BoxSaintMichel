@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "LEASE_NOT_DRAFT",
+    "message": "Ce bail est déjà signé."
+  }
+}

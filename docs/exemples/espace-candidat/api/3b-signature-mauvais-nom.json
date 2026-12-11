@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Écrivez votre nom tel qu'il figure sur le bail : Lucas Moreau.",
+    "details": [
+      {
+        "path": "fullName",
+        "message": "Écrivez votre nom tel qu'il figure sur le bail : Lucas Moreau."
+      }
+    ]
+  }
+}
