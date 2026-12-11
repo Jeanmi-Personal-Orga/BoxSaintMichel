@@ -1,0 +1,41 @@
+{
+  "items": [
+    {
+      "id": "d79d8330-c6ec-4cca-8520-9d77881da692",
+      "status": "PENDING",
+      "mode": "REQUEST",
+      "desiredStartDate": "2027-01-04",
+      "usage": "Meubles et cartons",
+      "createdAt": "2026-12-11T15:55:16.975Z",
+      "decidedAt": null,
+      "expiresAt": "2026-12-18T15:55:16.975Z",
+      "paymentPreference": "CHECK",
+      "tenant": {
+        "firstName": "Lucas",
+        "lastName": "Moreau"
+      },
+      "unit": {
+        "id": "6edd81a1-b6cf-4070-ac0b-02ad1e19850e",
+        "reference": "B13",
+        "areaM2": 4,
+        "monthlyRentCents": 6500,
+        "depositCents": 6500,
+        "site": {
+          "name": "Box Saint-Michel",
+          "address": "[figma] Adresse du site",
+          "publicSlug": "box-saint-michel"
+        }
+      },
+      "company": {
+        "name": "CFVSCI",
+        "bank": null,
+        "contact": {
+          "name": "Paul Garnier",
+          "email": "cfvsci@demo.loumybox.fr"
+        }
+      },
+      "lease": null
+    }
+  ],
+  "nextCursor": null
+}

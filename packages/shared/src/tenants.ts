@@ -165,3 +165,46 @@ export type ApplicationCreated = {
   unit: { id: string; reference: string };
   site: { name: string; publicSlug: string };
 };
+
+/** Une demande vue par le candidat (`GET /me/applications`), pour son espace. */
+export type CandidateApplication = {
+  id: string;
+  status: ApplicationStatus;
+  mode: 'REQUEST' | 'DIRECT';
+  desiredStartDate: string | null;
+  usage: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  expiresAt: string | null;
+  paymentPreference: PaymentPreference;
+  tenant: { firstName: string; lastName: string };
+  unit: {
+    id: string;
+    reference: string;
+    areaM2: number | null;
+    monthlyRentCents: number;
+    depositCents: number;
+    site: { name: string; address: string; publicSlug: string };
+  };
+  company: {
+    name: string;
+    contact: { name: string; email: string } | null;
+    /** IBAN et BIC, pour un virement, une fois le bail créé. */
+    bank: { iban: string; bic: string | null } | null;
+  };
+  /** Bail brouillon puis actif, une fois la demande acceptée. */
+  lease: {
+    id: string;
+    status: 'DRAFT' | 'ACTIVE' | 'ENDED';
+    startDate: string;
+    monthlyRentCents: number;
+    depositCents: number;
+    paymentDay: number;
+    paymentReference: string;
+    signatureMode: 'SIMULATED' | 'PAPER' | 'ELECTRONIC';
+    signedAt: string | null;
+    firstPaymentReceived: boolean;
+    /** Code d'accès du box, une fois le bail actif et un premier paiement reçu. */
+    accessCode: string | null;
+  } | null;
+};

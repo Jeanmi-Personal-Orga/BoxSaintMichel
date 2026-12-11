@@ -101,3 +101,12 @@ export type Lease = {
 };
 
 export type LeaseDetail = Lease & { payments: Payment[] };
+
+/** Signature simulée du bail par le locataire (`POST /me/applications/:applicationId/sign`). */
+export const leaseSignSchema = z
+  .object({
+    fullName: z.string().trim().min(1, { error: 'Écrivez votre nom et votre prénom.' }).max(200),
+    acceptTerms: z.literal(true, { error: 'Cochez la case pour confirmer avoir lu le bail.' }),
+  })
+  .strict();
+export type LeaseSignInput = z.infer<typeof leaseSignSchema>;

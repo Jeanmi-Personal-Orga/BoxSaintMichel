@@ -14,6 +14,10 @@ describe('retour après connexion', () => {
     expect(safeNext('/sites/bsm/demande?box=u1&etape=2')).toBe('/sites/bsm/demande?box=u1&etape=2');
   });
 
+  it('garde une page de l’espace locataire', () => {
+    expect(safeNext('/espace/bail/l1')).toBe('/espace/bail/l1');
+  });
+
   it('prend la page par défaut donnée', () => {
     expect(safeNext(null, '/gestion/prise-en-main')).toBe('/gestion/prise-en-main');
     expect(safeNext('/invitations', '/x')).toBe('/x');

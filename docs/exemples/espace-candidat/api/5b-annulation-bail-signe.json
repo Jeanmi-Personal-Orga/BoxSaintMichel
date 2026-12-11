@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "APPLICATION_NOT_PENDING",
+    "message": "Cette demande ne peut plus être annulée."
+  }
+}

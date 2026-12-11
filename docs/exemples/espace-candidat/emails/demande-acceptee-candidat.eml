@@ -1,0 +1,38 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <lucas.moreau+exemple1797004516864@demo.loumybox.fr>; Fri, 11 Dec 2026 15:55:17 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: lucas.moreau+exemple1797004516864@demo.loumybox.fr
+Subject: =?UTF-8?Q?Votre_demande_pour_le_box_B13_est_accept?=
+ =?UTF-8?Q?=C3=A9e?=
+Message-ID: <6e8bc095-7330-039d-5b77-8fd7c1244953@loumybox.fr>
+Date: Fri, 11 Dec 2026 15:55:17 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-6d4d83b1913f98ca-Part_1"
+
+----_NmP-6d4d83b1913f98ca-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+CFVSCI a accept=C3=A9 votre demande pour le box B13.
+
+Prochaines =C3=A9tapes : lisez et signez votre bail dans votre espace, puis=
+ r=C3=A9glez le premier loyer et le d=C3=A9p=C3=B4t de garantie. Pour un =
+virement, indiquez la r=C3=A9f=C3=A9rence LBX-B13 en libell=C3=A9.
+
+Lire et signer le bail : http://localhost:3000/espace/bail/de352632-19cc-4d=
+57-9bb8-9ae7517941fe
+
+----_NmP-6d4d83b1913f98ca-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>CFVSCI a accept=C3=A9 votre demande pour le box B13.</p>
+<p>Prochaines =C3=A9tapes : lisez et signez votre bail dans votre espace, =
+puis r=C3=A9glez le premier loyer et le d=C3=A9p=C3=B4t de garantie. Pour =
+un virement, indiquez la r=C3=A9f=C3=A9rence LBX-B13 en libell=C3=A9.</p>
+<p><a href=3D"http://localhost:3000/espace/bail/de352632-19cc-4d57-9bb8-9ae=
+7517941fe">Lire et signer le bail</a></p>
+----_NmP-6d4d83b1913f98ca-Part_1--

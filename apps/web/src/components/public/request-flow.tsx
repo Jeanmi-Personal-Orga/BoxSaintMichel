@@ -790,9 +790,14 @@ function Sent({
             </li>
           ))}
         </ol>
-        <Button asChild>
-          <Link href={`/sites/${site.publicSlug}`}>Retour à {site.name}</Link>
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button asChild>
+            <Link href="/espace">Suivre ma demande</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href={`/sites/${site.publicSlug}`}>Retour à {site.name}</Link>
+          </Button>
+        </div>
       </div>
     </main>
   );

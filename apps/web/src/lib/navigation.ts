@@ -4,7 +4,8 @@
  */
 export function safeNext(value: string | null, fallback = '/gestion') {
   if (!value || value.startsWith('//')) return fallback;
-  if (['/gestion', '/invitations/', '/sites/'].some((p) => value.startsWith(p))) return value;
+  if (['/gestion', '/espace', '/invitations/', '/sites/'].some((p) => value.startsWith(p)))
+    return value;
   return fallback;
 }
 

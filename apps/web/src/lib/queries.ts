@@ -2,6 +2,7 @@
 
 import type {
   Application,
+  CandidateApplication,
   CompanyDocument,
   Dashboard,
   LeaseDetail,
@@ -43,6 +44,8 @@ export const keys = {
   dashboard: (companyId: string, month: string) =>
     ['companies', companyId, 'dashboard', month] as const,
   onboarding: (companyId: string) => ['companies', companyId, 'onboarding'] as const,
+  /** Demandes du candidat connecté : sous `['me']`, vidé à la déconnexion. */
+  candidate: ['me', 'applications'] as const,
   application: (companyId: string, applicationId: string) =>
     ['companies', companyId, 'applications', applicationId] as const,
 };
@@ -177,4 +180,12 @@ export const useDashboard = (companyId: string, month: string) =>
     queryFn: ({ signal }) =>
       api<Dashboard>(`/companies/${companyId}/dashboard?month=${month}`, { signal }),
     placeholderData: (previous) => previous,
+  });
+
+/** Demandes du candidat connecté, pour l'espace locataire. */
+export const useCandidateApplications = () =>
+  useQuery({
+    queryKey: keys.candidate,
+    queryFn: ({ signal }) => api<Page<CandidateApplication>>('/me/applications', { signal }),
+    select: (page) => page.items,
   });

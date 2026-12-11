@@ -44,11 +44,37 @@ export function applicationAcceptedEmail(input: {
   unitReference: string;
   companyName: string;
   paymentReference: string;
+  /** Page du bail dans l'espace locataire. */
+  leaseLink: string;
 }) {
-  return mail(input.to, `Votre demande pour le box ${input.unitReference} est acceptée`, [
-    `${input.companyName} a accepté votre demande pour le box ${input.unitReference}.`,
-    `Prochaines étapes : vous recevrez votre bail à signer, puis vous réglerez le premier loyer et le dépôt de garantie. Pour un virement, indiquez la référence ${input.paymentReference} en libellé.`,
-  ]);
+  return mail(
+    input.to,
+    `Votre demande pour le box ${input.unitReference} est acceptée`,
+    [
+      `${input.companyName} a accepté votre demande pour le box ${input.unitReference}.`,
+      `Prochaines étapes : lisez et signez votre bail dans votre espace, puis réglez le premier loyer et le dépôt de garantie. Pour un virement, indiquez la référence ${input.paymentReference} en libellé.`,
+    ],
+    { label: 'Lire et signer le bail', url: input.leaseLink },
+  );
+}
+
+/** « Bail signé (propriétaire) » : le locataire a signé, le bail est à activer. */
+export function leaseSignedEmail(input: {
+  to: string;
+  unitReference: string;
+  siteName: string;
+  tenantName: string;
+  link: string;
+}) {
+  return mail(
+    input.to,
+    `Bail signé pour le box ${input.unitReference}`,
+    [
+      `${input.tenantName} a signé le bail du box ${input.unitReference} sur le site ${input.siteName}.`,
+      `Activez le bail à la réception du premier paiement : les échéances sont alors créées et le locataire reçoit son code d'accès.`,
+    ],
+    { label: 'Voir le bail', url: input.link },
+  );
 }
 
 /** « Demande refusée (candidat) » : refus sobre, sans justification, lien vers les box libres. */

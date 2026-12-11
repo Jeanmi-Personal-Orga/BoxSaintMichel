@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Données invalides.",
+    "details": [
+      {
+        "path": "acceptTerms",
+        "message": "Cochez la case pour confirmer avoir lu le bail."
+      }
+    ]
+  }
+}
