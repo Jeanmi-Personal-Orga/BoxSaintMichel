@@ -61,3 +61,62 @@ export const unitUpdateSchema = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, { error: 'Aucune modification.' });
 export type UnitUpdateInput = z.input<typeof unitUpdateSchema>;
+
+// ─── Réponses de l'API (dates au format ISO) ────────────────────────────────
+
+export type RentalMode = (typeof RENTAL_MODES)[number];
+export type UnitCounts = { FREE: number; PENDING: number; OCCUPIED: number; total: number };
+
+export type Site = {
+  id: string;
+  companyId: string;
+  name: string;
+  address: string;
+  rentalMode: RentalMode;
+  publicSlug: string;
+  isPublic: boolean;
+  description: string | null;
+  photoKey: string | null;
+  createdAt: string;
+  updatedAt: string;
+  unitCounts: UnitCounts;
+};
+
+export type Unit = {
+  id: string;
+  siteId: string;
+  reference: string;
+  type: string;
+  areaM2: number | null;
+  monthlyRentCents: number;
+  depositCents: number;
+  status: 'FREE' | 'PENDING' | 'OCCUPIED';
+  planX: number | null;
+  planY: number | null;
+  hasAccessCode: boolean;
+};
+
+export type LeaseSummary = {
+  id: string;
+  status: 'DRAFT' | 'ACTIVE' | 'ENDED';
+  startDate: string;
+  endDate: string | null;
+  monthlyRentCents: number;
+  paymentReference: string;
+  tenant: { id: string; firstName: string; lastName: string };
+};
+
+export type UnitDetail = Unit & {
+  site: { id: string; name: string };
+  currentLease: LeaseSummary | null;
+  pastLeases: LeaseSummary[];
+  documents: { id: string; type: string; mimeType: string; sizeBytes: number; createdAt: string }[];
+};
+
+/** Liste paginée de l'API (la pagination n'est pas encore utilisée : `nextCursor` vaut null). */
+export type Page<T> = { items: T[]; nextCursor: string | null };
+
+export type UnitImportResult = {
+  created: Unit[];
+  errors: { line: number; reference?: string; message: string }[];
+};

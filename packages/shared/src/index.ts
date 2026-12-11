@@ -1,3 +1,9 @@
+import { z } from 'zod';
+
+// Messages de validation en français partout (API, site, app) ; les formulaires gardent leurs
+// textes de la charte éditoriale, ceux-ci servent de repli.
+z.config(z.locales.fr());
+
 export * from './auth.ts';
 export * from './companies.ts';
 export * from './constants.ts';
