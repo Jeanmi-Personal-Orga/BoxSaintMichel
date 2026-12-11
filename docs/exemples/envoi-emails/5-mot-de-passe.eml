@@ -1,0 +1,100 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <apercu@demo.loumybox.fr>; Fri, 11 Dec 2026 21:18:03 +0000 (UTC)
+Auto-Submitted: auto-generated
+From: Loumybox <no-reply@loumybox.fr>
+To: apercu@demo.loumybox.fr
+Subject: Changer votre mot de passe Loumybox
+Message-ID: <e7e6ade2-c4a2-313f-81f3-417953fbeeeb@loumybox.fr>
+Date: Fri, 11 Dec 2026 21:18:03 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-bce6cb667eb11882-Part_1"
+
+----_NmP-bce6cb667eb11882-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Claire,
+
+Vous avez demand=C3=A9 =C3=A0 changer le mot de passe de =
+votre compte Loumybox. Choisissez-en un nouveau avec ce lien :
+http://localhost:3000/mot-de-passe/exemple
+
+Le lien est valable 60 minutes =
+et ne sert qu'une fois.
+
+Vous n'avez rien demand=C3=A9 ? Ignorez cet email =
+: votre mot de passe actuel reste le m=C3=AAme.
+
+--
+Email envoy=C3=A9 par Loumybox, la gestion en ligne des box de stockage.
+Vous le recevez parce que vous avez un compte, une demande ou une location =
+sur Loumybox.
+http://localhost:3000
+
+----_NmP-bce6cb667eb11882-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html lang=3D"fr">
+<head>
+<meta charset=3D"utf-8">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width, =
+initial-scale=3D1">
+<meta name=3D"color-scheme" content=3D"light">
+<title>Changer votre mot de passe Loumybox</title>
+</head>
+<body style=3D"margin:0;padding:0;background:#f6f3ee">
+<div style=3D"display:none;max-height:0;overflow:hidden;opacity:0">Bonjour =
+Claire,</div>
+<table role=3D"presentation" width=3D"100%" cellpadding=3D"0"=
+ cellspacing=3D"0" border=3D"0" style=3D"background:#f6f3ee">
+<tr><td align=3D"center" style=3D"padding:32px 16px">
+<table role=3D"presentation" width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0" style=3D"max-width:600px">
+<tr><td style=3D"padding:0 8px 20px;font-family:Georgia, 'Times New Roman',=
+ serif;font-size:26px;line-height:32px;color:#0f1b2d">Loumybox</td></tr>
+<tr><td style=3D"background:#ffffff;border:1px solid =
+#e4e7eb;border-radius:16px;padding:32px 32px 16px;font-family:-apple-system=
+, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, =
+sans-serif;font-size:15px;line-height:24px;color:#0f1b2d">
+<p style=3D"margin:0 0 16px">Bonjour Claire,</p>
+<p style=3D"margin:0 0 =
+16px">Vous avez demand=C3=A9 =C3=A0 changer le mot de passe de votre compte=
+ Loumybox. Choisissez-en un nouveau avec ce lien :</p>
+<table role=3D"presentation" cellpadding=3D"0" cellspacing=3D"0" =
+border=3D"0" style=3D"margin:8px 0 24px"><tr><td style=3D"border-radius:10p=
+x;background:#1f5f6b"><a href=3D"http://localhost:3000/mot-de-passe/exemple=
+" style=3D"display:inline-block;padding:12px 22px;font-family:-apple-system=
+, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, =
+sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#ffffff;te=
+xt-decoration:none;border-radius:10px">Choisir un nouveau mot de =
+passe</a></td></tr></table>
+<p style=3D"margin:0 0 16px">Le lien est =
+valable 60 minutes et ne sert qu&#39;une fois.</p>
+<p style=3D"margin:0 0 =
+16px">Vous n&#39;avez rien demand=C3=A9 ? Ignorez cet email : votre mot de =
+passe actuel reste le m=C3=AAme.</p>
+</td></tr>
+<tr><td =
+style=3D"padding:20px 8px 0;font-family:-apple-system, BlinkMacSystemFont, =
+'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height=
+:18px;color:#5b6676">
+<p style=3D"margin:0 0 4px">Email envoy=C3=A9 par =
+Loumybox, la gestion en ligne des box de stockage.</p>
+<p style=3D"margin:0 0 4px">Vous le recevez parce que vous avez un compte, =
+une demande ou une location sur Loumybox.</p>
+<p style=3D"margin:0"><a =
+href=3D"http://localhost:3000" style=3D"color:#5b6676">localhost:3000</a></=
+p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+
+----_NmP-bce6cb667eb11882-Part_1--
