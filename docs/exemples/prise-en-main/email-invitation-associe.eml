@@ -1,0 +1,37 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <claire.associee@demo.loumybox.fr>; Fri, 11 Dec 2026 15:02:35 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: claire.associee@demo.loumybox.fr
+Subject: ABCSCI Moulin vous invite sur Loumybox
+Message-ID: <f95cf485-41cd-3b69-6e7b-07f73afb79da@loumybox.fr>
+Date: Fri, 11 Dec 2026 15:02:35 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-abc648da9c404ba0-Part_1"
+
+----_NmP-abc648da9c404ba0-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Julien Marchand vous invite =C3=A0 rejoindre ABCSCI Moulin sur Loumybox, en=
+ tant qu'associ=C3=A9.
+
+Accepter l'invitation : http://localhost:3000/invit=
+ations/-sRyugYz4F77Z6JjrhWLlrZlHzHYP9Gl7VVQ2iSEL4Q
+
+Cette invitation est valable 7 jours.
+
+----_NmP-abc648da9c404ba0-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Julien Marchand vous invite =C3=A0 rejoindre ABCSCI Moulin sur Loumybox,=
+ en tant qu&#39;associ=C3=A9.</p>
+<p><a href=3D"http://localhost:3000/invit=
+ations/-sRyugYz4F77Z6JjrhWLlrZlHzHYP9Gl7VVQ2iSEL4Q">Accepter =
+l'invitation</a></p>
+<p>Cette invitation est valable 7 jours.=
+</p>
+----_NmP-abc648da9c404ba0-Part_1--

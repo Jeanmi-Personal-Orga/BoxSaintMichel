@@ -1,0 +1,101 @@
+{
+  "columns": [
+    "Référence",
+    "Surface",
+    "Loyer"
+  ],
+  "units": [
+    {
+      "line": 2,
+      "reference": "A01",
+      "areaM2": 4,
+      "monthlyRentCents": 5500,
+      "depositCents": 0
+    },
+    {
+      "line": 3,
+      "reference": "A02",
+      "areaM2": 4,
+      "monthlyRentCents": 5500,
+      "depositCents": 0
+    },
+    {
+      "line": 4,
+      "reference": "A03",
+      "areaM2": 4,
+      "monthlyRentCents": 5500,
+      "depositCents": 0
+    },
+    {
+      "line": 5,
+      "reference": "A04",
+      "areaM2": 6,
+      "monthlyRentCents": 7000,
+      "depositCents": 0
+    },
+    {
+      "line": 6,
+      "reference": "A05",
+      "areaM2": 6,
+      "monthlyRentCents": 7000,
+      "depositCents": 0
+    },
+    {
+      "line": 7,
+      "reference": "A06",
+      "areaM2": 6,
+      "monthlyRentCents": 7000,
+      "depositCents": 0
+    },
+    {
+      "line": 8,
+      "reference": "A07",
+      "areaM2": 8,
+      "monthlyRentCents": 8500,
+      "depositCents": 0
+    },
+    {
+      "line": 9,
+      "reference": "A08",
+      "areaM2": 8,
+      "monthlyRentCents": 8500,
+      "depositCents": 0
+    },
+    {
+      "line": 10,
+      "reference": "A09",
+      "areaM2": 8,
+      "monthlyRentCents": 8500,
+      "depositCents": 0
+    },
+    {
+      "line": 11,
+      "reference": "A10",
+      "areaM2": 10,
+      "monthlyRentCents": 9950,
+      "depositCents": 0
+    },
+    {
+      "line": 12,
+      "reference": "A11",
+      "areaM2": 6,
+      "monthlyRentCents": 7000,
+      "depositCents": 0
+    },
+    {
+      "line": 13,
+      "reference": "A12",
+      "areaM2": 12,
+      "monthlyRentCents": 11500,
+      "depositCents": 0
+    },
+    {
+      "line": 14,
+      "reference": "A13",
+      "areaM2": 12,
+      "monthlyRentCents": 11500,
+      "depositCents": 0
+    }
+  ],
+  "errors": []
+}
