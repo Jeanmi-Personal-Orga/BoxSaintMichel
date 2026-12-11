@@ -1,0 +1,50 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <proprietaire@demo.loumybox.fr>; Fri, 11 Dec 2026 19:38:08 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: proprietaire@demo.loumybox.fr
+Reply-To: thomas.leroy@demo.loumybox.fr
+Subject: Message de Thomas Leroy (box A03) : Badge du portail
+Message-ID: <b2cb8ab6-3e21-97ee-e389-baa80adf7a04@loumybox.fr>
+Date: Fri, 11 Dec 2026 19:38:08 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-c799084db88da671-Part_1"
+
+----_NmP-c799084db88da671-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+Le badge du portail ne fonctionne plus depuis ce matin. =
+Pouvez-vous regarder ?
+
+Merci,
+Thomas
+
+Envoy=C3=A9 depuis l'espace =
+locataire. R=C3=A9pondez =C3=A0 cet email pour =C3=A9crire =C3=A0 Thomas =
+Leroy.
+
+Voir la fiche du locataire : http://localhost:3000/gestion/82a57e47=
+-4bd7-4738-bd71-44fbd1b582d0/locataires/749344a4-fa8b-4fa1-80ff-860fbc10d17=
+4
+
+----_NmP-c799084db88da671-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Bonjour,</p>
+<p>Le badge du portail ne fonctionne plus depuis ce matin. =
+Pouvez-vous regarder ?</p>
+<p>Merci,
+Thomas</p>
+<p>Envoy=C3=A9 depuis =
+l&#39;espace locataire. R=C3=A9pondez =C3=A0 cet email pour =C3=A9crire =
+=C3=A0 Thomas Leroy.</p>
+<p><a href=3D"http://localhost:3000/gestion/82a57e=
+47-4bd7-4738-bd71-44fbd1b582d0/locataires/749344a4-fa8b-4fa1-80ff-860fbc10d=
+174">Voir la fiche du locataire</a></p>
+----_NmP-c799084db88da671-Part_1--

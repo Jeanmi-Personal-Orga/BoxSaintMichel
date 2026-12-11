@@ -1,0 +1,46 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <thomas.leroy@demo.loumybox.fr>; Fri, 11 Dec 2026 19:37:59 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: thomas.leroy@demo.loumybox.fr
+Subject: ABCSCI vous invite sur Loumybox
+Message-ID: <aa95c59b-5716-7bd4-b2c7-a622d6cafa1f@loumybox.fr>
+Date: Fri, 11 Dec 2026 19:37:59 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-859ccf0010925c41-Part_1"
+
+----_NmP-859ccf0010925c41-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Thomas,
+
+ABCSCI vous invite =C3=A0 votre espace locataire pour le =
+box A03 : votre bail, votre code d'acc=C3=A8s, vos paiements et vos =
+quittances, au m=C3=AAme endroit.
+
+Cr=C3=A9ez votre acc=C3=A8s avec cette =
+adresse email, ou connectez-vous si vous avez d=C3=A9j=C3=A0 un compte. Le =
+lien est valable 7 jours.
+
+Cr=C3=A9er mon acc=C3=A8s : =
+http://localhost:3000/invitation-locataire/vaFuNp9fgna234IpV8PmT5DRTLYyWcdq=
+PcroeD95sO4
+
+----_NmP-859ccf0010925c41-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Bonjour Thomas,</p>
+<p>ABCSCI vous invite =C3=A0 votre espace locataire =
+pour le box A03 : votre bail, votre code d&#39;acc=C3=A8s, vos paiements et=
+ vos quittances, au m=C3=AAme endroit.</p>
+<p>Cr=C3=A9ez votre acc=C3=A8s =
+avec cette adresse email, ou connectez-vous si vous avez d=C3=A9j=C3=A0 un =
+compte. Le lien est valable 7 jours.</p>
+<p><a href=3D"http://localhost:300=
+0/invitation-locataire/vaFuNp9fgna234IpV8PmT5DRTLYyWcdqPcroeD95sO4">Cr=
+=C3=A9er mon acc=C3=A8s</a></p>
+----_NmP-859ccf0010925c41-Part_1--
