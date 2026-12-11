@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { emailSchema } from '@loumybox/shared';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -109,5 +110,19 @@ export function LoginForm() {
         {isSubmitting ? 'Connexion…' : 'Se connecter'}
       </Button>
     </form>
+  );
+}
+
+/** « Créer un compte », en gardant la page où aller ensuite (une invitation, par exemple). */
+export function RegisterLink() {
+  const next = useSearchParams().get('suite');
+  const href = next ? `/inscription?suite=${encodeURIComponent(next)}` : '/inscription';
+  return (
+    <p className="text-muted-foreground">
+      Nouveau sur Loumybox ?{' '}
+      <Link href={href} className="font-semibold text-primary hover:underline">
+        Créer un compte
+      </Link>
+    </p>
   );
 }

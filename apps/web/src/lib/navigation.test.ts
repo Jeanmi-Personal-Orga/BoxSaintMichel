@@ -6,6 +6,15 @@ describe('retour après connexion', () => {
     expect(safeNext('/gestion/abc/sites?x=1')).toBe('/gestion/abc/sites?x=1');
   });
 
+  it('garde une invitation à accepter', () => {
+    expect(safeNext('/invitations/jeton')).toBe('/invitations/jeton');
+  });
+
+  it('prend la page par défaut donnée', () => {
+    expect(safeNext(null, '/gestion/prise-en-main')).toBe('/gestion/prise-en-main');
+    expect(safeNext('/invitations', '/x')).toBe('/x');
+  });
+
   it('refuse tout le reste, dont un autre site', () => {
     for (const value of [null, '', '/', 'https://evil.example', '//evil.example', '/connexion']) {
       expect(safeNext(value)).toBe('/gestion');

@@ -42,6 +42,7 @@ export const keys = {
     ['companies', companyId, 'payments', 'detail', paymentId] as const,
   dashboard: (companyId: string, month: string) =>
     ['companies', companyId, 'dashboard', month] as const,
+  onboarding: (companyId: string) => ['companies', companyId, 'onboarding'] as const,
   application: (companyId: string, applicationId: string) =>
     ['companies', companyId, 'applications', applicationId] as const,
 };

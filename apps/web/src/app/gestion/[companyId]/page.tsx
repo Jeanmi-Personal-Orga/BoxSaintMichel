@@ -56,6 +56,16 @@ export default function DashboardPage() {
           ) : undefined
         }
       />
+      {company.role === 'OWNER' && !company.onboardedAt ? (
+        <div className="flex flex-col gap-3 rounded-card border bg-sand-soft p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p>La prise en main de {company.name} n’est pas terminée.</p>
+          <Button asChild>
+            <Link href={`/gestion/prise-en-main?societe=${company.id}`}>
+              Reprendre la prise en main
+            </Link>
+          </Button>
+        </div>
+      ) : null}
       {query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !data ? (
