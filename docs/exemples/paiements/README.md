@@ -1,0 +1,51 @@
+# Exemples : paiements, quittances et reçus
+
+Fichiers produits par le code réel de Loumybox, pour voir sans lancer l'application ce que font les tâches P2 (#21, saisie des paiements et retards) et P3 (#22, quittances et reçus).
+
+## Documents PDF
+
+| Fichier | Quand il est émis | Ce qu'il montre |
+| --- | --- | --- |
+| [`quittance-loyer.pdf`](quittance-loyer.pdf) | Loyer entièrement payé | Quittance numérotée `ABCSCI-2027-0001`, mention « pour acquit » |
+| [`recu-paiement-partiel.pdf`](recu-paiement-partiel.pdf) | Loyer payé en partie | Reçu non numéroté, avec le reste dû. Jamais intitulé « quittance » |
+| [`recu-depot-garantie.pdf`](recu-depot-garantie.pdf) | Dépôt de garantie payé | Reçu de dépôt, avec le rappel des conditions de restitution |
+| [`quittance-demo.pdf`](quittance-demo.pdf) | Saisie réelle sur la démonstration (box A03) | La quittance telle que l'API l'émet. Sans SIRET ni adresse, car les sociétés de démonstration n'en ont pas |
+
+**Données des trois premiers** : elles sont fictives, SIRET compris.
+
+**Mise en page** : elle suit la charte graphique.
+
+- **Polices** : Cormorant Garamond pour les titres, Inter pour le texte. Elles sont intégrées au PDF, donc tout nom s'affiche, y compris « Łódź » ou « Nguyễn ».
+- **Couleurs** : bleu nuit, gris ardoise et bleu pétrole.
+
+**Régénérer les PDF** après un changement de mise en page : `node apps/api/scripts/receipt-examples.ts`.
+
+## Échanges avec l'API
+
+Le dossier [`api/`](api/) contient une suite réelle de requêtes sur les données de démonstration, avec la réponse reçue pour chacune. Les identifiants de société et d'échéance sont remplacés par `:companyId` et `:paymentId` dans les routes. Les montants sont en centimes.
+
+| Fichier | Étape |
+| --- | --- |
+| `01-liste-retards.json` | Échéances en retard, avec les totaux |
+| `02-detail-echeance.json` | Détail d'une échéance du box A03 (relances, auteur de la saisie) |
+| `03-saisie-trop-grande.json` | Montant au-delà du reste dû : refusé (`PAYMENT_TOO_LARGE`) |
+| `04-saisie-partielle.json` | 30 € en espèces : l'échéance dépassée reste en retard, et un reçu est émis |
+| `05-saisie-solde.json` | Le solde par virement : payée, quittance `ABCSCI-2026-0001` |
+| `06-annulation.json` | Annulation par le propriétaire : tout est retiré, quittance comprise |
+| `07-annulation-sans-saisie.json` | Seconde annulation : refusée (`PAYMENT_NOT_CONFIRMED`) |
+| `08-liste-decembre.json` | Échéances de décembre 2026 avec leurs totaux |
+
+**Régénérer ces échanges** : l'API et Mailpit doivent tourner (`docker compose up`). Lancez ensuite `python3 apps/api/scripts/payment-api-examples.py docs/exemples/paiements`, puis `npm run db:seed` pour remettre la démonstration en état.
+
+## Emails
+
+Le dossier [`emails/`](emails/) contient les emails reçus par Mailpit pendant ces échanges, au format `.eml`. Ils s'ouvrent dans un logiciel de messagerie.
+
+| Fichier | Objet |
+| --- | --- |
+| `email-recu-partiel.eml` | Reçu de paiement – loyer de novembre 2026 – box A03 |
+| `email-quittance.eml` | Quittance de loyer – novembre 2026 – box A03 |
+
+**Expéditeur** : « ABCSCI via Loumybox », comme le veut la charte éditoriale.
+
+**Pièce jointe** : le PDF.

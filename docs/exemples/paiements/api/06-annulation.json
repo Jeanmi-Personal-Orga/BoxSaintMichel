@@ -1,0 +1,58 @@
+{
+  "requête": {
+    "méthode": "POST",
+    "route": "/companies/:companyId/payments/:paymentId/cancel-confirmation"
+  },
+  "statut": 200,
+  "réponse": {
+    "id": "525c8758-c343-4090-86f1-14aa3adf6019",
+    "kind": "RENT",
+    "period": "2026-11-01T00:00:00.000Z",
+    "dueDate": "2026-11-05T00:00:00.000Z",
+    "amountDueCents": 8500,
+    "amountPaidCents": 0,
+    "status": "LATE",
+    "paidAt": null,
+    "method": null,
+    "receiptNumber": "ABCSCI-2026-0001",
+    "receiptDocumentId": null,
+    "lease": {
+      "id": "9d8c1c5e-f40a-4f12-b980-bc59457b9828",
+      "paymentReference": "LBX-A03",
+      "unit": {
+        "id": "f1fc4d03-607f-48ad-9a0f-6968aec02930",
+        "reference": "A03",
+        "site": {
+          "id": "1ee7d7a5-0f66-40d1-b1c2-bcdc3c36ab88",
+          "name": "Les Box du Moulin"
+        }
+      },
+      "tenant": {
+        "id": "16840238-37df-47f9-bf7a-46524426fda3",
+        "firstName": "Thomas",
+        "lastName": "Leroy"
+      }
+    },
+    "reminders": [
+      {
+        "id": "7f2b19e6-96e0-415a-a012-6b6b56a06871",
+        "level": 1,
+        "channel": "EMAIL",
+        "sentAt": "2026-11-10T00:00:00.000Z"
+      },
+      {
+        "id": "cc379fb8-1c58-4f7e-860a-a3c7f636eae0",
+        "level": 2,
+        "channel": "EMAIL",
+        "sentAt": "2026-11-20T00:00:00.000Z"
+      },
+      {
+        "id": "8e086c1a-585f-4db8-a254-edd5fea2c716",
+        "level": 3,
+        "channel": "EMAIL",
+        "sentAt": "2026-12-05T00:00:00.000Z"
+      }
+    ],
+    "confirmedBy": null
+  }
+}

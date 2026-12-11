@@ -1,7 +1,19 @@
 import { createTransport } from 'nodemailer';
 import { config } from '../config.ts';
 
-export type MailMessage = { to: string; subject: string; text: string; html: string };
+export type MailAttachment = { filename: string; content: Buffer; contentType: string };
+export type MailMessage = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** Nom affiché de l'expéditeur, l'adresse restant celle de Loumybox : « ABCSCI via Loumybox ». */
+  fromName?: string;
+  attachments?: MailAttachment[];
+};
+
+/** Adresse seule de l'expéditeur configuré (« Loumybox <no-reply@…> » → « no-reply@… »). */
+export const senderAddress = (from: string) => from.match(/<([^>]+)>/)?.[1] ?? from.trim();
 
 /** Envoi d'emails. Injecté dans l'application : les tests utilisent une boîte en mémoire. */
 export type Mailer = { send(message: MailMessage): Promise<void> };
@@ -14,8 +26,11 @@ export function createSmtpMailer(): Mailer {
     secure: config.smtp.port === 465,
   });
   return {
-    async send(message) {
-      await transport.sendMail({ from: config.smtp.from, ...message });
+    async send({ fromName, ...message }) {
+      const from = fromName
+        ? { name: fromName, address: senderAddress(config.smtp.from) }
+        : config.smtp.from;
+      await transport.sendMail({ from, ...message });
     },
   };
 }

@@ -121,6 +121,12 @@ Les échéances ne se créent pas par l'API : la tâche planifiée les crée cha
   - Deux saisies simultanées ne peuvent pas dépasser le montant dû : la base refuse celle qui ne tient plus.
 - **Statut** : soldée, l'échéance est PAID. Non soldée et dépassée, elle est LATE, même payée en partie. Sinon, elle est PARTIAL si une somme a été versée, PENDING sinon.
 - **Annulation** : retire tout ce qui a été saisi sur l'échéance, avec sa quittance ou son reçu. L'échéance redevient PENDING, ou LATE si sa date est passée. Sans saisie, l'annulation est refusée (`PAYMENT_NOT_CONFIRMED`).
+- **Quittance ou reçu** : émis à chaque saisie et envoyé au locataire, avec le PDF en pièce jointe.
+  - **Quittance** : loyer soldé. Elle est numérotée par société et par année, sans trou (`ABCSCI-2027-0042`). Le numéro est gardé si la saisie est annulée, et la quittance réémise le reprend.
+  - **Reçu de dépôt de garantie** : dépôt soldé, sans numéro.
+  - **Reçu de paiement** : paiement partiel, sans numéro. Il est remplacé par la quittance au paiement complet.
+  - **Téléchargement** (`GET …/receipt`) : il émet le document s'il manque (échec d'envoi, paiement saisi avant les quittances), sans email. Sans paiement saisi, la réponse est 404.
+  - **Exemples** : [`docs/exemples/paiements`](exemples/paiements/README.md).
 
 ## Documents, emails et portail locataire
 

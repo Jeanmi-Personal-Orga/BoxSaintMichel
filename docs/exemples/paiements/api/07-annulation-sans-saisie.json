@@ -1,0 +1,13 @@
+{
+  "requête": {
+    "méthode": "POST",
+    "route": "/companies/:companyId/payments/:paymentId/cancel-confirmation"
+  },
+  "statut": 409,
+  "réponse": {
+    "error": {
+      "code": "PAYMENT_NOT_CONFIRMED",
+      "message": "Aucun paiement n’a été saisi sur cette échéance."
+    }
+  }
+}

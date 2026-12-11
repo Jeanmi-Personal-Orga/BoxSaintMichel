@@ -10,6 +10,9 @@ import { parisToday } from '../dates.ts';
 import { AppError, notFound, parse } from '../errors.ts';
 import { deleteDocuments } from '../files/documents.ts';
 import type { FileStorage } from '../files/storage.ts';
+import type { Mailer } from '../emails/mailer.ts';
+import { receiptEmail } from '../emails/receipts.ts';
+import { issueReceipt } from '../payments/receipt.ts';
 import { addMonths, toDay } from '../leases/lifecycle.ts';
 import { addPayment, paymentStatus } from '../payments/status.ts';
 
@@ -28,6 +31,8 @@ const paymentSelect = {
   status: true,
   paidAt: true,
   method: true,
+  receiptNumber: true,
+  receiptDocumentId: true,
   lease: {
     select: {
       id: true,
@@ -70,7 +75,8 @@ const changed = () =>
 export const paymentRoutes: FastifyPluginAsync<{
   prisma: PrismaClient;
   storage: FileStorage;
-}> = async (app, { prisma, storage }) => {
+  mailer: Mailer;
+}> = async (app, { prisma, storage, mailer }) => {
   const ofCompany = (companyId: string): Prisma.PaymentWhereInput => ({
     lease: { unit: { site: { companyId } } },
   });
@@ -236,6 +242,18 @@ export const paymentRoutes: FastifyPluginAsync<{
         }
         await audit(tx, request.userId, companyId, 'PAYMENT_CONFIRMED', paymentId);
       });
+      // Le paiement est enregistré : un échec du document ou de l'email ne l'annule pas. Le
+      // document manquant est émis au premier téléchargement.
+      try {
+        const receipt = await issueReceipt(prisma, storage, paymentId);
+        if (receipt) {
+          await mailer.send(
+            receiptEmail({ to: receipt.tenantEmail, data: receipt.data, pdf: receipt.pdf }),
+          );
+        }
+      } catch (error) {
+        request.log.error({ err: error, paymentId }, 'quittance ou reçu non émis');
+      }
       return detail(companyId, paymentId);
     },
   );
@@ -281,6 +299,39 @@ export const paymentRoutes: FastifyPluginAsync<{
       });
       if (receipt) await deleteDocuments(prisma, storage, [receipt]);
       return detail(companyId, paymentId);
+    },
+  );
+
+  /**
+   * Quittance ou reçu de l'échéance, en PDF. Émis à la saisie ; s'il manque (échec d'envoi,
+   * paiement saisi avant P3), il est émis ici, sans email.
+   */
+  app.get(
+    '/companies/:companyId/payments/:paymentId/receipt',
+    { config: { access: READ } },
+    async (request, reply) => {
+      const { paymentId } = request.params as PaymentParams;
+      const payment = await findPayment(request.membership.companyId, paymentId);
+      if (payment.amountPaidCents === 0) {
+        throw notFound('Aucun paiement saisi sur cette échéance : pas encore de quittance.');
+      }
+      const { receiptDocument } = await prisma.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+        select: { receiptDocument: { select: { fileKey: true } } },
+      });
+      const pdf = receiptDocument
+        ? await storage.get(receiptDocument.fileKey)
+        : (await issueReceipt(prisma, storage, paymentId))?.pdf;
+      if (!pdf) throw notFound('Aucun paiement saisi sur cette échéance.');
+      const updated = await findPayment(request.membership.companyId, paymentId);
+      const name = `${updated.receiptNumber ?? 'recu'}-${updated.lease.unit.reference}.pdf`;
+      return reply
+        .header('content-type', 'application/pdf')
+        .header('content-disposition', `attachment; filename="${name}"`)
+        .header('cache-control', 'private, no-store')
+        .header('x-content-type-options', 'nosniff')
+        .header('content-security-policy', "default-src 'none'; sandbox")
+        .send(pdf);
     },
   );
 };

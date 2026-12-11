@@ -40,6 +40,10 @@ export type PaymentListQuery = z.input<typeof paymentListQuerySchema>;
 
 /** Échéance avec son bail, son box et son locataire : une ligne du suivi des paiements. */
 export type PaymentListItem = Payment & {
+  /** Numéro de la quittance, une fois le loyer soldé. */
+  receiptNumber: string | null;
+  /** Document de la quittance ou du reçu (type RECEIPT), s'il a été émis. */
+  receiptDocumentId: string | null;
   lease: {
     id: string;
     paymentReference: string;

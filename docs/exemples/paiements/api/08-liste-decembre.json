@@ -1,0 +1,85 @@
+{
+  "requête": {
+    "méthode": "GET",
+    "route": "/companies/:companyId/payments?month=2026-12"
+  },
+  "statut": 200,
+  "réponse": {
+    "totals": {
+      "count": 2,
+      "dueCents": 17000,
+      "paidCents": 8500,
+      "remainingCents": 8500,
+      "lateCents": 8500,
+      "byStatus": {
+        "PENDING": 0,
+        "PARTIAL": 0,
+        "PAID": 1,
+        "LATE": 1
+      }
+    },
+    "items": [
+      {
+        "id": "ac0d157a-7707-4dec-834e-2d92b9f35176",
+        "kind": "RENT",
+        "period": "2026-12-01T00:00:00.000Z",
+        "dueDate": "2026-12-05T00:00:00.000Z",
+        "amountDueCents": 8500,
+        "amountPaidCents": 8500,
+        "status": "PAID",
+        "paidAt": "2026-12-04T00:00:00.000Z",
+        "method": "TRANSFER",
+        "receiptNumber": null,
+        "receiptDocumentId": null,
+        "lease": {
+          "id": "7d22d930-26a3-41c5-9f1e-fd194cf788fc",
+          "paymentReference": "LBX-A07",
+          "unit": {
+            "id": "1fd60bf4-90e1-4a31-b8bb-33cbe56379d8",
+            "reference": "A07",
+            "site": {
+              "id": "1ee7d7a5-0f66-40d1-b1c2-bcdc3c36ab88",
+              "name": "Les Box du Moulin"
+            }
+          },
+          "tenant": {
+            "id": "93e58ba4-5f38-4199-b6df-9198bf59ebd1",
+            "firstName": "Sophie",
+            "lastName": "Bernard"
+          }
+        }
+      },
+      {
+        "id": "d4f7ed44-9aaf-447f-a0c9-0fe5f8b6309c",
+        "kind": "RENT",
+        "period": "2026-12-01T00:00:00.000Z",
+        "dueDate": "2026-12-05T00:00:00.000Z",
+        "amountDueCents": 8500,
+        "amountPaidCents": 0,
+        "status": "LATE",
+        "paidAt": null,
+        "method": null,
+        "receiptNumber": null,
+        "receiptDocumentId": null,
+        "lease": {
+          "id": "9d8c1c5e-f40a-4f12-b980-bc59457b9828",
+          "paymentReference": "LBX-A03",
+          "unit": {
+            "id": "f1fc4d03-607f-48ad-9a0f-6968aec02930",
+            "reference": "A03",
+            "site": {
+              "id": "1ee7d7a5-0f66-40d1-b1c2-bcdc3c36ab88",
+              "name": "Les Box du Moulin"
+            }
+          },
+          "tenant": {
+            "id": "16840238-37df-47f9-bf7a-46524426fda3",
+            "firstName": "Thomas",
+            "lastName": "Leroy"
+          }
+        }
+      }
+    ],
+    "nextCursor": null
+  }
+}
