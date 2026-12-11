@@ -37,6 +37,7 @@ Au premier lancement, créer les tables : `docker compose exec api npm run db:de
 | Tests                         | `docker compose run --rm api npm test`                                                                                        |
 | Données de démonstration      | `docker compose exec api npm run db:seed`                                                                                     |
 | Tests d'intégration (base)    | `docker compose exec api npm run test:db` (base à part `loumybox_test`, créée au besoin : la démonstration n'est pas touchée) |
+| Parcours dans un navigateur   | `npm run e2e` (stack lancée ; une fois : `npx -w e2e playwright install chromium`), voir `docs/exemples/tests-bout-en-bout`   |
 | Lint, format, types (machine) | `npm run lint`, `npm run format`, `npm run typecheck`                                                                         |
 
 ## Comptes de démonstration

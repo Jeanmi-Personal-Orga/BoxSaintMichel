@@ -16,6 +16,7 @@ COPY --chown=node:node apps/web/package.json apps/web/
 COPY --chown=node:node apps/mobile/package.json apps/mobile/
 COPY --chown=node:node packages/shared/package.json packages/shared/
 COPY --chown=node:node packages/config/package.json packages/config/
+COPY --chown=node:node e2e/package.json e2e/
 RUN npm ci
 
 # Développement : le code est monté depuis la machine, next dev recharge à chaque modification.
