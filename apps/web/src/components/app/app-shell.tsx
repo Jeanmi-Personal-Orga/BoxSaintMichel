@@ -46,7 +46,8 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { sectionOf } from '@/lib/navigation';
-import { useApplications, usePayments, useSites, useTenants } from '@/lib/queries';
+import { parisMonth } from '@/lib/format';
+import { useApplications, useDashboard, usePayments, useSites, useTenants } from '@/lib/queries';
 import { useCompany, useSignOut } from '@/lib/session';
 
 type NavItem = { href: string; label: string; icon: LucideIcon; count?: number };
@@ -58,7 +59,9 @@ function useNavCounts() {
   const tenants = useTenants(company.id);
   const applications = useApplications(company.id);
   const late = usePayments(company.id, { status: 'LATE', limit: '1' });
+  const dashboard = useDashboard(company.id, parisMonth());
   return {
+    todo: dashboard.data?.todo.length,
     units: sites.data?.reduce((sum, s) => sum + s.unitCounts.total, 0),
     applications: applications.data?.filter((a) => a.status === 'PENDING').length,
     late: late.data?.totals.count,
@@ -69,7 +72,7 @@ function useNavCounts() {
 function useNavGroups(): { label?: string; items: NavItem[] }[] {
   const counts = useNavCounts();
   return [
-    { items: [{ href: '', label: 'Tableau de bord', icon: LayoutDashboard }] },
+    { items: [{ href: '', label: 'Tableau de bord', icon: LayoutDashboard, count: counts.todo }] },
     {
       label: 'Gestion',
       items: [

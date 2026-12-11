@@ -16,8 +16,11 @@ type UnitRef = { id: string; reference: string };
 /** Ligne « À traiter », du plus urgent au moins urgent. */
 export type DashboardTodo =
   | {
+      /** Retards d'un même bail, regroupés : `id` et `dueDate` sont ceux du plus ancien. */
       kind: 'LATE_PAYMENT';
       id: string;
+      /** Nombre d'échéances en retard sur ce bail. */
+      payments: number;
       tenant: Person;
       unit: UnitRef;
       siteName: string;

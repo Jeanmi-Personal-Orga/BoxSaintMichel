@@ -59,6 +59,35 @@ export function sortTodo(items: DashboardTodo[]) {
   return [...items].sort((a, b) => rank[a.kind] - rank[b.kind] || key(a) - key(b));
 }
 
+type LateTodo = Extract<DashboardTodo, { kind: 'LATE_PAYMENT' }>;
+
+/**
+ * Un seul « à traiter » par bail : les échéances en retard (lues de la plus ancienne à la plus
+ * récente) s'additionnent ; le retard compté est celui de la plus ancienne, la relance la plus
+ * récente est retenue.
+ */
+export function groupLateByLease(rows: (Omit<LateTodo, 'payments'> & { leaseId: string })[]) {
+  const byLease = new Map<string, LateTodo>();
+  for (const { leaseId, ...row } of rows) {
+    const seen = byLease.get(leaseId);
+    if (!seen) {
+      byLease.set(leaseId, { ...row, payments: 1 });
+      continue;
+    }
+    seen.payments += 1;
+    seen.remainingCents += row.remainingCents;
+    if (row.daysLate > seen.daysLate) {
+      seen.id = row.id;
+      seen.dueDate = row.dueDate;
+      seen.daysLate = row.daysLate;
+    }
+    if (row.lastReminderAt && (!seen.lastReminderAt || row.lastReminderAt > seen.lastReminderAt)) {
+      seen.lastReminderAt = row.lastReminderAt;
+    }
+  }
+  return [...byLease.values()];
+}
+
 const KIND_ORDER: CalendarKind[] = ['DUE', 'VISIT', 'REMINDER', 'LEASE_END'];
 
 /** Jours marqués du calendrier : un jour par date, chaque sorte une fois, dans l'ordre de la légende. */

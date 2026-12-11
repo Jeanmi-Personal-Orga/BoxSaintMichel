@@ -17,6 +17,8 @@ const tokens = {} as Record<Who, string>;
 let companyId = '';
 let siteA = '';
 let lateId = '';
+let olderLateId = '';
+let otherLateId = '';
 let applicationId = '';
 let visitSoonId = '';
 let visitLaterId = '';
@@ -111,7 +113,9 @@ beforeAll(async () => {
   if (hasUpcoming) await pay(l2.id, lastOfMonth, 'PENDING'); // à venir
   await pay(l2.id, monthStart, 'PAID', 8500, 'DEPOSIT'); // dépôt : hors loyers
   // Loyer d'un autre mois, en retard : à traiter, mais hors loyers du mois.
-  await pay(l2.id, addMonths(monthStart, -1), 'LATE');
+  otherLateId = (await pay(l2.id, addMonths(monthStart, -1), 'LATE')).id;
+  // Second retard sur le bail de Leroy, plus ancien : une seule ligne pour ce bail.
+  olderLateId = (await pay(l1.id, addMonths(monthStart, -2), 'LATE')).id;
 
   applicationId = (
     await prisma.application.create({
@@ -181,19 +185,25 @@ describe('tableau de bord', () => {
       'VISIT',
       'APPLICATION',
     ]);
-    const thisMonth = todo.find((t) => t.id === lateId)!;
-    expect(thisMonth).toMatchObject({
+    // Un « à traiter » par bail : Leroy (deux retards, le plus ancien compte), puis Bernard.
+    expect(todo[0]).toMatchObject({
       kind: 'LATE_PAYMENT',
-      remainingCents: 7500,
+      id: olderLateId,
+      payments: 2,
+      remainingCents: 7500 + 8500,
       unit: { reference: 'A1' },
       siteName: 'Moulin',
       tenant: { lastName: 'Leroy' },
       method: 'TRANSFER',
-      daysLate: Math.round((today.getTime() - monthStart.getTime()) / DAY),
+      daysLate: Math.round((today.getTime() - addMonths(monthStart, -2).getTime()) / DAY),
       lastReminderAt: today.toISOString(),
     });
-    // Le retard du mois précédent est plus ancien : il passe devant.
-    expect(todo[1]!.id).toBe(lateId);
+    expect(todo[1]).toMatchObject({
+      id: otherLateId,
+      payments: 1,
+      tenant: { lastName: 'Bernard' },
+    });
+    expect(todo.some((t) => t.id === lateId)).toBe(false);
     // Visites à confirmer, même au-delà du mois ; la confirmée et l'annulée n'y sont pas.
     expect(todo.slice(2, 4).map((t) => t.id)).toEqual([visitSoonId, visitLaterId]);
     expect(todo[4]).toMatchObject({

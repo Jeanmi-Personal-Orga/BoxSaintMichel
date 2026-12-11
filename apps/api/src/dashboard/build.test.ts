@@ -1,6 +1,6 @@
 import type { DashboardTodo } from '@loumybox/shared';
 import { describe, expect, it } from 'vitest';
-import { calendarDays, parisDay, rentBuckets, sortTodo } from './build.ts';
+import { calendarDays, groupLateByLease, parisDay, rentBuckets, sortTodo } from './build.ts';
 
 const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
 
@@ -52,6 +52,7 @@ describe('à traiter', () => {
   const late = (id: string, daysLate: number): DashboardTodo => ({
     kind: 'LATE_PAYMENT',
     id,
+    payments: 1,
     tenant: person,
     unit,
     siteName: 'S',
@@ -89,6 +90,41 @@ describe('à traiter', () => {
       late('r2', 40),
     ]);
     expect(sorted.map((t) => t.id)).toEqual(['r2', 'r1', 'v1', 'v2', 'd1', 'd2']);
+  });
+});
+
+describe('retards regroupés par bail', () => {
+  const row = (leaseId: string, id: string, daysLate: number, lastReminderAt: string | null) => ({
+    kind: 'LATE_PAYMENT' as const,
+    leaseId,
+    id,
+    tenant: { id: 't', firstName: 'A', lastName: 'B' },
+    unit: { id: 'u', reference: 'A03' },
+    siteName: 'S',
+    remainingCents: 8500,
+    dueDate: `d-${id}`,
+    daysLate,
+    method: 'TRANSFER' as const,
+    lastReminderAt,
+  });
+
+  it('additionne les restes, garde le retard le plus ancien et la relance la plus récente', () => {
+    const grouped = groupLateByLease([
+      row('L1', 'nov', 36, '2026-11-20T08:00:00.000Z'),
+      row('L2', 'autre', 6, null),
+      row('L1', 'dec', 6, '2026-12-10T08:00:00.000Z'),
+    ]);
+    expect(grouped).toHaveLength(2);
+    expect(grouped[0]).toMatchObject({
+      id: 'nov',
+      dueDate: 'd-nov',
+      payments: 2,
+      remainingCents: 17000,
+      daysLate: 36,
+      lastReminderAt: '2026-12-10T08:00:00.000Z',
+    });
+    expect(grouped[0]).not.toHaveProperty('leaseId');
+    expect(grouped[1]).toMatchObject({ id: 'autre', payments: 1 });
   });
 });
 

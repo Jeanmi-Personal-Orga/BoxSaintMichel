@@ -11,6 +11,7 @@ import { parisToday } from '../dates.ts';
 import {
   calendarDays,
   daysBetween,
+  groupLateByLease,
   isoDay,
   parisDay,
   rentBuckets,
@@ -87,6 +88,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
         where: { ...ofCompany, status: 'LATE' },
         select: {
           id: true,
+          leaseId: true,
           dueDate: true,
           amountDueCents: true,
           amountPaidCents: true,
@@ -139,17 +141,16 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
         },
         orderBy: { startsAt: 'asc' },
       }),
-      // Échéances non soldées du calendrier et des sept prochains jours.
+      // Échéances du calendrier (toutes) et des sept prochains jours (non soldées).
       prisma.payment.findMany({
         where: {
           ...ofCompany,
-          status: { in: ['PENDING', 'PARTIAL'] },
           dueDate: {
             gte: new Date(Math.min(calStart.getTime(), today.getTime())),
             lt: new Date(Math.max(calEnd.getTime(), weekEnd.getTime() + DAY)),
           },
         },
-        select: { dueDate: true, amountDueCents: true, amountPaidCents: true },
+        select: { status: true, dueDate: true, amountDueCents: true, amountPaidCents: true },
       }),
       prisma.reminder.findMany({
         where: {
@@ -194,22 +195,25 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
     const free = new Map(freeUnits.map((f) => [f.siteId, f._count]));
 
     const todo: DashboardTodo[] = [
-      ...latePayments.map((p) => ({
-        kind: 'LATE_PAYMENT' as const,
-        id: p.id,
-        tenant: {
-          id: p.lease.tenant.id,
-          firstName: p.lease.tenant.firstName,
-          lastName: p.lease.tenant.lastName,
-        },
-        unit: { id: p.lease.unit.id, reference: p.lease.unit.reference },
-        siteName: p.lease.unit.site.name,
-        remainingCents: p.amountDueCents - p.amountPaidCents,
-        dueDate: p.dueDate.toISOString(),
-        daysLate: daysBetween(p.dueDate, today),
-        method: p.lease.tenant.paymentPreference,
-        lastReminderAt: p.reminders[0]?.sentAt.toISOString() ?? null,
-      })),
+      ...groupLateByLease(
+        latePayments.map((p) => ({
+          kind: 'LATE_PAYMENT' as const,
+          leaseId: p.leaseId,
+          id: p.id,
+          tenant: {
+            id: p.lease.tenant.id,
+            firstName: p.lease.tenant.firstName,
+            lastName: p.lease.tenant.lastName,
+          },
+          unit: { id: p.lease.unit.id, reference: p.lease.unit.reference },
+          siteName: p.lease.unit.site.name,
+          remainingCents: p.amountDueCents - p.amountPaidCents,
+          dueDate: p.dueDate.toISOString(),
+          daysLate: daysBetween(p.dueDate, today),
+          method: p.lease.tenant.paymentPreference,
+          lastReminderAt: p.reminders[0]?.sentAt.toISOString() ?? null,
+        })),
+      ),
       ...visitsToConfirm.map((v) => ({
         kind: 'VISIT' as const,
         id: v.id,
@@ -241,7 +245,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
     const dueByDay = new Map<string, { count: number; remainingCents: number }>();
     for (const p of dueRows) {
       const d = isoDay(p.dueDate);
-      if (!inWeek(d)) continue;
+      if (!inWeek(d) || (p.status !== 'PENDING' && p.status !== 'PARTIAL')) continue;
       const entry = dueByDay.get(d) ?? { count: 0, remainingCents: 0 };
       entry.count += 1;
       entry.remainingCents += p.amountDueCents - p.amountPaidCents;

@@ -39,6 +39,8 @@ const modeOf = (p: PaymentListItem) =>
   PAYMENT_METHODS[p.method ?? p.lease.tenant.paymentPreference];
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+/** Filtre lu dans l'adresse (liens du tableau de bord) : ?statut=retard. */
+const FROM_URL: Record<string, Filter> = { paye: 'PAID', attente: 'WAITING', retard: 'LATE' };
 
 function Indicator({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
@@ -60,11 +62,12 @@ export default function PaymentsPage() {
   const editable = canEdit(company);
   const router = useRouter();
   const pathname = usePathname();
-  const asked = useSearchParams().get('mois') ?? '';
+  const params = useSearchParams();
+  const asked = params.get('mois') ?? '';
   const month = MONTH.test(asked) ? asked : parisMonth();
   const query = useMonthPayments(company.id, month);
-  const [filter, setFilter] = useState<Filter>('ALL');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>(FROM_URL[params.get('statut') ?? ''] ?? 'ALL');
+  const [openId, setOpenId] = useState<string | null>(params.get('paiement'));
 
   const items = useMemo(() => [...(query.data?.items ?? [])].sort(byUrgency), [query.data]);
   const shown = items.filter((p) => matches(filter, p));
