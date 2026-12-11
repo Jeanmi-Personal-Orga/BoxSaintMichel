@@ -1,42 +1,66 @@
 # Loumybox — Sommaire et contrôle avant développement
 
-Tous les documents nécessaires au développement existent et sont cohérents entre eux : la phase 2 peut démarrer le Jan 4, 2027, une fois les maquettes Figma validées et le contrat signé.
+État au 11 décembre 2026.
+
+- **Documents** : tous ceux qui servent au développement sont dans `docs/` et cohérents entre eux.
+- **Maquettes Figma** : faites et validées. Elles couvrent 9 parcours, en version téléphone et web.
+- **Version web** : développée (tickets W1 à W13, E1 à E3, M4).
+- **Application mobile** : reprend une fois la version web terminée.
 
 ## Les documents
 
 | Domaine | Document | Rôle | État |
 | --- | --- | --- | --- |
-| Produit | Doc | Vision, cibles, périmètre V1, parcours, écrans | Prêt |
-| Design | Doc | Couleurs, typographie, composants, mobile, responsive | Prêt ; couleurs des statuts et police des titres à valider sur les maquettes |
-| Design | Doc | Ton, vocabulaire, textes, emails | Prêt |
-| Technique | Doc | Stack, Raspberry Pi, Dokploy, Docker, déploiement, sécurité | Prêt ; mode d'accès Internet à trancher |
-| Technique | Doc | 18 tables (dont visites et documents demandés), rôles, statuts, schéma Prisma validé | Prêt |
-| Technique | Doc | Routes, droits, webhooks, tâches planifiées | Prêt |
-| Technique | Doc | Cycle des échéances, quittances, Stripe pour la phase 3 | Prêt |
-| Organisation | Doc | 42 tâches : 50 jours au devis (janvier à juin 2027) et 16 jours ajoutés par les maquettes, à couvrir par un avenant ; onglet de rappel pour la phase 3 web | Prêt |
-| Juridique | Doc | Mentions légales, CGU, confidentialité, bail de box | Prêt pour la bêta ; relecture juriste avant le lancement public |
-| Juridique | Doc | Propriété du code, licence, sous-traitance RGPD | À valider et signer |
-| Gestion | Doc | Devis DEV-2026-003 à 006 | Devis 1 signé ; devis 2 à envoyer |
-| Gestion | Doc | FAC-2026-002 et 003 | Novembre émise ; décembre le 31/12 |
+| Produit | [Vue d'ensemble](Vue%20d'ensemble.md) | Le projet en une page : pour qui, quoi, phases | Prêt |
+| Produit | [Fiche de brainstorming V1 Box](Loumybox%20—%20Fiche%20de%20brainstorming%20V1%20Box.md) | Vision, cibles, périmètre V1, parcours, règles validées sur les maquettes | Prêt |
+| Design | [Maquettes Figma](https://www.figma.com/design/TnYi8mLjGVmCwtTASWujIW/Loumybox) | 9 parcours en prototype cliquable, écrans téléphone et web | Validées ; le site les suit |
+| Design | [Charte graphique](Loumybox%20—%20Charte%20graphique.md) | Couleurs, typographie, composants, mobile, responsive | Prêt |
+| Design | [Charte éditoriale](Loumybox%20—%20Charte%20éditoriale.md) | Ton, vocabulaire, textes, emails | Prêt |
+| Technique | [Charte technique](Loumybox%20—%20Charte%20technique.md) | Stack, Raspberry Pi, Dokploy, Docker, déploiement, sécurité | Prêt ; mode d'accès Internet à trancher (#4) |
+| Technique | [Modèle de données](Loumybox%20—%20Modèle%20de%20données.md) | Tables (dont visites et documents demandés), rôles, statuts, schéma Prisma | Prêt ; appliqué dans `apps/api/prisma` |
+| Technique | [Spécification de l'API](Loumybox%20—%20Spécification%20de%20l'API.md) | Routes, droits, webhooks, tâches planifiées | Prêt ; résumé du code dans [`api.md`](../api.md) |
+| Technique | [Paiements](Loumybox%20—%20Paiements.md) | Cycle des échéances, quittances, Stripe pour la phase 3 | Prêt |
+| Technique | [`architecture.md`](../architecture.md) | Le code tel qu'il est : dépôt, parcours d'une requête, sécurité, CI | Prêt |
+| Organisation | [Backlog phase 2](Loumybox%20—%20Backlog%20phase%202.xlsx) | 42 tâches : 50 jours au devis, plus 16 jours ajoutés par les maquettes (avenant) ; onglet de rappel pour la phase 3 | Prêt ; suivi dans les tickets GitHub |
+| Juridique | [Contrat avec SCI Loumie](Loumybox%20—%20Contrat%20avec%20SCI%20Loumie.pdf) | Propriété du code, licence, sous-traitance RGPD | À valider et signer |
+
+**Documents hors du dépôt** : ces pièces n'ont pas leur place dans un dépôt de code et sont conservées à part.
+
+- **Documents légaux** (mentions légales, CGU, confidentialité, bail de box) : prêts pour la bêta. Une relecture par un juriste est prévue avant le lancement public, et ils seront ajoutés au site avec le ticket V1 (#44).
+- **Devis et factures** (DEV-2026-003 à 006, FAC-2026-002 et 003) : documents de gestion.
 
 ## Cohérence vérifiée
 
 | Point vérifié | Résultat |
 | --- | --- |
 | Jours du backlog et du devis de la phase 2 | 50 jours dans les deux, bloc par bloc |
-| Relances (modèle de données, API, charte éditoriale, paiements) | 5, 15 et 30 jours partout |
+| Relances (modèle de données, API, charte éditoriale, paiements, code) | 5, 15 et 30 jours partout |
 | Éditeur et hébergeur (documents légaux, contrat) | Valentin Rousseau EI partout |
-| Paiements en bêta | Simulés, sans donnée bancaire : RIB retiré de la phase 2 dans l'API et le backlog |
-| Référence de virement par bail | Ajoutée au modèle de données et au schéma Prisma (revalidé) |
+| Paiements en bêta | Simulés, sans donnée bancaire : RIB retiré de la phase 2 dans l'API, le backlog et l'écran des pièces demandées |
+| Référence de virement par bail | Dans le modèle de données, le schéma Prisma et l'API (`LBX-<box>`) |
 | Prestataire de paiement | Stripe dans la charte technique et le document Paiements |
-| Numéros de devis et factures | Suite continue avec ceux du projet Notys |
+| Routes de l'API | 100 routes dans le code, toutes dans la spécification. Manquent `PATCH /me` (profil du propriétaire, à écrire) et les routes de la phase 3. Écarts listés dans `api.md` |
+| Données de démonstration | Identiques aux maquettes web (`npm run db:seed`, rapport M4) |
 
-## Reste à faire avant le 4 janvier 2027
+## Avancement
 
-- [ ] Créer les maquettes Figma (7 écrans clés, prompt prêt) et les faire valider par SCI Loumie
-- [ ] Valider les règles proposées : relances à 5, 15 et 30 jours, expiration des demandes à 7 jours, préavis du contrat
+Chaque tâche terminée a son rapport dans [`docs/rapport`](rapport), avec des captures d'écran. Ses exemples réels (JSON, PDF, emails) sont dans [`docs/exemples`](exemples).
+
+| Bloc | Tâches | État |
+| --- | --- | --- |
+| Socle | M1 monorepo, M2 schéma Prisma, M4 données de démo | Fait |
+| API | A1 à A6 (comptes, sociétés, sites, locataires, baux, documents), P1 à P4 (échéances, paiements, quittances, relances) | Fait |
+| Web | W1 à W13 (socle, sites et box, demandes, fiche box, paiements, tableau de bord, prise en main, page publique, espace candidat, réglages, portail locataire, emails rangés, tests de bout en bout) | Fait |
+| Emails | E1 envoi (mise en page, DKIM), E2 et E3 emails sur les fiches | Fait |
+| Mobile | B1, B2 faits ; B3, O1 à O7, L1 à L4, V1 à V8, D1 à D3 | En pause jusqu'à la fin du web |
+
+## Reste à faire
+
+- [x] Créer les maquettes Figma et les faire valider par SCI Loumie
+- [x] Mettre à jour `api.md` et `architecture.md` du dépôt à partir de ces documents (#8)
+- [ ] Écrire `PATCH /me` et rendre modifiable la page « Mon compte » du propriétaire (écart relevé dans `api.md`)
+- [ ] Valider les règles proposées : relances à 5, 15 et 30 jours, expiration des demandes à 7 jours, préavis du contrat (#7)
 - [ ] Signer le contrat avec SCI Loumie, puis envoyer le devis DEV-2026-004 (phase 2)
-- [ ] Choisir l'accès Internet du Raspberry Pi : ouverture de ports pour la bêta, puis Cloudflare Tunnel
-- [ ] Réserver le domaine loumybox.fr et choisir le service d'emails
-- [ ] Préparer le Raspberry Pi (SSD, Ubuntu Server, Dokploy) et le compte Apple Developer
-- [ ] Mettre à jour `api.md` et `architecture.md` du dépôt à partir de ces documents
+- [ ] Choisir l'accès Internet du Raspberry Pi : ouverture de ports pour la bêta, puis Cloudflare Tunnel (#4)
+- [ ] Réserver le domaine loumybox.fr et choisir le service d'emails (#5)
+- [ ] Préparer le Raspberry Pi (SSD, Ubuntu Server, Dokploy) et le compte Apple Developer (#6)

@@ -1,0 +1,115 @@
+# Associée (PARTNER) de CFVSCI : lecture des sites, autorisée
+HTTP 200
+{
+  "items": [
+    {
+      "id": "d191f418-f811-4ae1-9eb9-69e1421a3717",
+      "companyId": "a2f4fdba-6656-4843-9b77-3f7ecfcc600b",
+      "name": "Box Saint-Michel",
+      "address": "3 avenue Saint-Michel",
+      "photoKey": null,
+      "rentalMode": "REQUEST",
+      "publicSlug": "box-saint-michel",
+      "isPublic": true,
+      "description": null,
+      "createdAt": "2026-12-11T22:01:30.368Z",
+      "updatedAt": "2026-12-11T22:01:30.368Z",
+      "unitCounts": {
+        "FREE": 3,
+        "PENDING": 2,
+        "OCCUPIED": 19,
+        "total": 24
+      }
+    }
+  ],
+  "nextCursor": null
+}
+
+# Associée (PARTNER) de CFVSCI : création d'un site, refusée (403)
+HTTP 403
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Votre rôle dans cette société ne permet pas cette action."
+  }
+}
+
+# Locataire (Sophie Bernard) sur une route de société : 404, la société n'est pas révélée
+HTTP 404
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Société introuvable."
+  }
+}
+
+# Sans jeton : 401
+HTTP 401
+{
+  "error": {
+    "code": "UNAUTHORIZED",
+    "message": "Connexion requise."
+  }
+}
+
+# Données invalides : 400
+HTTP 400
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Données invalides.",
+    "details": [
+      {
+        "path": "name",
+        "message": "Trop petit : chaîne de caractères doit avoir >=1 caractères"
+      },
+      {
+        "path": "address",
+        "message": "Entrée invalide : chaîne de caractères attendu, indéfini reçu"
+      }
+    ]
+  }
+}
+
+# Portail locataire de Sophie Bernard : ses baux
+HTTP 200
+{
+  "items": [
+    {
+      "id": "d7f02d60-d277-42dd-aebc-44dd9ef44fec",
+      "status": "ACTIVE",
+      "startDate": "2025-03-01",
+      "endDate": null,
+      "monthlyRentCents": 8500,
+      "depositCents": 8500,
+      "paymentDay": 5,
+      "paymentReference": "LBX-A07",
+      "signedAt": "2025-03-01T00:00:00.000Z",
+      "paymentPreference": "DIRECT_DEBIT",
+      "firstPaymentReceived": true,
+      "accessCode": "2580#",
+      "unit": {
+        "reference": "A07",
+        "areaM2": 8,
+        "site": {
+          "name": "Les Box du Moulin",
+          "address": "12 rue du Moulin",
+          "publicSlug": "les-box-du-moulin",
+          "isPublic": true
+        }
+      },
+      "company": {
+        "name": "ABCSCI",
+        "contact": {
+          "name": "Claire Martin",
+          "email": "proprietaire@demo.loumybox.fr",
+          "phone": null
+        },
+        "bank": null
+      },
+      "nextPayment": null
+    }
+  ],
+  "nextCursor": null
+}
+

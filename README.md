@@ -1,7 +1,7 @@
 # Loumybox
 
 Gestion de box de stockage : application mobile propriétaire et locataire (Expo), API (Fastify + Prisma)
-et site web (Next.js), dans un monorepo npm. La documentation du projet est dans [`docs/`](docs/).
+et site web (Next.js), dans un monorepo npm. La documentation du projet est dans [`docs/`](docs/) ; le code est résumé dans [`architecture.md`](architecture.md) et l'API dans [`api.md`](api.md).
 
 ## Démarrer
 
