@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Mail, Pencil, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -65,6 +65,12 @@ export default function UnitPage() {
           action={
             editable ? (
               <>
+                <Button variant="outline" asChild>
+                  <Link href={`/gestion/${company.id}/documents?box=${unit.id}`}>
+                    <Mail aria-hidden strokeWidth={1.5} />
+                    Emails
+                  </Link>
+                </Button>
                 <Button variant="outline" onClick={() => setPanel('edit')}>
                   <Pencil aria-hidden strokeWidth={1.5} />
                   Modifier le box

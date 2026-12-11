@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Mail, Pencil, Phone } from 'lucide-react';
+import { ArrowLeft, Inbox, Mail, Pencil, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -78,10 +78,18 @@ export default function TenantPage() {
           }
           action={
             editable ? (
-              <Button variant="outline" onClick={() => setEditing(true)}>
-                <Pencil aria-hidden strokeWidth={1.5} />
-                Modifier la fiche
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" asChild>
+                  <Link href={`${base}/documents?locataire=${t.id}`}>
+                    <Inbox aria-hidden strokeWidth={1.5} />
+                    Emails
+                  </Link>
+                </Button>
+                <Button variant="outline" onClick={() => setEditing(true)}>
+                  <Pencil aria-hidden strokeWidth={1.5} />
+                  Modifier la fiche
+                </Button>
+              </div>
             ) : null
           }
         />
