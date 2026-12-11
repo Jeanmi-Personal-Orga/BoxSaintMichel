@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "DOCUMENT_EXPIRED",
+    "message": "Cette pièce a expiré. Envoyez une pièce en cours de validité, ou le récépissé de renouvellement.",
+    "details": [
+      {
+        "path": "validUntil",
+        "message": "Cette pièce a expiré. Envoyez une pièce en cours de validité, ou le récépissé de renouvellement."
+      }
+    ]
+  }
+}

@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { emailSchema } from './auth.ts';
+import type {
+  CandidateDocument,
+  CandidateDocumentRequest,
+  DocumentRequirement,
+} from './documents.ts';
 import type { Payment } from './leases.ts';
 
 /** Pas de prélèvement pendant la bêta : il demande un RIB, et aucune donnée bancaire n'est collectée. */
@@ -151,6 +156,10 @@ export type ApplicationDetail = Application & {
     validUntil: string | null;
     createdAt: string;
   }[];
+  /** Pièces redemandées au candidat, la plus récente d'abord. */
+  documentRequests: CandidateDocumentRequest[];
+  /** Pièces demandées par le site, la pièce d'identité en tête. */
+  askedDocuments: DocumentRequirement[];
 };
 
 /** Réponse à une demande déposée depuis la page publique. */
@@ -191,6 +200,14 @@ export type CandidateApplication = {
     contact: { name: string; email: string } | null;
     /** IBAN et BIC, pour un virement, une fois le bail créé. */
     bank: { iban: string; bic: string | null } | null;
+  };
+  /** Pièces demandées par le site, déposées et redemandées. */
+  documents: {
+    asked: DocumentRequirement[];
+    /** Date de l'accord « documents transmis au propriétaire », au premier dépôt. */
+    consentAt: string | null;
+    items: CandidateDocument[];
+    requests: CandidateDocumentRequest[];
   };
   /** Bail brouillon puis actif, une fois la demande acceptée. */
   lease: {

@@ -8,6 +8,7 @@ import {
   releaseUnitIfIdle,
   scheduleDocumentDeletion,
 } from '../applications/lifecycle.ts';
+import { askedDocuments } from '../applications/documents.ts';
 import { config } from '../config.ts';
 import { decrypt } from '../crypto.ts';
 import { parisToday } from '../dates.ts';
@@ -131,7 +132,28 @@ export const applicationRoutes: FastifyPluginAsync<{
         },
         orderBy: { createdAt: 'asc' },
       });
-      return { ...withExpiry(application), documents };
+      const requests = await prisma.documentRequest.findMany({
+        where: { applicationId },
+        select: {
+          id: true,
+          documentType: true,
+          reason: true,
+          message: true,
+          dueAt: true,
+          status: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      const asked = await askedDocuments(prisma, application.unit.site.id);
+      return {
+        ...withExpiry(application),
+        documents: documents.map((d) => ({
+          ...d,
+          validUntil: d.validUntil ? d.validUntil.toISOString().slice(0, 10) : null,
+        })),
+        documentRequests: requests,
+        askedDocuments: asked,
+      };
     },
   );
 
@@ -155,7 +177,7 @@ export const applicationRoutes: FastifyPluginAsync<{
           throw new AppError(
             409,
             'DOCUMENTS_NOT_VALIDATED',
-            `${unvalidated} pièce${unvalidated > 1 ? 's' : ''} du candidat ${unvalidated > 1 ? 'ne sont pas validées' : "n'est pas validée"}. Validez-les avant d'accepter la demande.`,
+            `${unvalidated} pièce${unvalidated > 1 ? 's' : ''} du candidat ${unvalidated > 1 ? 'ne sont pas validées' : "n'est pas validée"}. Validez-${unvalidated > 1 ? 'les' : 'la'} avant d'accepter la demande.`,
           );
         }
         const now = new Date();
@@ -249,7 +271,32 @@ export const applicationRoutes: FastifyPluginAsync<{
         usage: true,
         createdAt: true,
         decidedAt: true,
+        documentsConsentAt: true,
         unitId: true,
+        documents: {
+          where: { reviewStatus: { not: null } },
+          select: {
+            id: true,
+            type: true,
+            reviewStatus: true,
+            validUntil: true,
+            mimeType: true,
+            sizeBytes: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'asc' },
+        },
+        documentRequests: {
+          select: {
+            id: true,
+            documentType: true,
+            reason: true,
+            message: true,
+            dueAt: true,
+            status: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        },
         tenant: {
           select: { id: true, firstName: true, lastName: true, paymentPreference: true },
         },
@@ -262,6 +309,7 @@ export const applicationRoutes: FastifyPluginAsync<{
             depositCents: true,
             site: {
               select: {
+                id: true,
                 name: true,
                 address: true,
                 publicSlug: true,
@@ -313,55 +361,72 @@ export const applicationRoutes: FastifyPluginAsync<{
             },
             orderBy: { createdAt: 'desc' },
           });
-    const items = applications.map(({ unitId, tenant, unit, ...a }) => {
-      const { company, ...site } = unit.site;
-      const owner = company.memberships[0]?.user ?? null;
-      const lease =
-        a.status === 'ACCEPTED'
-          ? (leases.find((l) => l.unitId === unitId && l.tenantId === tenant.id) ?? null)
-          : null;
-      return {
-        ...withExpiry(a),
-        paymentPreference: tenant.paymentPreference,
-        tenant: { firstName: tenant.firstName, lastName: tenant.lastName },
-        unit: {
-          id: unit.id,
-          reference: unit.reference,
-          areaM2: unit.areaM2 === null ? null : Number(unit.areaM2),
-          monthlyRentCents: unit.monthlyRentCents,
-          depositCents: unit.depositCents,
-          site,
-        },
-        company: {
-          name: company.name,
-          // Coordonnées bancaires pour un virement, une fois le bail créé.
-          bank:
-            lease && tenant.paymentPreference === 'TRANSFER' && company.ibanEncrypted
-              ? { iban: decrypt(company.ibanEncrypted), bic: company.bic }
+    const siteIds = [...new Set(applications.map((a) => a.unit.site.id))];
+    const asked = new Map(
+      await Promise.all(siteIds.map(async (id) => [id, await askedDocuments(prisma, id)] as const)),
+    );
+    const items = applications.map(
+      ({ unitId, tenant, unit, documents, documentRequests, documentsConsentAt, ...a }) => {
+        const { company, id: siteId, ...site } = unit.site;
+        const owner = company.memberships[0]?.user ?? null;
+        const lease =
+          a.status === 'ACCEPTED'
+            ? (leases.find((l) => l.unitId === unitId && l.tenantId === tenant.id) ?? null)
+            : null;
+        return {
+          ...withExpiry(a),
+          paymentPreference: tenant.paymentPreference,
+          tenant: { firstName: tenant.firstName, lastName: tenant.lastName },
+          unit: {
+            id: unit.id,
+            reference: unit.reference,
+            areaM2: unit.areaM2 === null ? null : Number(unit.areaM2),
+            monthlyRentCents: unit.monthlyRentCents,
+            depositCents: unit.depositCents,
+            site,
+          },
+          company: {
+            name: company.name,
+            // Coordonnées bancaires pour un virement, une fois le bail créé.
+            bank:
+              lease && tenant.paymentPreference === 'TRANSFER' && company.ibanEncrypted
+                ? { iban: decrypt(company.ibanEncrypted), bic: company.bic }
+                : null,
+            contact: owner
+              ? { name: `${owner.firstName} ${owner.lastName}`, email: owner.email }
               : null,
-          contact: owner
-            ? { name: `${owner.firstName} ${owner.lastName}`, email: owner.email }
-            : null,
-        },
-        lease: lease && {
-          id: lease.id,
-          status: lease.status,
-          startDate: lease.startDate.toISOString().slice(0, 10),
-          monthlyRentCents: lease.monthlyRentCents,
-          depositCents: lease.depositCents,
-          paymentDay: lease.paymentDay,
-          paymentReference: lease.paymentReference,
-          signatureMode: lease.signatureMode,
-          signedAt: lease.signedAt,
-          firstPaymentReceived: lease._count.payments > 0,
-          // Le code n'est donné qu'une fois le bail actif et un premier paiement reçu.
-          accessCode:
-            lease.status === 'ACTIVE' && lease._count.payments > 0 && lease.unit.accessCodeEncrypted
-              ? decrypt(lease.unit.accessCodeEncrypted)
-              : null,
-        },
-      };
-    });
+          },
+          documents: {
+            asked: asked.get(siteId) ?? [],
+            consentAt: documentsConsentAt,
+            items: documents.map((d) => ({
+              ...d,
+              validUntil: d.validUntil ? d.validUntil.toISOString().slice(0, 10) : null,
+            })),
+            requests: documentRequests,
+          },
+          lease: lease && {
+            id: lease.id,
+            status: lease.status,
+            startDate: lease.startDate.toISOString().slice(0, 10),
+            monthlyRentCents: lease.monthlyRentCents,
+            depositCents: lease.depositCents,
+            paymentDay: lease.paymentDay,
+            paymentReference: lease.paymentReference,
+            signatureMode: lease.signatureMode,
+            signedAt: lease.signedAt,
+            firstPaymentReceived: lease._count.payments > 0,
+            // Le code n'est donné qu'une fois le bail actif et un premier paiement reçu.
+            accessCode:
+              lease.status === 'ACTIVE' &&
+              lease._count.payments > 0 &&
+              lease.unit.accessCodeEncrypted
+                ? decrypt(lease.unit.accessCodeEncrypted)
+                : null,
+          },
+        };
+      },
+    );
     return { items, nextCursor: null };
   });
 

@@ -1,3 +1,4 @@
+import type { DocumentRequirement } from './documents.ts';
 import { z } from 'zod';
 
 export const RENTAL_MODES = ['REQUEST', 'DIRECT'] as const;
@@ -145,6 +146,8 @@ export type PublicSite = {
   rentalMode: RentalMode;
   publicSlug: string;
   companyName: string;
+  /** Pièces demandées aux candidats ; la pièce d'identité en tête, toujours exigée. */
+  documents: DocumentRequirement[];
 };
 
 /** Box libre d'une page publique : jamais le locataire ni le code d'accès. */

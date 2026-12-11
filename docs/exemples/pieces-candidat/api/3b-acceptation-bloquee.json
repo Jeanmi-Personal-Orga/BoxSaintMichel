@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "DOCUMENTS_NOT_VALIDATED",
+    "message": "1 pièce du candidat n'est pas validée. Validez-la avant d'accepter la demande."
+  }
+}

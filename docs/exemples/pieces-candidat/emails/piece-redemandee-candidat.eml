@@ -1,0 +1,46 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <lucas.moreau+exemple1797005865850@demo.loumybox.fr>; Fri, 11 Dec 2026 16:17:45 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: lucas.moreau+exemple1797005865850@demo.loumybox.fr
+Subject: =?UTF-8?Q?Une_pi=C3=A8ce_est_=C3=A0_renvoyer_pour_?=
+ =?UTF-8?Q?le_box_B16?=
+Message-ID: <f5005fc3-5285-da31-70c7-0d1f63289967@loumybox.fr>
+Date: Fri, 11 Dec 2026 16:17:45 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-865b1340a755161f-Part_1"
+
+----_NmP-865b1340a755161f-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Pour votre demande du box B16 sur le site Box Saint-Michel, le =
+propri=C3=A9taire vous demande une nouvelle pi=C3=A8ce : justificatif de =
+domicile (illisible).
+
+Son message : =C2=AB La facture est coup=C3=A9e en =
+bas. =C2=BB
+
+Envoyez-la avant le 18 d=C3=A9cembre. Sans nouvelle pi=C3=A8ce=
+, la demande sera annul=C3=A9e.
+
+Envoyer la pi=C3=A8ce : =
+http://localhost:3000/espace/demandes/907c04fd-73cd-4531-a87a-af67e70430f1/=
+pieces
+
+----_NmP-865b1340a755161f-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Pour votre demande du box B16 sur le site Box Saint-Michel, le =
+propri=C3=A9taire vous demande une nouvelle pi=C3=A8ce : justificatif de =
+domicile (illisible).</p>
+<p>Son message : =C2=AB La facture est =
+coup=C3=A9e en bas. =C2=BB</p>
+<p>Envoyez-la avant le 18 d=C3=A9cembre. =
+Sans nouvelle pi=C3=A8ce, la demande sera annul=C3=A9e.</p>
+<p><a href=3D"http://localhost:3000/espace/demandes/907c04fd-73cd-4531-a87a=
+-af67e70430f1/pieces">Envoyer la pi=C3=A8ce</a></p>
+----_NmP-865b1340a755161f-Part_1--

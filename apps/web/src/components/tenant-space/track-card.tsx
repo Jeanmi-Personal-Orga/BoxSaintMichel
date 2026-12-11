@@ -2,7 +2,8 @@
 
 import type { CandidateApplication } from '@loumybox/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { KeyRound } from 'lucide-react';
+import { DOCUMENT_TYPE_LABELS } from '@loumybox/shared';
+import { AlertCircle, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -13,11 +14,13 @@ import { api } from '@/lib/api';
 import {
   calendarDay,
   candidateActions,
+  canSendDocuments,
+  missingRequired,
   PAYMENT_BY,
   type StepState,
   trackSteps,
 } from '@/lib/candidate';
-import { formatCents } from '@/lib/format';
+import { formatCents, formatDate } from '@/lib/format';
 import { APPLICATION_STATUS } from '@/lib/labels';
 import { areaLabel } from '@/lib/public-site';
 import { keys } from '@/lib/queries';
@@ -56,8 +59,10 @@ export function TrackCard({ application: a }: { application: CandidateApplicatio
     PAYMENT_BY[a.paymentPreference],
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(' · ')
+    .replace(/^./, (c) => c.toUpperCase());
   const owner = a.company.contact?.name ?? a.company.name;
+  const missing = a.status === 'PENDING' ? missingRequired(a) : [];
 
   return (
     <section className="flex flex-col gap-4 rounded-card border bg-card p-5 lg:p-6">
@@ -86,6 +91,25 @@ export function TrackCard({ application: a }: { application: CandidateApplicatio
               {a.lease.accessCode}
             </span>
           </p>
+        </div>
+      ) : null}
+
+      {missing.length > 0 && canSendDocuments(a) ? (
+        <div className="flex flex-col gap-3 rounded-xl bg-sand-soft p-4 sm:flex-row sm:items-center">
+          <AlertCircle className="size-5 shrink-0 text-status-impaye" aria-hidden />
+          <p className="flex-1 text-[13px] leading-5">
+            {missing.some((m) => m.request)
+              ? `${owner} vous redemande : ${missing
+                  .filter((m) => m.request)
+                  .map((m) => DOCUMENT_TYPE_LABELS[m.type].toLowerCase())
+                  .join(
+                    ', ',
+                  )}. Sans réponse avant le ${formatDate(missing.find((m) => m.request)!.request!.dueAt)}, la demande est annulée.`
+              : `Il manque : ${missing.map((m) => DOCUMENT_TYPE_LABELS[m.type].toLowerCase()).join(', ')}. ${owner} ne peut pas accepter votre demande sans ces pièces.`}
+          </p>
+          <Button size="sm" asChild>
+            <Link href={`/espace/demandes/${a.id}/pieces`}>Envoyer mes pièces</Link>
+          </Button>
         </div>
       ) : null}
 

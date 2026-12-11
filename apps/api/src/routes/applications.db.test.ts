@@ -162,6 +162,7 @@ describe('demande depuis la page publique', () => {
       rentalMode: 'REQUEST',
       publicSlug: slug,
       companyName: `SCI ${run}`,
+      documents: [{ type: 'ID_DOCUMENT', isRequired: true }],
     });
     const units = (await req('GET', `/public/sites/${slug}/units`, null)).json().items;
     const refs = units.map((u: { reference: string }) => u.reference);
@@ -339,7 +340,7 @@ describe('décision du propriétaire', () => {
     expect(res.statusCode).toBe(409);
     expect(res.json().error).toEqual({
       code: 'DOCUMENTS_NOT_VALIDATED',
-      message: "1 pièce du candidat n'est pas validée. Validez-les avant d'accepter la demande.",
+      message: "1 pièce du candidat n'est pas validée. Validez-la avant d'accepter la demande.",
     });
     const detail = (await req('GET', `/companies/${companyId}/applications/${id}`, 'OWNER')).json();
     expect(detail.documents).toEqual([

@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { applicationExpiresAt } from '../applications/lifecycle.ts';
 import { config } from '../config.ts';
+import { askedDocuments } from '../applications/documents.ts';
 import { parisToday } from '../dates.ts';
 import { applicationReceivedEmail } from '../emails/applications.ts';
 import type { Mailer } from '../emails/mailer.ts';
@@ -49,6 +50,7 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
       rentalMode: site.rentalMode,
       publicSlug: site.publicSlug,
       companyName: site.company.name,
+      documents: await askedDocuments(prisma, site.id),
     };
   });
 

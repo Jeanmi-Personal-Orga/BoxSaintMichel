@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { buildApp } from './app.ts';
+import { expireDocumentRequests } from './applications/documents.ts';
 import { expireApplications } from './applications/lifecycle.ts';
 import { config } from './config.ts';
 import { createSmtpMailer } from './emails/mailer.ts';
@@ -19,6 +20,11 @@ const app = buildApp({ prisma, storage, mailer });
 const stopJobs = startDailyJobs(
   [
     { name: 'expiration des demandes', hour: 3, run: () => expireApplications(prisma) },
+    {
+      name: 'expiration des pièces redemandées',
+      hour: 3,
+      run: () => expireDocumentRequests(prisma),
+    },
     { name: 'fin des baux', hour: 3, run: () => endDueLeases(prisma) },
     { name: 'nettoyage RGPD', hour: 4, run: () => purgeExpiredDocuments(prisma, storage) },
     // Spécification : le 1er du mois à 6 h. Lancée chaque jour, elle rattrape un 1er manqué

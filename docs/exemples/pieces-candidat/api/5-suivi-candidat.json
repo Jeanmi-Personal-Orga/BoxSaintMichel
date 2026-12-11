@@ -1,0 +1,47 @@
+{
+  "asked": [
+    {
+      "type": "ID_DOCUMENT",
+      "isRequired": true
+    },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "isRequired": true
+    },
+    {
+      "type": "INSURANCE_CERTIFICATE",
+      "isRequired": false
+    }
+  ],
+  "consentAt": "2026-12-11T16:17:45.928Z",
+  "items": [
+    {
+      "id": "28dc216a-9cc8-4f6b-9ee9-baff48e19e99",
+      "type": "ID_DOCUMENT",
+      "reviewStatus": "VALIDATED",
+      "validUntil": "2031-08-14",
+      "mimeType": "image/png",
+      "sizeBytes": 2518,
+      "createdAt": "2026-12-11T16:17:45.931Z"
+    },
+    {
+      "id": "6b8ae768-dc0f-4d16-a33e-55314e76450b",
+      "type": "PROOF_OF_ADDRESS",
+      "reviewStatus": "REJECTED",
+      "validUntil": null,
+      "mimeType": "application/pdf",
+      "sizeBytes": 50,
+      "createdAt": "2026-12-11T16:17:45.941Z"
+    }
+  ],
+  "requests": [
+    {
+      "id": "be4b7b29-b1c4-4771-a7d4-33505734a00d",
+      "documentType": "PROOF_OF_ADDRESS",
+      "reason": "ILLEGIBLE",
+      "message": "La facture est coupée en bas.",
+      "dueAt": "2026-12-18T16:17:45.968Z",
+      "status": "OPEN"
+    }
+  ]
+}

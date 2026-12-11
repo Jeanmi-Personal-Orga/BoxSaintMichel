@@ -94,3 +94,26 @@ export function applicationRejectedEmail(input: {
     { label: 'Voir les box libres', url: input.siteLink },
   );
 }
+
+/** « Pièce à renvoyer (candidat) » : quelle pièce, pourquoi, avant quand. */
+export function documentRequestedEmail(input: {
+  to: string;
+  unitReference: string;
+  siteName: string;
+  documentLabel: string;
+  reasonLabel: string;
+  message: string | null;
+  dueAt: Date;
+  link: string;
+}) {
+  return mail(
+    input.to,
+    `Une pièce est à renvoyer pour le box ${input.unitReference}`,
+    [
+      `Pour votre demande du box ${input.unitReference} sur le site ${input.siteName}, le propriétaire vous demande une nouvelle pièce : ${input.documentLabel.toLowerCase()} (${input.reasonLabel.toLowerCase()}).`,
+      ...(input.message ? [`Son message : « ${input.message} »`] : []),
+      `Envoyez-la avant le ${formatDayMonth(input.dueAt)}. Sans nouvelle pièce, la demande sera annulée.`,
+    ],
+    { label: 'Envoyer la pièce', url: input.link },
+  );
+}

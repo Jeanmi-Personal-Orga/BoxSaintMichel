@@ -1,6 +1,13 @@
 import type { CandidateApplication } from '@loumybox/shared';
 import { describe, expect, it } from 'vitest';
-import { candidateActions, dueAtEntry, mainApplication, trackSteps } from './candidate';
+import {
+  candidateActions,
+  documentRows,
+  dueAtEntry,
+  mainApplication,
+  missingRequired,
+  trackSteps,
+} from './candidate';
 
 const base: CandidateApplication = {
   id: 'a1',
@@ -25,6 +32,12 @@ const base: CandidateApplication = {
     name: 'CFVSCI',
     contact: { name: 'Julien Marchand', email: 'cfvsci@example.test' },
     bank: null,
+  },
+  documents: {
+    asked: [{ type: 'ID_DOCUMENT', isRequired: true }],
+    consentAt: null,
+    items: [],
+    requests: [],
   },
   lease: null,
 };
@@ -86,5 +99,61 @@ describe('suivi de la demande', () => {
     expect(mainApplication([old, accepted])?.id).toBe('a1');
     expect(mainApplication([old])?.id).toBe('old');
     expect(mainApplication([])).toBeNull();
+  });
+});
+
+describe('pièces du candidat', () => {
+  const asked = [
+    { type: 'ID_DOCUMENT' as const, isRequired: true },
+    { type: 'PROOF_OF_ADDRESS' as const, isRequired: true },
+    { type: 'INSURANCE_CERTIFICATE' as const, isRequired: false },
+  ];
+  const doc = (
+    type: 'ID_DOCUMENT' | 'PROOF_OF_ADDRESS',
+    reviewStatus: 'PENDING' | 'VALIDATED' | 'REJECTED',
+  ) => ({
+    id: type,
+    type,
+    reviewStatus,
+    validUntil: null,
+    mimeType: 'application/pdf',
+    sizeBytes: 1000,
+    createdAt: '2026-12-06T10:00:00Z',
+  });
+
+  it('une ligne par pièce demandée, avec son état', () => {
+    const a = {
+      documents: {
+        asked,
+        consentAt: '2026-12-06T10:00:00Z',
+        items: [doc('ID_DOCUMENT', 'VALIDATED'), doc('PROOF_OF_ADDRESS', 'PENDING')],
+        requests: [],
+      },
+    };
+    expect(documentRows(a).map((r) => r.state)).toEqual(['validated', 'pending', 'missing']);
+    // L'assurance, attendue avant l'entrée seulement, ne bloque pas la décision.
+    expect(missingRequired(a)).toEqual([]);
+  });
+
+  it('une pièce redemandée ou refusée est à renvoyer', () => {
+    const a = {
+      documents: {
+        asked,
+        consentAt: null,
+        items: [doc('PROOF_OF_ADDRESS', 'REJECTED')],
+        requests: [
+          {
+            id: 'r1',
+            documentType: 'PROOF_OF_ADDRESS' as const,
+            reason: 'ILLEGIBLE' as const,
+            message: null,
+            dueAt: '2026-12-13T10:00:00Z',
+            status: 'OPEN' as const,
+          },
+        ],
+      },
+    };
+    expect(documentRows(a).map((r) => r.state)).toEqual(['missing', 'requested', 'missing']);
+    expect(missingRequired(a).map((r) => r.type)).toEqual(['ID_DOCUMENT', 'PROOF_OF_ADDRESS']);
   });
 });
