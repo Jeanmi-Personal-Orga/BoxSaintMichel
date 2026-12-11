@@ -306,6 +306,8 @@ model Application {
   /// Tunnel de demande (W8) : date d'entrée souhaitée et usage du box.
   desiredStartDate DateTime?         @db.Date
   usage            String?
+  /// Accord du candidat pour transmettre ses pièces au propriétaire (encadré RGPD), au premier dépôt.
+  documentsConsentAt DateTime?
   decidedById      String?
   decidedAt        DateTime?
   documents        Document[]

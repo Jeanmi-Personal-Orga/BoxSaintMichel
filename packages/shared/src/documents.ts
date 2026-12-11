@@ -98,3 +98,99 @@ export type CompanyDocument = {
   uploadedById: string | null;
   createdAt: string;
 };
+
+// ─── Pièces du candidat (W9) ─────────────────────────────────────────────────
+
+/** Pièces qu'un candidat peut déposer. Le RIB attend la phase 3 : aucune donnée bancaire en bêta. */
+export const CANDIDATE_DOCUMENT_TYPES = [
+  'ID_DOCUMENT',
+  'PROOF_OF_ADDRESS',
+  'INSURANCE_CERTIFICATE',
+  'KBIS',
+] as const;
+export type CandidateDocumentType = (typeof CANDIDATE_DOCUMENT_TYPES)[number];
+
+/** Pièces que le propriétaire choisit de demander ; la pièce d'identité l'est toujours. */
+export const OPTIONAL_REQUIREMENT_TYPES = [
+  'PROOF_OF_ADDRESS',
+  'INSURANCE_CERTIFICATE',
+  'KBIS',
+] as const;
+
+/** Une pièce demandée par un site : exigée avant la décision, ou attendue avant l'entrée. */
+export type DocumentRequirement = { type: CandidateDocumentType; isRequired: boolean };
+
+export const documentRequirementsSchema = z
+  .object({
+    items: z
+      .array(
+        z
+          .object({
+            type: z.enum([...OPTIONAL_REQUIREMENT_TYPES, 'BANK_DETAILS'], {
+              error: 'Type de pièce inconnu.',
+            }),
+            isRequired: z.boolean(),
+          })
+          .strict(),
+      )
+      .max(OPTIONAL_REQUIREMENT_TYPES.length + 1),
+  })
+  .strict();
+export type DocumentRequirementsInput = z.infer<typeof documentRequirementsSchema>;
+
+/** Dépôt d'une pièce par le candidat : le corps est le fichier, le reste passe dans l'adresse. */
+export const candidateDocumentQuerySchema = z
+  .object({
+    type: z.enum(CANDIDATE_DOCUMENT_TYPES, { error: 'Type de pièce inconnu.' }),
+    /** Fin de validité de la pièce (AAAA-MM-JJ) : exigée pour une pièce d'identité. */
+    validUntil: z.iso.date({ error: 'Date de validité invalide.' }).optional(),
+    /** « J'accepte que ces documents soient transmis au propriétaire » : exigé au premier dépôt. */
+    consent: z.literal('1').optional(),
+  })
+  .strict();
+export type CandidateDocumentQuery = z.input<typeof candidateDocumentQuerySchema>;
+
+export const DOCUMENT_REQUEST_REASONS = [
+  'ILLEGIBLE',
+  'EXPIRED',
+  'WRONG_DOCUMENT',
+  'OTHER',
+] as const;
+export type DocumentRequestReason = (typeof DOCUMENT_REQUEST_REASONS)[number];
+export const DOCUMENT_REQUEST_REASON_LABELS: Record<DocumentRequestReason, string> = {
+  ILLEGIBLE: 'Illisible',
+  EXPIRED: 'Expirée',
+  WRONG_DOCUMENT: 'Mauvais document',
+  OTHER: 'Autre motif',
+};
+
+/** Pièce redemandée par le propriétaire (`POST …/applications/:id/document-requests`). */
+export const documentRequestSchema = z
+  .object({
+    documentType: z.enum(CANDIDATE_DOCUMENT_TYPES, { error: 'Choisissez la pièce.' }),
+    reason: z.enum(DOCUMENT_REQUEST_REASONS, { error: 'Choisissez le motif.' }),
+    message: z.string().trim().max(500).nullable().optional(),
+  })
+  .strict();
+export type DocumentRequestInput = z.input<typeof documentRequestSchema>;
+
+/** Une pièce déposée, vue par le candidat. */
+export type CandidateDocument = {
+  id: string;
+  type: CandidateDocumentType;
+  reviewStatus: 'PENDING' | 'VALIDATED' | 'REJECTED';
+  validUntil: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+};
+
+/** Une pièce redemandée, ouverte jusqu'à `dueAt`. */
+export type CandidateDocumentRequest = {
+  id: string;
+  documentType: CandidateDocumentType;
+  reason: DocumentRequestReason;
+  message: string | null;
+  dueAt: string;
+  status: 'OPEN' | 'FULFILLED' | 'EXPIRED';
+};
