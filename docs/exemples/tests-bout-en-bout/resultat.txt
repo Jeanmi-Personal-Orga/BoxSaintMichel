@@ -1,0 +1,5 @@
+Running 3 tests using 3 workers
+  ✓  1 [chromium] › tests/locataire.spec.ts:10:1 › un locataire invité crée son accès et retrouve son box, ses paiements et sa quittance (1.4m)
+  ✓  3 [chromium] › tests/candidat.spec.ts:11:1 › un candidat demande un box, le propriétaire accepte, le candidat signe son bail (1.6m)
+  ✓  2 [chromium] › tests/proprietaire.spec.ts:8:1 › un propriétaire s’inscrit, loue un box et encaisse le dépôt de garantie (1.6m)
+  3 passed (1.7m)

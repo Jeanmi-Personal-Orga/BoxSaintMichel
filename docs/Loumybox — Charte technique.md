@@ -157,6 +157,7 @@ Chaque application a un seul Dockerfile en plusieurs étapes : la cible `dev` se
 | Appliquer les migrations | `docker compose exec api npx prisma migrate dev` |
 | Remplir la base avec les données d'exemple | `docker compose exec api npm run db:seed` |
 | Lancer les tests | `docker compose run --rm api npm test` |
+| Lancer les parcours dans un navigateur | `npm run e2e` depuis ta machine, la stack lancée |
 | Repartir d'une base vide | `docker compose down -v` puis `docker compose up` |
 | Après ajout d'une dépendance | `docker compose up --build` |
 | Tester les images de production avant de pousser | `docker compose -f docker-compose.prod.yml up --build` |
@@ -190,7 +191,7 @@ packages/
 | Argent | Montants stockés en centimes (entiers), jamais en nombres à virgule |
 | Dates | Stockées en UTC, affichées au fuseau Europe/Paris |
 | Style | ESLint et Prettier obligatoires, vérifiés par la CI |
-| Tests | Vitest pour l'API et les schémas ; tests de bout en bout des parcours clés avant chaque fin de phase |
+| Tests | Vitest pour l'API et les schémas ; tests de bout en bout des parcours clés (Playwright, dossier `e2e`) à chaque pull request |
 | Git | Une branche par fonctionnalité, pull request vers `main`, messages de commit au format Conventional Commits (`feat:`, `fix:`, `chore:`) |
 | Versions | Dépendances à jour une fois par mois ; montée de version majeure seulement après test |
 
