@@ -1,0 +1,286 @@
+import {
+  paymentConfirmSchema,
+  paymentListQuerySchema,
+  PAYMENT_STATUSES,
+  type PaymentTotals,
+} from '@loumybox/shared';
+import type { Prisma, PrismaClient } from '@prisma/client';
+import type { FastifyPluginAsync } from 'fastify';
+import { parisToday } from '../dates.ts';
+import { AppError, notFound, parse } from '../errors.ts';
+import { deleteDocuments } from '../files/documents.ts';
+import type { FileStorage } from '../files/storage.ts';
+import { addMonths, toDay } from '../leases/lifecycle.ts';
+import { addPayment, paymentStatus } from '../payments/status.ts';
+
+const READ = ['OWNER', 'MANAGER', 'PARTNER'] as const;
+const WRITE = ['OWNER', 'MANAGER'] as const;
+
+type PaymentParams = { companyId: string; paymentId: string };
+
+const paymentSelect = {
+  id: true,
+  kind: true,
+  period: true,
+  dueDate: true,
+  amountDueCents: true,
+  amountPaidCents: true,
+  status: true,
+  paidAt: true,
+  method: true,
+  lease: {
+    select: {
+      id: true,
+      paymentReference: true,
+      unit: {
+        select: { id: true, reference: true, site: { select: { id: true, name: true } } },
+      },
+      tenant: { select: { id: true, firstName: true, lastName: true } },
+    },
+  },
+} satisfies Prisma.PaymentSelect;
+
+/** Montant en euros pour les messages : « 42,50 € ». */
+const euros = (cents: number) =>
+  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+
+/** Refuse une échéance déjà soldée, ou un montant plus grand que le reste dû. */
+function checkAmount(payment: { amountDueCents: number; amountPaidCents: number }, amount: number) {
+  const remaining = payment.amountDueCents - payment.amountPaidCents;
+  if (remaining <= 0) {
+    throw new AppError(409, 'PAYMENT_ALREADY_PAID', 'Cette échéance est déjà payée.');
+  }
+  if (amount > remaining) {
+    throw new AppError(
+      400,
+      'PAYMENT_TOO_LARGE',
+      `Le montant dépasse le reste dû (${euros(remaining)}). Répartissez le paiement sur plusieurs échéances.`,
+      [{ path: 'amountCents', message: `Au plus ${euros(remaining)}.` }],
+    );
+  }
+}
+
+const changed = () =>
+  new AppError(
+    409,
+    'PAYMENT_CHANGED',
+    'Cette échéance vient d’être modifiée par quelqu’un d’autre. Rechargez la page.',
+  );
+
+export const paymentRoutes: FastifyPluginAsync<{
+  prisma: PrismaClient;
+  storage: FileStorage;
+}> = async (app, { prisma, storage }) => {
+  const ofCompany = (companyId: string): Prisma.PaymentWhereInput => ({
+    lease: { unit: { site: { companyId } } },
+  });
+
+  async function findPayment(companyId: string, paymentId: string) {
+    const payment = await prisma.payment.findFirst({
+      where: { id: paymentId, ...ofCompany(companyId) },
+      select: {
+        ...paymentSelect,
+        confirmedById: true,
+        reminders: {
+          select: { id: true, level: true, channel: true, sentAt: true },
+          orderBy: { level: 'asc' },
+        },
+      },
+    });
+    if (!payment) throw notFound('Échéance introuvable.');
+    return payment;
+  }
+
+  async function detail(companyId: string, paymentId: string) {
+    const { confirmedById, ...payment } = await findPayment(companyId, paymentId);
+    const confirmedBy = confirmedById
+      ? await prisma.user.findUnique({
+          where: { id: confirmedById },
+          select: { firstName: true, lastName: true },
+        })
+      : null;
+    return { ...payment, confirmedBy };
+  }
+
+  const audit = (
+    tx: Prisma.TransactionClient,
+    userId: string,
+    companyId: string,
+    action: string,
+    paymentId: string,
+  ) =>
+    tx.auditLog.create({
+      data: { userId, companyId, action, entityType: 'Payment', entityId: paymentId },
+    });
+
+  /**
+   * Suivi des paiements : échéances filtrées (mois de l'échéance, statut, site, locataire,
+   * bail), par date d'échéance. Les totaux portent sur tout le filtre, pas sur la page.
+   */
+  app.get('/companies/:companyId/payments', { config: { access: READ } }, async (request) => {
+    const query = parse(paymentListQuerySchema, request.query);
+    const where: Prisma.PaymentWhereInput = {
+      lease: {
+        unit: {
+          site: {
+            companyId: request.membership.companyId,
+            ...(query.siteId ? { id: query.siteId } : {}),
+          },
+        },
+        ...(query.tenantId ? { tenantId: query.tenantId } : {}),
+        ...(query.leaseId ? { id: query.leaseId } : {}),
+      },
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.month
+        ? {
+            dueDate: {
+              gte: toDay(`${query.month}-01`),
+              lt: addMonths(toDay(`${query.month}-01`), 1),
+            },
+          }
+        : {}),
+    };
+
+    const [rows, groups] = await Promise.all([
+      prisma.payment.findMany({
+        where,
+        select: paymentSelect,
+        orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+        take: query.limit + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      }),
+      prisma.payment.groupBy({
+        by: ['status'],
+        where,
+        _count: { _all: true },
+        _sum: { amountDueCents: true, amountPaidCents: true },
+      }),
+    ]);
+
+    const totals: PaymentTotals = {
+      count: 0,
+      dueCents: 0,
+      paidCents: 0,
+      remainingCents: 0,
+      lateCents: 0,
+      byStatus: Object.fromEntries(
+        PAYMENT_STATUSES.map((s) => [s, 0]),
+      ) as PaymentTotals['byStatus'],
+    };
+    for (const group of groups) {
+      const due = group._sum.amountDueCents ?? 0;
+      const paid = group._sum.amountPaidCents ?? 0;
+      totals.count += group._count._all;
+      totals.dueCents += due;
+      totals.paidCents += paid;
+      totals.byStatus[group.status] = group._count._all;
+      if (group.status !== 'PAID') totals.remainingCents += due - paid;
+      if (group.status === 'LATE') totals.lateCents += due - paid;
+    }
+
+    const more = rows.length > query.limit;
+    const items = more ? rows.slice(0, query.limit) : rows;
+    return { totals, items, nextCursor: more ? items.at(-1)!.id : null };
+  });
+
+  app.get(
+    '/companies/:companyId/payments/:paymentId',
+    { config: { access: READ } },
+    async (request) => {
+      const { paymentId } = request.params as PaymentParams;
+      return detail(request.membership.companyId, paymentId);
+    },
+  );
+
+  /**
+   * Paiement reçu (chèque, espèces, virement), ajouté à ce qui a déjà été versé : l'échéance
+   * passe en PAID si elle est soldée, sinon en PARTIAL (ou reste LATE si elle est dépassée).
+   * Un montant plus grand que le reste dû est refusé : on le répartit sur plusieurs échéances.
+   * Deux saisies simultanées ne dépassent jamais le montant dû : la base refuse celle qui ne
+   * tient plus dans le reste (addPayment).
+   */
+  app.post(
+    '/companies/:companyId/payments/:paymentId/confirm',
+    { config: { access: WRITE } },
+    async (request) => {
+      const { paymentId } = request.params as PaymentParams;
+      const { companyId } = request.membership;
+      const input = parse(paymentConfirmSchema, request.body);
+      const payment = await findPayment(companyId, paymentId);
+
+      const today = parisToday();
+      const paidAt = toDay(input.paidAt);
+      if (paidAt > today) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'La date du paiement est à venir.', [
+          { path: 'paidAt', message: 'Indiquez une date passée ou celle du jour.' },
+        ]);
+      }
+      checkAmount(payment, input.amountCents);
+
+      await prisma.$transaction(async (tx) => {
+        const added = await addPayment(
+          tx,
+          payment,
+          {
+            amountCents: input.amountCents,
+            paidAt,
+            method: input.method,
+            confirmedById: request.userId,
+          },
+          today,
+        );
+        if (!added) {
+          // Une autre saisie est passée entre-temps : même message qu'avant, d'après l'état actuel.
+          checkAmount(await findPayment(companyId, paymentId), input.amountCents);
+          throw changed();
+        }
+        await audit(tx, request.userId, companyId, 'PAYMENT_CONFIRMED', paymentId);
+      });
+      return detail(companyId, paymentId);
+    },
+  );
+
+  /**
+   * Annule une saisie faite par erreur (propriétaire seulement, tracé) : tout ce qui a été
+   * saisi sur l'échéance est retiré, avec sa quittance ou son reçu. Elle redevient à recevoir,
+   * ou en retard si sa date est passée.
+   */
+  app.post(
+    '/companies/:companyId/payments/:paymentId/cancel-confirmation',
+    { config: { access: ['OWNER'] } },
+    async (request) => {
+      const { paymentId } = request.params as PaymentParams;
+      const { companyId } = request.membership;
+      const payment = await findPayment(companyId, paymentId);
+      const { receiptDocument: receipt } = await prisma.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+        select: { receiptDocument: { select: { id: true, fileKey: true } } },
+      });
+      if (payment.amountPaidCents === 0) {
+        throw new AppError(
+          409,
+          'PAYMENT_NOT_CONFIRMED',
+          'Aucun paiement n’a été saisi sur cette échéance.',
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        const { count } = await tx.payment.updateMany({
+          where: { id: paymentId, amountPaidCents: payment.amountPaidCents },
+          data: {
+            amountPaidCents: 0,
+            paidAt: null,
+            method: null,
+            confirmedById: null,
+            receiptDocumentId: null,
+            status: paymentStatus({ ...payment, amountPaidCents: 0 }, parisToday()),
+          },
+        });
+        if (count === 0) throw changed();
+        await audit(tx, request.userId, companyId, 'PAYMENT_CONFIRMATION_CANCELLED', paymentId);
+      });
+      if (receipt) await deleteDocuments(prisma, storage, [receipt]);
+      return detail(companyId, paymentId);
+    },
+  );
+};

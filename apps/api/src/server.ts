@@ -7,6 +7,7 @@ import { createDiskStorage } from './files/storage.ts';
 import { startDailyJobs } from './jobs/scheduler.ts';
 import { endDueLeases } from './leases/lifecycle.ts';
 import { createMonthlyPayments } from './payments/monthly.ts';
+import { markLatePayments } from './payments/status.ts';
 
 const prisma = new PrismaClient();
 const storage = createDiskStorage(config.filesDir);
@@ -20,6 +21,7 @@ const stopJobs = startDailyJobs(
     // Spécification : le 1er du mois à 6 h. Lancée chaque jour, elle rattrape un 1er manqué
     // (API arrêtée) et ne crée rien quand les échéances du mois existent déjà.
     { name: 'création des échéances', hour: 6, run: () => createMonthlyPayments(prisma) },
+    { name: 'passage en retard', hour: 7, run: () => markLatePayments(prisma) },
   ],
   app.log,
 );
