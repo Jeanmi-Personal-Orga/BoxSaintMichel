@@ -3,6 +3,7 @@
 import type {
   Application,
   CompanyDocument,
+  Dashboard,
   LeaseDetail,
   ApplicationDetail,
   Page,
@@ -39,6 +40,8 @@ export const keys = {
     ['companies', companyId, 'payments', query] as const,
   payment: (companyId: string, paymentId: string) =>
     ['companies', companyId, 'payments', 'detail', paymentId] as const,
+  dashboard: (companyId: string, month: string) =>
+    ['companies', companyId, 'dashboard', month] as const,
   application: (companyId: string, applicationId: string) =>
     ['companies', companyId, 'applications', applicationId] as const,
 };
@@ -164,4 +167,13 @@ export const usePayment = (companyId: string, paymentId: string | null) =>
     queryFn: ({ signal }) =>
       api<PaymentDetail>(`/companies/${companyId}/payments/${paymentId}`, { signal }),
     enabled: Boolean(paymentId),
+  });
+
+/** Tableau de bord ; `month` (AAAA-MM) ne change que le calendrier. */
+export const useDashboard = (companyId: string, month: string) =>
+  useQuery({
+    queryKey: keys.dashboard(companyId, month),
+    queryFn: ({ signal }) =>
+      api<Dashboard>(`/companies/${companyId}/dashboard?month=${month}`, { signal }),
+    placeholderData: (previous) => previous,
   });

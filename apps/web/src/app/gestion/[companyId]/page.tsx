@@ -1,47 +1,78 @@
 'use client';
 
-import { ROLE_LABELS } from '@loumybox/shared';
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { PageHeader } from '@/components/app/page-header';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useCompany } from '@/lib/session';
+import { ErrorState, LoadingBlock } from '@/components/app/states';
+import {
+  CalendarCard,
+  Indicators,
+  NextDaysCard,
+  RentsCard,
+  TodoCard,
+} from '@/components/dashboard/dashboard-blocks';
+import { Button } from '@/components/ui/button';
+import { fileUrl } from '@/lib/api';
+import { headline } from '@/lib/dashboard';
+import { parisMonth } from '@/lib/format';
+import { useDashboard } from '@/lib/queries';
+import { canEdit, useCompany } from '@/lib/session';
 
-const SECTIONS = [
-  { href: '/sites', title: 'Sites et box', text: 'Vos sites, leurs box et leur statut.' },
-  { href: '/locataires', title: 'Locataires', text: 'Coordonnées, baux et documents.' },
-  { href: '/demandes', title: 'Demandes', text: 'Les demandes de location à traiter.' },
-  { href: '/paiements', title: 'Paiements', text: 'Loyers du mois, retards et quittances.' },
-] as const;
-
-/** Accueil de la société. Le tableau de bord (W6) prendra cette place. */
-export default function CompanyHome() {
+/** Tableau de bord de la société (maquette « Web / D / 01 »). */
+export default function DashboardPage() {
   const { me, company } = useCompany();
+  const [month, setMonth] = useState(parisMonth);
+  const query = useDashboard(company.id, month);
+  const data = query.data;
+  const base = `/gestion/${company.id}`;
+
   return (
     <>
       <PageHeader
-        title={`Bonjour ${me.firstName}`}
-        description={`${company.name} · ${ROLE_LABELS[company.role]}`}
+        title="Tableau de bord"
+        heading={
+          <>
+            Bonjour <span className="font-semibold">{me.firstName}</span>
+          </>
+        }
+        description={data ? headline(data) : undefined}
+        action={
+          data ? (
+            <>
+              <Button variant="outline" asChild>
+                <a
+                  href={fileUrl(`/companies/${company.id}/payments/export?month=${data.rentMonth}`)}
+                  download
+                >
+                  Exporter
+                </a>
+              </Button>
+              {canEdit(company) ? (
+                <Button asChild>
+                  <Link href={`${base}/sites`}>Ajouter un box</Link>
+                </Button>
+              ) : null}
+            </>
+          ) : undefined
+        }
       />
-      <div className="grid gap-4 sm:grid-cols-2">
-        {SECTIONS.map((s) => (
-          <Link
-            key={s.href}
-            href={`/gestion/${company.id}${s.href}`}
-            className="group rounded-lg focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <Card className="h-full transition-colors group-hover:border-primary/40">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between text-[17px] font-semibold">
-                  {s.title}
-                  <ArrowRight className="size-4 text-primary" strokeWidth={1.5} aria-hidden />
-                </CardTitle>
-                <CardDescription>{s.text}</CardDescription>
-              </CardHeader>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      {query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : !data ? (
+        <LoadingBlock lines={6} />
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <Indicators data={data} base={base} />
+            <RentsCard data={data} base={base} />
+            <TodoCard data={data} base={base} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-6">
+            <CalendarCard data={data} month={month} onMonth={setMonth} />
+            <NextDaysCard data={data} base={base} />
+          </div>
+        </div>
+      )}
     </>
   );
 }

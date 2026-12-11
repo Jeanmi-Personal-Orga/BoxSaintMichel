@@ -1,0 +1,19 @@
+{
+  "requête": {
+    "méthode": "GET",
+    "route": "/companies/:companyId/dashboard?month=2026-13"
+  },
+  "statut": 400,
+  "réponse": {
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Données invalides.",
+      "details": [
+        {
+          "path": "month",
+          "message": "Mois invalide (AAAA-MM)."
+        }
+      ]
+    }
+  }
+}

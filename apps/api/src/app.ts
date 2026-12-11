@@ -11,6 +11,7 @@ import { AppError } from './errors.ts';
 import { createDiskStorage, type FileStorage } from './files/storage.ts';
 import { authRoutes } from './routes/auth.ts';
 import { companyRoutes } from './routes/companies.ts';
+import { dashboardRoutes } from './routes/dashboard.ts';
 import { documentRoutes } from './routes/documents.ts';
 import { healthRoutes } from './routes/health.ts';
 import { invitationRoutes } from './routes/invitations.ts';
@@ -118,6 +119,7 @@ export function buildApp({
   void app.register(leaseRoutes, { prisma });
   void app.register(paymentRoutes, { prisma, storage, mailer });
   void app.register(documentRoutes, { prisma, storage });
+  void app.register(dashboardRoutes, { prisma });
 
   return app;
 }

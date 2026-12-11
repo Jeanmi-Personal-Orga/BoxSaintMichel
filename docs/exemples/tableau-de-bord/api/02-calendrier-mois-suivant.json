@@ -1,0 +1,72 @@
+{
+  "requête": {
+    "méthode": "GET",
+    "route": "/companies/:companyId/dashboard?month=2027-01"
+  },
+  "statut": 200,
+  "réponse": {
+    "today": "2026-12-11",
+    "rentMonth": "2026-12",
+    "units": {
+      "total": 13,
+      "OCCUPIED": 2,
+      "PENDING": 0,
+      "FREE": 11,
+      "sites": 1,
+      "freeBySite": [
+        {
+          "siteId": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+          "name": "Les Box du Moulin",
+          "free": 11
+        }
+      ]
+    },
+    "rents": {
+      "expectedCents": 17000,
+      "paidCents": 8500,
+      "paid": {
+        "count": 1,
+        "cents": 8500
+      },
+      "waiting": {
+        "count": 0,
+        "cents": 0
+      },
+      "late": {
+        "count": 1,
+        "cents": 8500
+      },
+      "upcoming": {
+        "count": 0,
+        "cents": 0
+      }
+    },
+    "todo": [
+      {
+        "kind": "LATE_PAYMENT",
+        "id": "b10971c0-83bb-41bd-8300-5161520f63e0",
+        "tenant": {
+          "id": "749344a4-fa8b-4fa1-80ff-860fbc10d174",
+          "firstName": "Thomas",
+          "lastName": "Leroy"
+        },
+        "unit": {
+          "id": "3845beb1-947c-42e1-bfce-7dada827b475",
+          "reference": "A03"
+        },
+        "siteName": "Les Box du Moulin",
+        "remainingCents": 17000,
+        "dueDate": "2026-11-05T00:00:00.000Z",
+        "daysLate": 36,
+        "method": "TRANSFER",
+        "lastReminderAt": "2026-12-11T08:51:46.560Z",
+        "payments": 2
+      }
+    ],
+    "next7Days": [],
+    "calendar": {
+      "month": "2027-01",
+      "days": []
+    }
+  }
+}

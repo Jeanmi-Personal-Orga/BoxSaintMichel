@@ -15,3 +15,4 @@ export * from './theme.ts';
 export * from './leases.ts';
 export * from './documents.ts';
 export * from './payments.ts';
+export * from './dashboard.ts';

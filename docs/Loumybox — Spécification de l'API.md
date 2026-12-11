@@ -41,7 +41,7 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | GET | `/companies/:companyId` | OWNER, MANAGER, PARTNER | Détail de la société (IBAN masqué sauf pour OWNER) |
 | PATCH | `/companies/:companyId` | OWNER | Modifie nom, SIRET, adresse, IBAN, logo |
 | DELETE | `/companies/:companyId` | OWNER | Supprime la société si elle n'a plus de bail actif |
-| GET | `/companies/:companyId/dashboard` | OWNER, MANAGER, PARTNER | Chiffres du mois : box par statut, loyers reçus, en attente, en retard |
+| GET | `/companies/:companyId/dashboard` | OWNER, MANAGER, PARTNER | Box par statut, loyers du mois (payés, en attente, en retard, à venir), à traiter, sept prochains jours, calendrier (`?month=AAAA-MM`) |
 | GET | `/companies/:companyId/members` | OWNER, MANAGER, PARTNER | Liste des membres et de leurs rôles |
 | PATCH | `/companies/:companyId/members/:membershipId` | OWNER | Change le rôle d'un membre |
 | DELETE | `/companies/:companyId/members/:membershipId` | OWNER | Retire un membre (refusé pour le dernier propriétaire) |
@@ -133,6 +133,7 @@ Les échéances ne se créent pas par l'API : la tâche planifiée les crée cha
   - **Échec d'envoi** : rien n'est noté, et la relance repart au passage suivant.
   - **Relance manuelle** (`POST …/remind`) : réservée aux échéances en retard (`PAYMENT_NOT_LATE` sinon), une par 24 heures (`REMINDER_TOO_SOON`). Elle prend le texte du retard atteint et est enregistrée au niveau 0. Elle ne remplace pas les relances automatiques.
   - **Réponses** : elles vont à la société (`Reply-To`).
+- **Tableau de bord** (`GET …/dashboard`) : loyers du mois en cours à Paris, dépôts exclus ; une échéance payée en partie compte pour son reste dans son groupe. « À traiter » : retards regroupés par bail (le plus ancien d'abord), visites à confirmer à venir, demandes en attente (la plus ancienne d'abord). `month` ne change que le calendrier. Exemples : `docs/exemples/tableau-de-bord`.
 - **Export comptable** (`GET …/payments/export`) :
   - **Filtres** : ceux du suivi, sans pagination. Une ligne par échéance, triée par date d'échéance puis par box.
   - **Format** : CSV UTF-8 avec BOM, séparateur `;`, virgule décimale, dates `JJ/MM/AAAA`, fins de ligne CRLF. Colonnes : société, site, box, locataire, type, période, montant dû, montant payé, date de paiement, mode, statut, n° de quittance.
