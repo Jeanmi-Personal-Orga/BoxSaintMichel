@@ -1,10 +1,10 @@
 /**
- * Adresse de retour après connexion ou création de compte : une page de l'espace ou une
- * invitation à accepter, jamais un autre site.
+ * Adresse de retour après connexion ou création de compte : une page de l'espace, une
+ * invitation à accepter ou une demande de box en cours, jamais un autre site.
  */
 export function safeNext(value: string | null, fallback = '/gestion') {
   if (!value || value.startsWith('//')) return fallback;
-  if (value.startsWith('/gestion') || value.startsWith('/invitations/')) return value;
+  if (['/gestion', '/invitations/', '/sites/'].some((p) => value.startsWith(p))) return value;
   return fallback;
 }
 

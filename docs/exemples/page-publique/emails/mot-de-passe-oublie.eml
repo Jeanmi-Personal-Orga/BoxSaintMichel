@@ -1,0 +1,42 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <lucas.moreau+exemple1797002965@demo.loumybox.fr>; Fri, 11 Dec 2026 15:29:25 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: lucas.moreau+exemple1797002965@demo.loumybox.fr
+Subject: Changer votre mot de passe Loumybox
+Message-ID: <d864ae21-81a2-602a-7d5c-0fa492fd1845@loumybox.fr>
+Date: Fri, 11 Dec 2026 15:29:25 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-a446789177f86ffa-Part_1"
+
+----_NmP-a446789177f86ffa-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Lucas,
+
+Vous avez demand=C3=A9 =C3=A0 changer le mot de passe de =
+votre compte Loumybox. Choisissez-en un nouveau avec ce lien :
+http://localhost:3000/mot-de-passe/<jeton>
+C_k
+
+Le lien est valable 60 minutes et ne sert qu'une fois.
+
+Vous n'avez rien demand=C3=A9 ? Ignorez cet email : votre mot de passe =
+actuel reste le m=C3=AAme.
+
+----_NmP-a446789177f86ffa-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Bonjour Lucas,</p>
+<p>Vous avez demand=C3=A9 =C3=A0 changer le mot de =
+passe de votre compte Loumybox. Choisissez-en un nouveau avec ce lien :</p>
+<p><a href=3D"http://localhost:3000/mot-de-passe/<jeton>
+EI-fLodMhpf2ctC_k">Choisir un nouveau mot de passe</a></p>
+<p>Le lien est valable 60 minutes et ne sert qu&#39;une fois.</p>
+<p>Vous n&#39;avez rien demand=C3=A9 ? Ignorez cet email : votre mot de =
+passe actuel reste le m=C3=AAme.</p>
+----_NmP-a446789177f86ffa-Part_1--

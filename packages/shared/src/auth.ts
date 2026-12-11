@@ -31,6 +31,15 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const passwordForgotSchema = z.object({ email: emailSchema });
+export type PasswordForgotInput = z.infer<typeof passwordForgotSchema>;
+
+export const passwordResetSchema = z.object({
+  token: z.string().min(1).max(200),
+  password: passwordSchema,
+});
+export type PasswordResetInput = z.infer<typeof passwordResetSchema>;
+
 export const refreshSchema = z.object({ refreshToken: z.string().min(1).max(200) });
 export type RefreshInput = z.infer<typeof refreshSchema>;
 

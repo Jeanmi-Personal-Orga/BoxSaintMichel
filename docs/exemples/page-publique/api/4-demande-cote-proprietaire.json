@@ -1,0 +1,16 @@
+{
+  "id": "6d1778e2-3263-4a7c-97c3-04f2c6f4ce70",
+  "status": "PENDING",
+  "mode": "REQUEST",
+  "desiredStartDate": "2027-01-04",
+  "usage": "Meubles et cartons",
+  "expiresAt": "2026-12-18T15:29:25.299Z",
+  "unit": {
+    "reference": "B17"
+  },
+  "tenant": {
+    "firstName": "Lucas",
+    "lastName": "Moreau",
+    "phone": "06 12 34 56 78"
+  }
+}

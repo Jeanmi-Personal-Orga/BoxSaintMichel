@@ -122,20 +122,21 @@ enum MessageDirection {
 // ─── Comptes et sociétés ───────────────────────────────────────────────────────
 
 model User {
-  id              String       @id @default(uuid())
-  email           String       @unique
+  id              String          @id @default(uuid())
+  email           String          @unique
   passwordHash    String
   firstName       String
   lastName        String
   phone           String?
-  isPlatformAdmin Boolean      @default(false)
+  isPlatformAdmin Boolean         @default(false)
   acceptedTermsAt DateTime?
   memberships     Membership[]
   tenantProfiles  Tenant[]
   visits          Visit[]
   sessions        Session[]
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  passwordResets  PasswordReset[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 }
 
 /// Jeton de renouvellement (30 jours), stocké haché. Absent du modèle de données d'origine :
@@ -149,6 +150,19 @@ model Session {
   revokedAt DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+/// Lien « mot de passe oublié » : valable une heure, une seule fois.
+model PasswordReset {
+  id        String    @id @default(uuid())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
 }
@@ -289,6 +303,9 @@ model Application {
   mode             RentalMode
   status           ApplicationStatus @default(PENDING)
   message          String?
+  /// Tunnel de demande (W8) : date d'entrée souhaitée et usage du box.
+  desiredStartDate DateTime?         @db.Date
+  usage            String?
   decidedById      String?
   decidedAt        DateTime?
   documents        Document[]

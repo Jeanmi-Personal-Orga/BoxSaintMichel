@@ -10,6 +10,10 @@ describe('retour après connexion', () => {
     expect(safeNext('/invitations/jeton')).toBe('/invitations/jeton');
   });
 
+  it('garde une demande de box en cours', () => {
+    expect(safeNext('/sites/bsm/demande?box=u1&etape=2')).toBe('/sites/bsm/demande?box=u1&etape=2');
+  });
+
   it('prend la page par défaut donnée', () => {
     expect(safeNext(null, '/gestion/prise-en-main')).toBe('/gestion/prise-en-main');
     expect(safeNext('/invitations', '/x')).toBe('/x');

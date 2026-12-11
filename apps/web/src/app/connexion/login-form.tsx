@@ -109,6 +109,12 @@ export function LoginForm() {
       <Button type="submit" disabled={!ready || isSubmitting} className="w-full">
         {isSubmitting ? 'Connexion…' : 'Se connecter'}
       </Button>
+      <Link
+        href="/mot-de-passe-oublie"
+        className="self-start text-[13px] font-semibold text-primary hover:underline"
+      >
+        Mot de passe oublié ?
+      </Link>
     </form>
   );
 }

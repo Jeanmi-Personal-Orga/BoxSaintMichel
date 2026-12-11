@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "UNIT_NOT_AVAILABLE",
+    "message": "Ce box n'est plus disponible. Choisissez un autre box libre."
+  }
+}

@@ -59,6 +59,10 @@ export const applicationCreateSchema = z
     paymentPreference: contact.paymentPreference,
     isProfessional: contact.isProfessional.default(false),
     message: z.string().trim().max(1000).nullable().optional(),
+    /** Date d'entrée souhaitée (AAAA-MM-JJ) ; l'API refuse une date passée. */
+    desiredStartDate: z.iso.date({ error: 'Date invalide (AAAA-MM-JJ).' }).nullable().optional(),
+    /** « Meubles et cartons » : ce que le candidat compte y ranger. */
+    usage: z.string().trim().max(200).nullable().optional(),
   })
   .strict();
 export type ApplicationCreateInput = z.input<typeof applicationCreateSchema>;
@@ -112,6 +116,9 @@ export type Application = {
   status: ApplicationStatus;
   mode: 'REQUEST' | 'DIRECT';
   message: string | null;
+  /** Date d'entrée souhaitée (AAAA-MM-JJ), ou null. */
+  desiredStartDate: string | null;
+  usage: string | null;
   createdAt: string;
   decidedAt: string | null;
   /** Date d'expiration d'une demande en attente, sinon null. */
@@ -144,4 +151,17 @@ export type ApplicationDetail = Application & {
     validUntil: string | null;
     createdAt: string;
   }[];
+};
+
+/** Réponse à une demande déposée depuis la page publique. */
+export type ApplicationCreated = {
+  id: string;
+  status: ApplicationStatus;
+  mode: 'REQUEST' | 'DIRECT';
+  createdAt: string;
+  desiredStartDate: string | null;
+  usage: string | null;
+  expiresAt: string;
+  unit: { id: string; reference: string };
+  site: { name: string; publicSlug: string };
 };

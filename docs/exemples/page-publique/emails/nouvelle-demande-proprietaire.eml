@@ -1,0 +1,34 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <cfvsci@demo.loumybox.fr>; Fri, 11 Dec 2026 15:29:25 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: cfvsci@demo.loumybox.fr
+Subject: Nouvelle demande pour le box B17
+Message-ID: <a7cabd15-5e0d-7516-0b14-5e65752dd693@loumybox.fr>
+Date: Fri, 11 Dec 2026 15:29:25 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-0c552990185ee002-Part_1"
+
+----_NmP-0c552990185ee002-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Lucas Moreau demande le box B17 sur le site Box Saint-Michel.
+
+Sans r=C3=A9ponse, la demande expire le 18 d=C3=A9cembre.
+
+Voir la demande : http://localhost:3000/gestion/d13dc442-7bdc-44c4-92d4-29a=
+0901ba841/demandes?demande=3D6d1778e2-3263-4a7c-97c3-04f2c6f4ce70
+
+----_NmP-0c552990185ee002-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Lucas Moreau demande le box B17 sur le site Box Saint-Michel.</p>
+<p>Sans r=C3=A9ponse, la demande expire le 18 d=C3=A9cembre.</p>
+<p><a href=3D"http://localhost:3000/gestion/d13dc442-7bdc-44c4-92d4-29a0901=
+ba841/demandes?demande=3D6d1778e2-3263-4a7c-97c3-04f2c6f4ce70">Voir la =
+demande</a></p>
+----_NmP-0c552990185ee002-Part_1--
