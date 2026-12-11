@@ -47,6 +47,11 @@ describe('toCsv', () => {
     );
   });
 
+  it('numéro de quittance réservé mais échéance de nouveau impayée : cellule vide', () => {
+    const csv = toCsv([row({ status: 'LATE', amountPaidCents: 0, paidAt: null, method: null })]);
+    expect(lines(csv)[1]!.endsWith(';Impayé;')).toBe(true);
+  });
+
   it('montants : centimes sur deux chiffres, signe conservé sous un euro', () => {
     const csv = toCsv([
       row({ amountDueCents: 4205, amountPaidCents: -50 }),

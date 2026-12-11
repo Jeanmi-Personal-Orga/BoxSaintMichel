@@ -72,7 +72,8 @@ export function toCsv(rows: ExportRow[]) {
         r.paidAt ? date(r.paidAt) : '',
         r.method ? METHODS[r.method] : '',
         STATUSES[r.status],
-        text(r.receiptNumber ?? ''),
+        // Numéro gardé après une annulation de saisie : il ne vaut quittance qu'une fois payé.
+        text(r.status === 'PAID' ? (r.receiptNumber ?? '') : ''),
       ]
         .map(quote)
         .join(';'),

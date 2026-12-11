@@ -49,10 +49,26 @@ const paymentSelect = {
       unit: {
         select: { id: true, reference: true, site: { select: { id: true, name: true } } },
       },
-      tenant: { select: { id: true, firstName: true, lastName: true } },
+      tenant: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+          paymentPreference: true,
+        },
+      },
     },
   },
+  reminders: { select: { sentAt: true }, orderBy: { sentAt: 'desc' }, take: 1 },
 } satisfies Prisma.PaymentSelect;
+
+/** Dernière relance envoyée (automatique ou manuelle), pour la ligne du suivi. */
+const withLastReminder = <P extends { reminders: { sentAt: Date }[] }>({
+  reminders,
+  ...payment
+}: P) => ({ ...payment, lastReminderAt: reminders[0]?.sentAt ?? null });
 
 /** Montant en euros pour les messages : « 42,50 € ». */
 const euros = (cents: number) =>
@@ -118,7 +134,7 @@ export const paymentRoutes: FastifyPluginAsync<{
         confirmedById: true,
         reminders: {
           select: { id: true, level: true, channel: true, sentAt: true },
-          orderBy: { level: 'asc' },
+          orderBy: { sentAt: 'asc' },
         },
       },
     });
@@ -134,7 +150,8 @@ export const paymentRoutes: FastifyPluginAsync<{
           select: { firstName: true, lastName: true },
         })
       : null;
-    return { ...payment, confirmedBy };
+    const lastReminderAt = payment.reminders.at(-1)?.sentAt ?? null;
+    return { ...payment, lastReminderAt, confirmedBy };
   }
 
   const audit = (
@@ -194,7 +211,7 @@ export const paymentRoutes: FastifyPluginAsync<{
     }
 
     const more = rows.length > query.limit;
-    const items = more ? rows.slice(0, query.limit) : rows;
+    const items = (more ? rows.slice(0, query.limit) : rows).map(withLastReminder);
     return { totals, items, nextCursor: more ? items.at(-1)!.id : null };
   });
 

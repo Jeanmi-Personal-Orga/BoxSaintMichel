@@ -1,7 +1,8 @@
-"""Export comptable réel (lecture seule) sur les données de démonstration.
+"""Exemples réels en lecture seule sur les données de démonstration : export et suivi du mois.
 
 Usage : python3 apps/api/scripts/payment-export-example.py docs/exemples/paiements 2026-12
-Écrit export-<mois>.csv (le CSV tel que l'API le renvoie) et export-<mois>.txt (en-têtes HTTP).
+Écrit export-<mois>.csv (le CSV tel que l'API le renvoie), export-<mois>.txt (en-têtes HTTP)
+et api/11-suivi-du-mois.json (la liste que lit la page « Suivi des paiements »).
 """
 import json, os, sys, urllib.request
 
@@ -26,3 +27,12 @@ open(os.path.join(OUT, f'export-{MONTH}.csv'), 'wb').write(csv)
 open(os.path.join(OUT, f'export-{MONTH}.txt'), 'w').write(
     f'GET /companies/:companyId/payments/export?month={MONTH}\n\nHTTP 200\n{headers}\n')
 print(f'export-{MONTH}.csv', len(csv), 'octets')
+
+path = f'/companies/{company}/payments?month={MONTH}&limit=200'
+with call('GET', path, token) as r:
+    listing = json.load(r)
+doc = {'requête': {'méthode': 'GET', 'route': path.replace(company, ':companyId')},
+       'statut': 200, 'réponse': listing}
+with open(os.path.join(OUT, 'api', '11-suivi-du-mois.json'), 'w') as f:
+    json.dump(doc, f, ensure_ascii=False, indent=2); f.write('\n')
+print('11-suivi-du-mois.json', len(listing['items']), 'échéances')

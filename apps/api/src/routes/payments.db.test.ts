@@ -634,6 +634,18 @@ describe('relances', () => {
     expect(
       await prisma.auditLog.count({ where: { entityId: payment.id, action: 'PAYMENT_REMINDED' } }),
     ).toBe(1);
+    // La ligne du suivi porte la date de la relance et le contact du locataire.
+    const sentAt = res.json<PaymentDetail>().reminders[0]!.sentAt;
+    expect(res.json<PaymentDetail>().lastReminderAt).toBe(sentAt);
+    const list = await req('GET', `${base()}?leaseId=${leaseId}&status=LATE&limit=200`, 'PARTNER');
+    const row = list.json<PaymentList>().items.find((p) => p.id === payment.id)!;
+    expect(row.lastReminderAt).toBe(sentAt);
+    expect(row.lease.tenant).toMatchObject({
+      email: `pay-un-${run}@example.test`,
+      phone: null,
+      paymentPreference: 'TRANSFER',
+    });
+    expect(row).not.toHaveProperty('reminders');
 
     const again = await req('POST', url(payment.id), 'OWNER');
     expect(again.statusCode).toBe(409);

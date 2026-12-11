@@ -36,6 +36,10 @@ Le dossier [`api/`](api/) contient une suite réelle de requêtes sur les donné
 | `08-liste-decembre.json` | Échéances de décembre 2026 avec leurs totaux |
 | `09-relance-manuelle.json` | Relance manuelle d'un loyer en retard depuis 35 jours (texte du niveau 3), enregistrée au niveau 0 |
 | `10-relance-trop-tot.json` | Seconde relance dans les 24 heures : refusée (`REMINDER_TOO_SOON`) |
+| `11-suivi-du-mois.json` | La liste que lit la page « Suivi des paiements » (W5) : chaque ligne porte `lastReminderAt` et le contact du locataire (`email`, `phone`, `paymentPreference`) |
+
+Les fichiers 01 à 10 datent de P2 à P4, avant l'ajout de ces champs : `11-suivi-du-mois.json`
+montre la forme actuelle d'une ligne.
 
 **Régénérer ces échanges** : l'API et Mailpit doivent tourner (`docker compose up`). Lancez ensuite `python3 apps/api/scripts/payment-api-examples.py docs/exemples/paiements`, puis `npm run db:seed` pour remettre la démonstration en état.
 
@@ -57,6 +61,21 @@ ne le sont jamais.
 
 Régénérer : `python3 apps/api/scripts/payment-export-example.py docs/exemples/paiements 2026-12`
 (lecture seule, aucune donnée modifiée).
+
+## Page web « Suivi des paiements »
+
+`/gestion/<société>/paiements?mois=2026-12` : le mois est dans l'adresse, le mois en cours par
+défaut. Captures et parcours vérifié : [rapport W5](../../rapport/W5-suivi-paiements.md).
+
+| Action | Requête |
+| --- | --- |
+| Afficher le mois | `GET …/payments?month=2026-12&limit=200` (pages suivantes avec `cursor`) |
+| Ouvrir une échéance | `GET …/payments/:paymentId` |
+| Relancer | `POST …/payments/:paymentId/remind` |
+| Marquer comme reçu | `POST …/payments/:paymentId/confirm` `{ "amountCents": 8500, "paidAt": "2026-12-11", "method": "TRANSFER" }` |
+| Quittance | `GET …/payments/:paymentId/receipt` |
+| Annuler la saisie | `POST …/payments/:paymentId/cancel-confirmation` (propriétaire) |
+| Exporter | `GET …/payments/export?month=2026-12` |
 
 ## Emails
 

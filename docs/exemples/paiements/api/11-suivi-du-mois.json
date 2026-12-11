@@ -1,0 +1,93 @@
+{
+  "requête": {
+    "méthode": "GET",
+    "route": "/companies/:companyId/payments?month=2026-12&limit=200"
+  },
+  "statut": 200,
+  "réponse": {
+    "totals": {
+      "count": 2,
+      "dueCents": 17000,
+      "paidCents": 8500,
+      "remainingCents": 8500,
+      "lateCents": 8500,
+      "byStatus": {
+        "PENDING": 0,
+        "PARTIAL": 0,
+        "PAID": 1,
+        "LATE": 1
+      }
+    },
+    "items": [
+      {
+        "id": "2082ea06-735c-4206-b4c0-ff029a2ed9d3",
+        "kind": "RENT",
+        "period": "2026-12-01T00:00:00.000Z",
+        "dueDate": "2026-12-05T00:00:00.000Z",
+        "amountDueCents": 8500,
+        "amountPaidCents": 0,
+        "status": "LATE",
+        "paidAt": null,
+        "method": null,
+        "receiptNumber": "ABCSCI-2026-0001",
+        "receiptDocumentId": null,
+        "lease": {
+          "id": "84f5261d-5aa2-4e7a-a525-0a23af22b98b",
+          "paymentReference": "LBX-A03",
+          "unit": {
+            "id": "3845beb1-947c-42e1-bfce-7dada827b475",
+            "reference": "A03",
+            "site": {
+              "id": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+              "name": "Les Box du Moulin"
+            }
+          },
+          "tenant": {
+            "id": "749344a4-fa8b-4fa1-80ff-860fbc10d174",
+            "firstName": "Thomas",
+            "lastName": "Leroy",
+            "email": "thomas.leroy@demo.loumybox.fr",
+            "phone": null,
+            "paymentPreference": "TRANSFER"
+          }
+        },
+        "lastReminderAt": "2026-12-11T08:51:46.560Z"
+      },
+      {
+        "id": "3a3d725d-128a-4d77-b482-1db87d339d44",
+        "kind": "RENT",
+        "period": "2026-12-01T00:00:00.000Z",
+        "dueDate": "2026-12-05T00:00:00.000Z",
+        "amountDueCents": 8500,
+        "amountPaidCents": 8500,
+        "status": "PAID",
+        "paidAt": "2026-12-04T00:00:00.000Z",
+        "method": "TRANSFER",
+        "receiptNumber": null,
+        "receiptDocumentId": null,
+        "lease": {
+          "id": "874ede47-e80f-4ac3-b53f-2bff2a4bc049",
+          "paymentReference": "LBX-A07",
+          "unit": {
+            "id": "b87a4127-be67-4e41-9dc2-f69b0e5a9548",
+            "reference": "A07",
+            "site": {
+              "id": "a2bc3272-a860-4bbe-b744-3272c520b7b3",
+              "name": "Les Box du Moulin"
+            }
+          },
+          "tenant": {
+            "id": "292f33d1-947a-4c88-87db-e873f0be7bb1",
+            "firstName": "Sophie",
+            "lastName": "Bernard",
+            "email": "sophie.bernard@demo.loumybox.fr",
+            "phone": null,
+            "paymentPreference": "TRANSFER"
+          }
+        },
+        "lastReminderAt": null
+      }
+    ],
+    "nextCursor": null
+  }
+}

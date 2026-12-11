@@ -18,12 +18,12 @@ export const LEASE_STATUS: Record<'DRAFT' | 'ACTIVE' | 'ENDED', Status> = {
   ENDED: { tone: 'occupe', label: 'Terminé' },
 };
 
-/** « Impayé » est admis dans les vues propriétaire (charte éditoriale). */
+/** Libellés des maquettes (suivi des paiements) : « En attente », « En retard ». */
 export const PAYMENT_STATUS: Record<'PENDING' | 'PARTIAL' | 'PAID' | 'LATE', Status> = {
-  PENDING: { tone: 'attente', label: 'À recevoir' },
+  PENDING: { tone: 'attente', label: 'En attente' },
   PARTIAL: { tone: 'attente', label: 'Payé en partie' },
   PAID: { tone: 'libre', label: 'Payé' },
-  LATE: { tone: 'impaye', label: 'Impayé' },
+  LATE: { tone: 'impaye', label: 'En retard' },
 };
 
 export const REVIEW_STATUS: Record<'PENDING' | 'VALIDATED' | 'REJECTED', Status> = {
