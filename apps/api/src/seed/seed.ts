@@ -1,20 +1,43 @@
 import { fileURLToPath } from 'node:url';
 import { type Prisma, PrismaClient } from '@prisma/client';
 import { hashPassword } from '../auth/passwords.ts';
+import { encrypt } from '../crypto.ts';
 import {
+  acceptedApplication,
+  cfvPartners,
   companies,
   dayOf,
   demoEmails,
   DEMO_PASSWORD,
+  leases,
   monthStart,
   owners,
   remindersDue,
+  type SeedLease,
   type SeedPerson,
   tenants,
   unpaidStatus,
+  visits,
 } from './data.ts';
 
+/** Échéance du loyer : le 5 [figma] ; le 15 pour un paiement attendu (chèque ou virement annoncé). */
 const PAYMENT_DAY = 5;
+const AWAITED_PAYMENT_DAY = 15;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Heure de Paris (« 10:30 ») d'un jour donné, en UTC : +1 h en hiver, +2 h en été. */
+function parisTime(day: Date, time: string) {
+  const [h, m] = time.split(':').map(Number);
+  const guess = new Date(
+    Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h!, m!),
+  );
+  const parisHour = Number(
+    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', hour12: false })
+      .formatToParts(guess)
+      .find((p) => p.type === 'hour')!.value,
+  );
+  return new Date(guess.getTime() - (parisHour - h!) * 60 * 60 * 1000);
+}
 
 /** Vide toutes les tables métier (pas la table des migrations). */
 async function truncateAll(prisma: PrismaClient) {
@@ -51,6 +74,10 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
       const cfvOwner = await tx.user.create({ data: user(owners.cfv, today, passwordHash) });
       const sophieUser = await tx.user.create({ data: user(tenants.sophie, today, passwordHash) });
       const lucasUser = await tx.user.create({ data: user(tenants.lucas, today, passwordHash) });
+      const partners = [];
+      for (const p of cfvPartners) {
+        partners.push(await tx.user.create({ data: user(p, today, passwordHash) }));
+      }
 
       // ── Sociétés, sites, box ───────────────────────────────────────────────────
       const created: Record<
@@ -67,6 +94,7 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
             companyId: company.id,
             name: c.site.name,
             address: c.site.address,
+            rentalMode: c.site.rentalMode,
             publicSlug: c.site.publicSlug,
             isPublic: true,
           },
@@ -80,8 +108,8 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
               monthlyRentCents: u.monthlyRentCents,
               depositCents: u.monthlyRentCents,
               areaM2: u.areaM2,
-              planX: i % 7,
-              planY: Math.floor(i / 7),
+              planX: i % 8,
+              planY: Math.floor(i / 8),
             },
           });
           units.set(u.reference, unit.id);
@@ -97,27 +125,33 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
           { userId: mainOwner.id, companyId: abc.companyId, role: 'OWNER' },
           { userId: mainOwner.id, companyId: cfv.companyId, role: 'PARTNER' },
           { userId: cfvOwner.id, companyId: cfv.companyId, role: 'OWNER' },
+          ...partners.map((p) => ({
+            userId: p.id,
+            companyId: cfv.companyId,
+            role: 'PARTNER' as const,
+          })),
         ],
       });
 
       // ── Baux et échéances ──────────────────────────────────────────────────────
-      async function activeLease(opts: {
-        companyId: string;
-        unitId: string;
-        reference: string;
-        tenant: SeedPerson;
-        userId?: string;
-        monthsAgo: number;
-        unpaidFromMonth?: number; // décalage (négatif) du premier mois impayé
-      }) {
+      const users: Record<string, string> = {
+        [tenants.sophie.email]: sophieUser.id,
+      };
+      async function activeLease(l: SeedLease) {
+        const site = created[l.company]!;
         const unit = await tx.unit.update({
-          where: { id: opts.unitId },
-          data: { status: 'OCCUPIED' },
+          where: { id: site.units.get(l.unit)! },
+          data: {
+            status: 'OCCUPIED',
+            ...(l.accessCode ? { accessCodeEncrypted: encrypt(l.accessCode) } : {}),
+          },
         });
         const tenant = await tx.tenant.create({
-          data: { companyId: opts.companyId, userId: opts.userId ?? null, ...opts.tenant },
+          data: { companyId: site.companyId, userId: users[l.tenant.email] ?? null, ...l.tenant },
         });
-        const start = monthStart(today, -opts.monthsAgo);
+        const start = monthStart(today, -l.since);
+        const paymentDay = l.month === 'awaiting' ? AWAITED_PAYMENT_DAY : PAYMENT_DAY;
+        const method = l.tenant.paymentPreference;
         const lease = await tx.lease.create({
           data: {
             unitId: unit.id,
@@ -125,8 +159,8 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
             startDate: start,
             monthlyRentCents: unit.monthlyRentCents,
             depositCents: unit.depositCents,
-            paymentDay: PAYMENT_DAY,
-            paymentReference: `LBX-${opts.reference}`,
+            paymentDay,
+            paymentReference: `LBX-${l.unit}`,
             status: 'ACTIVE',
             signedAt: start,
           },
@@ -139,59 +173,47 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
             amountPaidCents: unit.depositCents,
             dueDate: start,
             paidAt: start,
-            method: 'CHECK',
+            method: method === 'DIRECT_DEBIT' ? 'CHECK' : method,
             status: 'PAID',
           },
         });
-        for (let offset = -opts.monthsAgo; offset <= 0; offset++) {
+        const rents = [];
+        for (let offset = -l.since; offset <= 0; offset++) {
           const period = monthStart(today, offset);
-          const dueDate = dayOf(period, PAYMENT_DAY);
-          const unpaid = opts.unpaidFromMonth !== undefined && offset >= opts.unpaidFromMonth;
-          const payment = await tx.payment.create({
-            data: {
-              leaseId: lease.id,
-              kind: 'RENT',
-              period,
-              amountDueCents: unit.monthlyRentCents,
-              dueDate,
-              ...(unpaid
-                ? { status: unpaidStatus(dueDate, today) }
-                : {
-                    status: 'PAID',
-                    amountPaidCents: unit.monthlyRentCents,
-                    paidAt: dayOf(period, PAYMENT_DAY - 1),
-                    method: 'TRANSFER',
-                  }),
-            },
+          const dueDate = dayOf(period, paymentDay);
+          const paidAt = dayOf(period, paymentDay - 1);
+          // Loyer du mois en cours : en retard ou attendu selon la maquette ; sinon payé la veille
+          // de l'échéance, s'il est déjà passé.
+          const unpaid = (offset === 0 && l.month !== undefined) || paidAt > today;
+          rents.push({
+            leaseId: lease.id,
+            kind: 'RENT' as const,
+            period,
+            amountDueCents: unit.monthlyRentCents,
+            dueDate,
+            ...(unpaid
+              ? { status: unpaidStatus(dueDate, today) }
+              : {
+                  status: 'PAID' as const,
+                  amountPaidCents: unit.monthlyRentCents,
+                  paidAt,
+                  method,
+                }),
           });
-          if (unpaid) {
-            for (const reminder of remindersDue(dueDate, today)) {
-              await tx.reminder.create({ data: { paymentId: payment.id, ...reminder } });
-            }
+        }
+        await tx.payment.createMany({ data: rents });
+        if (l.month === 'late') {
+          const late = await tx.payment.findFirstOrThrow({
+            where: { leaseId: lease.id, period: monthStart(today) },
+          });
+          for (const reminder of remindersDue(late.dueDate, today)) {
+            await tx.reminder.create({ data: { paymentId: late.id, ...reminder } });
           }
         }
       }
 
-      // Sophie Bernard, box A07 à 85 €, toujours à jour [doc].
-      await activeLease({
-        companyId: abc.companyId,
-        unitId: abc.units.get('A07')!,
-        reference: 'A07',
-        tenant: tenants.sophie,
-        userId: sophieUser.id,
-        monthsAgo: 6,
-      });
-
-      // Thomas Leroy, relancé pour un loyer en retard [doc] ; box A03 [figma]. Le mois dernier est
-      // impayé (LATE, avec ses relances) ; le mois en cours suit la date du jour.
-      await activeLease({
-        companyId: abc.companyId,
-        unitId: abc.units.get('A03')!,
-        reference: 'A03',
-        tenant: tenants.thomas,
-        monthsAgo: 4,
-        unpaidFromMonth: -1,
-      });
+      // Les 29 baux en cours des maquettes (data.ts).
+      for (const l of leases) await activeLease(l);
 
       // ── Emails rangés d'ABCSCI [figma] ─────────────────────────────────────────
       for (const e of demoEmails) {
@@ -220,7 +242,13 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
 
       // ── Demande en attente : Lucas Moreau sur le box B18 [doc] ──────────────────
       const lucas = await tx.tenant.create({
-        data: { companyId: cfv.companyId, userId: lucasUser.id, ...tenants.lucas },
+        data: {
+          companyId: cfv.companyId,
+          userId: lucasUser.id,
+          ...tenants.lucas,
+          phone: '06 48 22 91 05', // [figma]
+          paymentPreference: 'CHECK', // [figma]
+        },
       });
       const b18 = cfv.units.get('B18')!;
       await tx.application.create({
@@ -229,13 +257,14 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
           tenantId: lucas.id,
           mode: 'REQUEST',
           status: 'PENDING',
-          message: 'Bonjour, je cherche un box pour stocker du matériel de bricolage.', // [figma]
-          createdAt: new Date(today.getTime() - 24 * 60 * 60 * 1000),
+          message: 'Bonjour, je cherche un box pour stocker du matériel de bricolage.',
+          desiredStartDate: monthStart(today, 1), // [figma] « 1er janvier 2027 »
+          createdAt: new Date(today.getTime() - 2 * DAY_MS), // [figma] « il y a 2 jours »
         },
       });
       await tx.unit.update({ where: { id: b18 }, data: { status: 'PENDING' } });
 
-      // ── Visite à confirmer : Box Saint-Michel, demain à 10 h (heure de Paris en hiver) ──
+      // ── Réglages des visites de Box Saint-Michel ───────────────────────────────
       await tx.siteVisitSettings.create({
         data: {
           siteId: cfv.siteId,
@@ -248,19 +277,54 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
           requiresConfirmation: true,
         },
       });
-      const visitStart = new Date(
-        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1, 9),
-      );
-      await tx.visit.create({
+
+      // ── Demande acceptée, bail à signer : box B19 [complété] ───────────────────
+      const yanis = await tx.tenant.create({
+        data: { companyId: cfv.companyId, ...acceptedApplication.tenant },
+      });
+      const b19 = await tx.unit.update({
+        where: { id: cfv.units.get(acceptedApplication.unit)! },
+        data: { status: 'PENDING' },
+      });
+      await tx.application.create({
         data: {
-          siteId: cfv.siteId,
-          unitId: b18,
-          visitorId: lucasUser.id,
-          startsAt: visitStart,
-          endsAt: new Date(visitStart.getTime() + 20 * 60 * 1000),
-          status: 'TO_CONFIRM',
+          unitId: b19.id,
+          tenantId: yanis.id,
+          mode: 'REQUEST',
+          status: 'ACCEPTED',
+          desiredStartDate: monthStart(today, 1),
+          decidedById: cfvOwner.id,
+          decidedAt: new Date(today.getTime() - DAY_MS),
+          createdAt: new Date(today.getTime() - 5 * DAY_MS),
         },
       });
+      await tx.lease.create({
+        data: {
+          unitId: b19.id,
+          tenantId: yanis.id,
+          startDate: monthStart(today, 1),
+          monthlyRentCents: b19.monthlyRentCents,
+          depositCents: b19.depositCents,
+          paymentDay: PAYMENT_DAY,
+          paymentReference: `LBX-${acceptedApplication.unit}`,
+        },
+      });
+
+      // ── Visites de Saint-Michel (tableau de bord) [figma] ──────────────────────
+      for (const v of visits) {
+        const visitor = await tx.user.create({ data: user(v.visitor, today, passwordHash) });
+        const startsAt = parisTime(new Date(today.getTime() + v.inDays * DAY_MS), v.time);
+        await tx.visit.create({
+          data: {
+            siteId: cfv.siteId,
+            unitId: v.unit ? cfv.units.get(v.unit)! : null,
+            visitorId: visitor.id,
+            startsAt,
+            endsAt: new Date(startsAt.getTime() + 20 * 60 * 1000),
+            status: v.status,
+          },
+        });
+      }
     },
     { timeout: 60_000 },
   );
