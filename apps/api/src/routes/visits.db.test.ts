@@ -150,6 +150,7 @@ describe('critère W9 : demande, confirmation, autre créneau, annulation', () =
       (m) => m.to === `nicolas-${run}@example.test` && m.subject.startsWith('Visite confirmée le'),
     );
     expect(confirmed?.text).toContain('Sonnez au portail');
+    expect(confirmed?.fromName).toMatch(/ via Loumybox$/);
 
     const later = (await slots()).at(-1)!.startsAt;
     const proposed = await req(

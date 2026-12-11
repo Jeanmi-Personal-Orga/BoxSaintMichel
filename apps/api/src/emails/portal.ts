@@ -1,4 +1,4 @@
-import { mail } from './applications.ts';
+import { mail, withCompany } from './applications.ts';
 
 // Emails du portail locataire (W11).
 
@@ -16,15 +16,18 @@ export function tenantInvitationEmail(input: {
       : input.units.length === 1
         ? ` pour le box ${input.units[0]}`
         : ` pour les box ${input.units.join(', ')}`;
-  return mail(
-    input.to,
-    `${input.companyName} vous invite sur Loumybox`,
-    [
-      `Bonjour ${input.firstName},`,
-      `${input.companyName} vous invite à votre espace locataire${boxes} : votre bail, votre code d'accès, vos paiements et vos quittances, au même endroit.`,
-      'Créez votre accès avec cette adresse email, ou connectez-vous si vous avez déjà un compte. Le lien est valable 7 jours.',
-    ],
-    { label: 'Créer mon accès', url: input.link },
+  return withCompany(
+    input.companyName,
+    mail(
+      input.to,
+      `${input.companyName} vous invite sur Loumybox`,
+      [
+        `Bonjour ${input.firstName},`,
+        `${input.companyName} vous invite à votre espace locataire${boxes} : votre bail, votre code d'accès, vos paiements et vos quittances, au même endroit.`,
+        'Créez votre accès avec cette adresse email, ou connectez-vous si vous avez déjà un compte. Le lien est valable 7 jours.',
+      ],
+      { label: 'Créer mon accès', url: input.link },
+    ),
   );
 }
 
@@ -48,6 +51,8 @@ export function tenantMessageEmail(input: {
       ],
       { label: 'Voir la fiche du locataire', url: input.link },
     ),
+    fromName: `${input.tenantName} via Loumybox`,
     replyTo: input.replyTo,
+    personal: true,
   };
 }

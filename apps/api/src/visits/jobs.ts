@@ -24,6 +24,7 @@ export async function sendVisitReminders(prisma: PrismaClient, mailer: Mailer, n
         select: {
           name: true,
           address: true,
+          company: { select: { name: true } },
           visitSettings: { select: { visitorInstructions: true } },
         },
       },
@@ -34,6 +35,7 @@ export async function sendVisitReminders(prisma: PrismaClient, mailer: Mailer, n
     await mailer.send(
       visitReminderEmail({
         to: visit.visitor.email,
+        companyName: visit.site.company.name,
         startsAt: visit.startsAt,
         siteName: visit.site.name,
         address: visit.site.address,

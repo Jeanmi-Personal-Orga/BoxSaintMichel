@@ -347,10 +347,15 @@ export const candidateDocumentRoutes: FastifyPluginAsync<{
           },
         });
       });
+      const company = await prisma.company.findUniqueOrThrow({
+        where: { id: request.membership.companyId },
+        select: { name: true },
+      });
       await mailer
         .send(
           documentRequestedEmail({
             to: application.tenant.email,
+            companyName: company.name,
             unitReference: application.unit.reference,
             siteName: application.unit.site.name,
             documentLabel: DOCUMENT_TYPE_LABELS[input.documentType],
