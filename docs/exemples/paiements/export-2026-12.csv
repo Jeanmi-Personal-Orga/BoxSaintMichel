@@ -1,0 +1,3 @@
+﻿Société;Site;Box;Locataire;Type;Période;Montant dû;Montant payé;Date de paiement;Mode;Statut;N° de quittance
+ABCSCI;Les Box du Moulin;A03;Thomas Leroy;Loyer;2026-12;85,00;0,00;;;Impayé;
+ABCSCI;Les Box du Moulin;A07;Sophie Bernard;Loyer;2026-12;85,00;85,00;04/12/2026;Virement;Payé;

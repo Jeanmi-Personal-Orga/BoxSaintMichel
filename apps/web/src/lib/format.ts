@@ -52,3 +52,25 @@ export const parisToday = (now: Date = new Date()) =>
 
 /** Date sans heure de l'API (« 2026-12-10T00:00:00.000Z ») → valeur d'un champ date. */
 export const dayInput = (value: string | null) => (value ? value.slice(0, 10) : '');
+
+/** Mois en cours à Paris (AAAA-MM), mois par défaut du suivi des paiements. */
+export const parisMonth = (now: Date = new Date()) => parisToday(now).slice(0, 7);
+
+/** « 2026-12 » + 1 → « 2027-01 ». */
+export function shiftMonth(month: string, by: number) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(Date.UTC(y!, m! - 1 + by, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+/** « 2026-12 » → « Décembre 2026 » (en tête de phrase). */
+export function monthTitle(month: string) {
+  const label = formatMonth(`${month}-01T00:00:00.000Z`);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Jours de retard depuis la date d'échéance, en dates de Paris (0 le jour même). */
+export function daysLate(dueDate: string, now: Date = new Date()) {
+  const today = Date.parse(`${parisToday(now)}T00:00:00.000Z`);
+  return Math.max(0, Math.round((today - Date.parse(dueDate)) / 86_400_000));
+}

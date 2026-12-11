@@ -9,7 +9,7 @@ import { buildApp } from '../app.ts';
 import { parisToday } from '../dates.ts';
 import { createMemoryMailer } from '../emails/mailer.ts';
 import { createDiskStorage } from '../files/storage.ts';
-import { issueReceipt, monthLabel } from '../payments/receipt.ts';
+import { companyCode, issueReceipt, monthLabel } from '../payments/receipt.ts';
 import { sendDueReminders } from '../payments/reminders.ts';
 import { addMonths } from '../leases/lifecycle.ts';
 import { addPayment, markLatePayments } from '../payments/status.ts';
@@ -191,6 +191,64 @@ describe('suivi des paiements', () => {
     const other = await prisma.company.findFirstOrThrow({ where: { name: `Autre ${run}` } });
     const res = await req('GET', `/companies/${other.id}/payments/${payment.id}`, 'OUTSIDER');
     expect(res.statusCode).toBe(404);
+  });
+});
+
+describe('export comptable', () => {
+  /** Mois réservé à l'export : aucune autre échéance de ce fichier n'y tombe. */
+  const EXPORT_MONTH = '2031-09';
+  const due = (n: number) => new Date(`${EXPORT_MONTH}-0${n}T00:00:00.000Z`);
+  const exportUrl = (q: string) => `${base()}/export?month=${EXPORT_MONTH}${q}`;
+  const rows = (body: string) =>
+    body
+      .replace(/^\uFEFF/, '')
+      .trimEnd()
+      .split('\r\n');
+
+  beforeAll(async () => {
+    const solded = await newPayment({ dueDate: due(5), status: 'PAID', amountPaidCents: 8500 });
+    await prisma.payment.update({
+      where: { id: solded.id },
+      data: { paidAt: due(4), method: 'TRANSFER' },
+    });
+    await newPayment({ leaseId: lease2Id, dueDate: due(5), status: 'LATE' });
+    await newPayment({ dueDate: due(6), amountDueCents: 4250 });
+  });
+
+  it('CSV du mois : en-tête, une ligne par échéance, nom du fichier, pour tous les rôles', async () => {
+    const res = await req('GET', exportUrl(''), 'PARTNER');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+    const company = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    expect(res.headers['content-disposition']).toBe(
+      `attachment; filename="paiements-${companyCode(company.name)}-${EXPORT_MONTH}.csv"`,
+    );
+    expect(res.body.startsWith('\uFEFF')).toBe(true);
+    const [header, ...lines] = rows(res.body);
+    expect(header).toBe(
+      'Société;Site;Box;Locataire;Type;Période;Montant dû;Montant payé;Date de paiement;Mode;Statut;N° de quittance',
+    );
+    expect(lines).toHaveLength(3);
+    // Par date d'échéance, puis par box : P1 payé, P2 impayé (même jour), puis P1 du 6.
+    expect(lines[0]).toMatch(
+      /;Site un;P1;Loc un;Loyer;\d{4}-\d{2};85,00;85,00;04\/09\/2031;Virement;Payé;$/,
+    );
+    expect(lines[1]).toMatch(/;Site deux;P2;Loc deux;Loyer;\d{4}-\d{2};85,00;0,00;;;Impayé;$/);
+    expect(lines[2]).toMatch(/;Site un;P1;Loc un;Loyer;\d{4}-\d{2};42,50;0,00;;;À recevoir;$/);
+  });
+
+  it('mêmes filtres que le suivi : statut, site, locataire', async () => {
+    const count = async (q: string) =>
+      rows((await req('GET', exportUrl(q), 'OWNER')).body).length - 1;
+    expect(await count('&status=LATE')).toBe(1);
+    expect(await count(`&siteId=${siteId}`)).toBe(2);
+    expect(await count(`&tenantId=${tenant2Id}`)).toBe(1);
+    expect(await count('&status=PARTIAL')).toBe(0);
+  });
+
+  it('refuse un filtre invalide, cache l’export aux autres sociétés', async () => {
+    expect((await req('GET', `${base()}/export?month=2031-13`, 'OWNER')).statusCode).toBe(400);
+    expect((await req('GET', exportUrl(''), 'OUTSIDER')).statusCode).toBe(404);
   });
 });
 
@@ -576,6 +634,18 @@ describe('relances', () => {
     expect(
       await prisma.auditLog.count({ where: { entityId: payment.id, action: 'PAYMENT_REMINDED' } }),
     ).toBe(1);
+    // La ligne du suivi porte la date de la relance et le contact du locataire.
+    const sentAt = res.json<PaymentDetail>().reminders[0]!.sentAt;
+    expect(res.json<PaymentDetail>().lastReminderAt).toBe(sentAt);
+    const list = await req('GET', `${base()}?leaseId=${leaseId}&status=LATE&limit=200`, 'PARTNER');
+    const row = list.json<PaymentList>().items.find((p) => p.id === payment.id)!;
+    expect(row.lastReminderAt).toBe(sentAt);
+    expect(row.lease.tenant).toMatchObject({
+      email: `pay-un-${run}@example.test`,
+      phone: null,
+      paymentPreference: 'TRANSFER',
+    });
+    expect(row).not.toHaveProperty('reminders');
 
     const again = await req('POST', url(payment.id), 'OWNER');
     expect(again.statusCode).toBe(409);

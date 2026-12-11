@@ -48,8 +48,18 @@ export type PaymentListItem = Payment & {
     id: string;
     paymentReference: string;
     unit: { id: string; reference: string; site: { id: string; name: string } };
-    tenant: { id: string; firstName: string; lastName: string };
+    tenant: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      email: string;
+      phone: string | null;
+      /** Mode de paiement annoncé par le locataire. */
+      paymentPreference: 'CHECK' | 'CASH' | 'TRANSFER' | 'DIRECT_DEBIT';
+    };
   };
+  /** Dernière relance envoyée, automatique ou manuelle. */
+  lastReminderAt: string | null;
 };
 
 /** Totaux de toutes les échéances du filtre (pas seulement de la page), en centimes. */

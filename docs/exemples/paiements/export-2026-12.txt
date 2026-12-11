@@ -1,0 +1,6 @@
+GET /companies/:companyId/payments/export?month=2026-12
+
+HTTP 200
+content-type: text/csv; charset=utf-8
+content-disposition: attachment; filename="paiements-ABCSCI-2026-12.csv"
+cache-control: no-store

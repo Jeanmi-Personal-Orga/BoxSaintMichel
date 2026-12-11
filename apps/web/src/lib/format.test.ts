@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   dayInput,
+  daysLate,
   formatCents,
   formatDate,
   formatMonth,
   formatShortDate,
+  monthTitle,
+  parisMonth,
   parisToday,
+  shiftMonth,
   timeLeft,
 } from './format';
 
@@ -49,5 +53,32 @@ describe('dates des formulaires', () => {
   it('lit une date de l’API dans un champ date', () => {
     expect(dayInput('2026-12-10T00:00:00.000Z')).toBe('2026-12-10');
     expect(dayInput(null)).toBe('');
+  });
+});
+
+describe('mois du suivi des paiements', () => {
+  it('mois de Paris : le 31 décembre à 23 h 30 UTC est déjà en janvier', () => {
+    expect(parisMonth(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01');
+    expect(parisMonth(new Date('2026-12-10T12:00:00Z'))).toBe('2026-12');
+  });
+
+  it('mois précédent et suivant, à travers les années', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+    expect(shiftMonth('2026-03', -14)).toBe('2025-01');
+  });
+
+  it('titre du mois avec une capitale', () => {
+    expect(monthTitle('2026-12')).toBe('Décembre 2026');
+    expect(monthTitle('2027-08')).toBe('Août 2027');
+  });
+
+  it('jours de retard en dates de Paris, jamais négatifs', () => {
+    const due = '2026-12-05T00:00:00.000Z';
+    expect(daysLate(due, new Date('2026-12-17T10:00:00Z'))).toBe(12);
+    // 23 h 30 UTC le 16 : déjà le 17 à Paris.
+    expect(daysLate(due, new Date('2026-12-16T23:30:00Z'))).toBe(12);
+    expect(daysLate(due, new Date('2026-12-05T08:00:00Z'))).toBe(0);
+    expect(daysLate(due, new Date('2026-12-01T08:00:00Z'))).toBe(0);
   });
 });

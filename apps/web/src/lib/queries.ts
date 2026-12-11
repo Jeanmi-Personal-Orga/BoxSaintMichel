@@ -6,6 +6,7 @@ import type {
   LeaseDetail,
   ApplicationDetail,
   Page,
+  PaymentDetail,
   PaymentList,
   Site,
   TenantDetail,
@@ -36,6 +37,8 @@ export const keys = {
   applications: (companyId: string) => ['companies', companyId, 'applications'] as const,
   payments: (companyId: string, query: string) =>
     ['companies', companyId, 'payments', query] as const,
+  payment: (companyId: string, paymentId: string) =>
+    ['companies', companyId, 'payments', 'detail', paymentId] as const,
   application: (companyId: string, applicationId: string) =>
     ['companies', companyId, 'applications', applicationId] as const,
 };
@@ -133,3 +136,32 @@ export const usePayments = (companyId: string, query: Record<string, string> = {
       }),
   });
 };
+
+/**
+ * Toutes les échéances d'un mois, pages enchaînées (un mois compte au plus quelques centaines
+ * d'échéances) : les filtres par statut se font dans la page, les totaux sont ceux du mois.
+ */
+export const useMonthPayments = (companyId: string, month: string) =>
+  useQuery({
+    queryKey: keys.payments(companyId, `month=${month}&all`),
+    queryFn: async ({ signal }) => {
+      const url = (cursor: string | null) =>
+        `/companies/${companyId}/payments?month=${month}&limit=200${cursor ? `&cursor=${cursor}` : ''}`;
+      const first = await api<PaymentList>(url(null), { signal });
+      const items = [...first.items];
+      for (let cursor = first.nextCursor; cursor;) {
+        const next = await api<PaymentList>(url(cursor), { signal });
+        items.push(...next.items);
+        cursor = next.nextCursor;
+      }
+      return { totals: first.totals, items };
+    },
+  });
+
+export const usePayment = (companyId: string, paymentId: string | null) =>
+  useQuery({
+    queryKey: keys.payment(companyId, paymentId ?? ''),
+    queryFn: ({ signal }) =>
+      api<PaymentDetail>(`/companies/${companyId}/payments/${paymentId}`, { signal }),
+    enabled: Boolean(paymentId),
+  });
