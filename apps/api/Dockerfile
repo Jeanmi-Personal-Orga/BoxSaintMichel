@@ -17,6 +17,7 @@ COPY --chown=node:node apps/web/package.json apps/web/
 COPY --chown=node:node apps/mobile/package.json apps/mobile/
 COPY --chown=node:node packages/shared/package.json packages/shared/
 COPY --chown=node:node packages/config/package.json packages/config/
+COPY --chown=node:node e2e/package.json e2e/
 RUN npm ci
 
 # Développement : le code est monté depuis la machine, node --watch recharge à chaque modification.
@@ -34,6 +35,7 @@ COPY apps/web/package.json apps/web/
 COPY apps/mobile/package.json apps/mobile/
 COPY packages/shared/package.json packages/shared/
 COPY packages/config/package.json packages/config/
+COPY e2e/package.json e2e/
 RUN npm ci --workspace apps/api --omit=dev
 
 FROM base AS prod

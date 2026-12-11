@@ -55,6 +55,24 @@ jobs:
         run: |
           docker compose run --rm api npm test
           docker compose exec -T api npm run test:db
+      # Parcours clés (propriétaire, candidat, locataire) dans Chromium, sur la stack lancée.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx -w e2e playwright install --with-deps chromium
+      - name: Parcours dans un navigateur
+        run: npm run e2e
+      - name: Rapport des parcours
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parcours-e2e
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs

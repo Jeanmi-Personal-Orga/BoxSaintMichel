@@ -1,0 +1,14 @@
+{
+  "name": "@loumybox/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@types/node": "^22.18.0",
+    "typescript": "~5.9.3"
+  }
+}
