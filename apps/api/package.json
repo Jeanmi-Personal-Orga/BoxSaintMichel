@@ -8,11 +8,11 @@
     "start": "prisma migrate deploy && node src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
     "pretest": "prisma generate",
-    "test": "vitest run --exclude 'src/**/*.db.test.ts'",
+    "test": "vitest run",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "pretest:db": "prisma generate",
-    "test:db": "vitest run --no-file-parallelism db.test",
+    "test:db": "node scripts/test-db.ts",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed"
   },

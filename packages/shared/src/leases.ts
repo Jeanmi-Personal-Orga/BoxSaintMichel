@@ -57,3 +57,47 @@ export const leaseListQuerySchema = z
     tenantId: z.uuid().optional(),
   })
   .strict();
+
+// ─── Réponses de l'API ───────────────────────────────────────────────────────
+
+export type PaymentStatus = 'PENDING' | 'PARTIAL' | 'PAID' | 'LATE';
+export type PaymentMethod = 'CHECK' | 'CASH' | 'TRANSFER' | 'DIRECT_DEBIT';
+
+/** Échéance : loyer d'un mois (`period` = 1er du mois) ou dépôt de garantie. */
+export type Payment = {
+  id: string;
+  kind: 'RENT' | 'DEPOSIT';
+  period: string | null;
+  dueDate: string;
+  amountDueCents: number;
+  amountPaidCents: number;
+  status: PaymentStatus;
+  paidAt: string | null;
+  method: PaymentMethod | null;
+};
+
+export type Lease = {
+  id: string;
+  status: LeaseStatus;
+  /** Dates sans heure : « AAAA-MM-JJT00:00:00.000Z ». */
+  startDate: string;
+  endDate: string | null;
+  monthlyRentCents: number;
+  depositCents: number;
+  paymentDay: number;
+  paymentReference: string;
+  signatureMode: string;
+  signedAt: string | null;
+  createdAt: string;
+  unitId: string;
+  tenantId: string;
+  unit: {
+    id: string;
+    reference: string;
+    status: 'FREE' | 'PENDING' | 'OCCUPIED';
+    site: { id: string; name: string };
+  };
+  tenant: { id: string; firstName: string; lastName: string; email: string };
+};
+
+export type LeaseDetail = Lease & { payments: Payment[] };

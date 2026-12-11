@@ -45,3 +45,10 @@ export function timeLeft(until: string | Date, now: Date = new Date()) {
   if (days === 1) return 'demain';
   return `dans ${days} jours`;
 }
+
+/** Date du jour à Paris, au format des champs date et de l'API : « 2026-12-10 ». */
+export const parisToday = (now: Date = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: PARIS }).format(now);
+
+/** Date sans heure de l'API (« 2026-12-10T00:00:00.000Z ») → valeur d'un champ date. */
+export const dayInput = (value: string | null) => (value ? value.slice(0, 10) : '');

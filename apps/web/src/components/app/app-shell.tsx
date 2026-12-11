@@ -41,6 +41,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { sectionOf } from '@/lib/navigation';
 import { useCompany, useSignOut } from '@/lib/session';
 
 const NAV = [
@@ -58,8 +59,8 @@ function CompanySwitcher() {
   const router = useRouter();
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
-  // Même page dans l'autre société : /gestion/<id>/sites → /gestion/<autre>/sites.
-  const section = pathname.split('/').slice(3, 4).join('/');
+  // Même rubrique dans l'autre société : /gestion/<id>/box/<box> → /gestion/<autre>/sites.
+  const section = sectionOf(pathname);
 
   return (
     <DropdownMenu>
@@ -86,7 +87,7 @@ function CompanySwitcher() {
           value={company.id}
           onValueChange={(id) => {
             setOpenMobile(false);
-            router.push(`/gestion/${id}${section ? `/${section}` : ''}`);
+            router.push(`/gestion/${id}${section}`);
           }}
         >
           {me.companies.map((c) => (
@@ -150,7 +151,7 @@ function Navigation() {
     <SidebarMenu>
       {NAV.map(({ href, label, icon: Icon }) => {
         const url = `${base}${href}`;
-        const active = href === '' ? pathname === base : pathname.startsWith(url);
+        const active = sectionOf(pathname) === href;
         return (
           <SidebarMenuItem key={label}>
             <SidebarMenuButton asChild isActive={active} tooltip={label}>

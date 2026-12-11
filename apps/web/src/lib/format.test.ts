@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatCents, formatDate, formatShortDate, formatMonth, timeLeft } from './format';
+import {
+  dayInput,
+  formatCents,
+  formatDate,
+  formatMonth,
+  formatShortDate,
+  parisToday,
+  timeLeft,
+} from './format';
 
 // Espaces insécables d'Intl remplacées pour la lisibilité des attentes.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -29,5 +37,17 @@ describe('mois et délais', () => {
     expect(timeLeft('2026-12-10T22:45:00Z', now)).toBe('aujourd’hui');
     expect(timeLeft('2026-12-17T09:00:00Z', now)).toBe('dans 7 jours');
     expect(timeLeft('2026-12-01T09:00:00Z', now)).toBe('aujourd’hui');
+  });
+});
+
+describe('dates des formulaires', () => {
+  it('donne le jour de Paris, pas celui de Londres', () => {
+    expect(parisToday(new Date('2026-12-10T23:30:00Z'))).toBe('2026-12-11');
+    expect(parisToday(new Date('2026-07-01T21:59:00Z'))).toBe('2026-07-01');
+  });
+
+  it('lit une date de l’API dans un champ date', () => {
+    expect(dayInput('2026-12-10T00:00:00.000Z')).toBe('2026-12-10');
+    expect(dayInput(null)).toBe('');
   });
 });
