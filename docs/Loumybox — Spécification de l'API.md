@@ -88,7 +88,7 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | GET | `/companies/:companyId/tenants/:tenantId` | OWNER, MANAGER, PARTNER | Fiche locataire, baux et paiements |
 | PATCH | `/companies/:companyId/tenants/:tenantId` | OWNER, MANAGER | Modifie coordonnées, RIB, préférence de paiement |
 | GET | `/companies/:companyId/tenants/:tenantId/iban` | OWNER, MANAGER | Renvoie le RIB en clair (tracé dans le journal) — phase 3 |
-| POST | `/companies/:companyId/tenants/:tenantId/invite` | OWNER, MANAGER | Invite le locataire à créer son compte portail |
+| POST | `/companies/:companyId/tenants/:tenantId/invite` | OWNER, MANAGER | Invite le locataire à son espace : email « [Société] vous invite sur Loumybox », lien valable 7 jours ; une nouvelle invitation remplace l'ancienne. 409 `TENANT_ALREADY_LINKED` si son compte est déjà rattaché. La fiche (`GET …/tenants/:tenantId`) dit `portal` : `LINKED`, `INVITED` ou `NONE`. Exemples : `docs/exemples/portail-locataire` |
 | GET | `/companies/:companyId/applications` | OWNER, MANAGER, PARTNER | Demandes, filtrables par statut |
 | GET | `/companies/:companyId/applications/:applicationId` | OWNER, MANAGER | Détail d'une demande avec les pièces du candidat |
 | POST | `/companies/:companyId/applications/:applicationId/accept` | OWNER, MANAGER | Accepte : le box passe en attente, un bail brouillon est créé, le candidat est prévenu. Refusé si la demande n'est plus en attente (409 `APPLICATION_NOT_PENDING`), si une pièce exigée avant la décision manque, la pièce d'identité toujours (409 `DOCUMENTS_MISSING`), ou si une pièce reçue n'est pas validée (409 `DOCUMENTS_NOT_VALIDATED`). Exemples : `docs/exemples/verification-reglages` |
@@ -163,17 +163,20 @@ Les échéances ne se créent pas par l'API : la tâche planifiée les crée cha
 | PATCH | `/companies/:companyId/emails/:emailId` | OWNER, MANAGER | Rattache à la main un email au bon box ou locataire |
 | POST | `/companies/:companyId/emails` | OWNER, MANAGER | Envoie un email à un locataire depuis l'adresse de la société |
 
-**Portail locataire** (rôle TENANT : seulement ses propres baux, toutes sociétés confondues)
+**Portail locataire** (rôle TENANT : seulement ses propres baux, toutes sociétés confondues). Un compte voit les baux des fiches locataire qui lui sont rattachées : à la demande de location en ligne, ou en acceptant une invitation. Exemples : `docs/exemples/portail-locataire`
 
 | Méthode | Route | Effet |
 | --- | --- | --- |
-| GET | `/tenant/leases` | Ses baux : box, site, société, loyer, dates |
-| GET | `/tenant/leases/:leaseId` | Détail d'un bail et code d'accès du box |
-| GET | `/tenant/payments` | Ses échéances : payées, à venir, en retard |
-| GET | `/tenant/payments/:paymentId/receipt` | Télécharge sa quittance |
-| GET | `/tenant/documents` | Ses documents (bail, état des lieux) |
-| PATCH | `/tenant/profile` | Modifie coordonnées et préférence de paiement |
-| POST | `/tenant/messages` | Écrit au propriétaire ; le message arrive dans les emails de la société |
+| GET | `/tenant-invitations/:token` | Public. Ce que montre le lien d'invitation : prénom, société, box, adresse invitée, et si un compte existe déjà à cette adresse. 404 `INVITATION_INVALID` si le lien a expiré ou a servi |
+| POST | `/tenant-invitations/:token/accept` | Rattache la fiche au compte connecté, qui doit avoir l'adresse invitée (403 `INVITATION_EMAIL_MISMATCH`) ; une seule fois |
+| GET | `/tenant/leases` | Ses baux (actifs, en préparation, terminés depuis moins d'un an) : box, site, société et propriétaire, loyer, mode de paiement, coordonnées bancaires pour un virement, prochaine échéance |
+| GET | `/tenant/leases/:leaseId` | Détail d'un bail et code d'accès du box, donné une fois le bail actif et un premier paiement reçu |
+| GET | `/tenant/payments` | Ses échéances échues et du mois à venir : payées, à venir, en retard |
+| GET | `/tenant/payments/:paymentId/receipt` | Télécharge sa quittance (ou le reçu d'un dépôt ou d'un paiement partiel), émise si elle manque |
+| GET | `/tenant/documents` | Ses documents : bail, état des lieux, quittances, pièces qu'il a transmises (jamais les photos ni les notes du propriétaire) |
+| GET | `/tenant/documents/:documentId/file` | Télécharge un de ces documents |
+| PATCH | `/tenant/profile` | Téléphone et préférence de paiement, sur toutes ses fiches. 409 `TENANT_NOT_LINKED` sans fiche rattachée |
+| POST | `/tenant/messages` | Écrit au propriétaire : le message est rangé dans les emails de la société (entrant, rattaché au box et au locataire) et envoyé au propriétaire et aux gestionnaires, réponse au locataire |
 
 ## Visites, documents demandés et vérification des pièces
 

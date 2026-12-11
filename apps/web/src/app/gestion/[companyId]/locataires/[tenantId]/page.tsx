@@ -9,6 +9,7 @@ import { Details, Section } from '@/components/app/section';
 import { ErrorState, LoadingBlock } from '@/components/app/states';
 import { StatusBadge } from '@/components/app/status-badge';
 import { PaymentList } from '@/components/leases/payment-list';
+import { PortalInvite } from '@/components/tenants/portal-invite';
 import { TenantFormSheet } from '@/components/tenants/tenant-form';
 import { Button } from '@/components/ui/button';
 import { formatCents, formatDate } from '@/lib/format';
@@ -99,11 +100,12 @@ export default function TenantPage() {
                 ['Type', t.isProfessional ? 'Professionnel' : 'Particulier'],
                 [
                   'Espace locataire',
-                  t.hasAccount ? (
-                    'Compte ouvert'
-                  ) : (
-                    <span className="text-muted-foreground">Pas encore de compte</span>
-                  ),
+                  <PortalInvite
+                    key="portal"
+                    companyId={company.id}
+                    tenant={t}
+                    editable={editable}
+                  />,
                 ],
                 ['Fiche créée le', formatDate(t.createdAt)],
               ]}

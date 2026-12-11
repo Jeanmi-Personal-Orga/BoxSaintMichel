@@ -1,0 +1,53 @@
+{
+  "items": [
+    {
+      "id": "84f5261d-5aa2-4e7a-a525-0a23af22b98b",
+      "status": "ACTIVE",
+      "startDate": "2026-08-01",
+      "endDate": null,
+      "monthlyRentCents": 8500,
+      "depositCents": 8500,
+      "paymentDay": 5,
+      "paymentReference": "LBX-A03",
+      "signedAt": "2026-08-01T00:00:00.000Z",
+      "paymentPreference": "TRANSFER",
+      "firstPaymentReceived": true,
+      "accessCode": "4719",
+      "unit": {
+        "reference": "A03",
+        "areaM2": 6,
+        "site": {
+          "name": "Les Box du Moulin",
+          "address": "[figma] Adresse du site",
+          "publicSlug": "les-box-du-moulin",
+          "isPublic": true
+        }
+      },
+      "company": {
+        "name": "ABCSCI",
+        "contact": {
+          "name": "Claire Martin",
+          "email": "proprietaire@demo.loumybox.fr",
+          "phone": null
+        },
+        "bank": null
+      },
+      "nextPayment": {
+        "id": "b10971c0-83bb-41bd-8300-5161520f63e0",
+        "leaseId": "84f5261d-5aa2-4e7a-a525-0a23af22b98b",
+        "kind": "RENT",
+        "period": "2026-11-01",
+        "amountDueCents": 8500,
+        "amountPaidCents": 0,
+        "dueDate": "2026-11-05",
+        "paidAt": null,
+        "method": null,
+        "status": "LATE",
+        "unitReference": "A03",
+        "hasReceipt": false,
+        "receiptNumber": null
+      }
+    }
+  ],
+  "nextCursor": null
+}

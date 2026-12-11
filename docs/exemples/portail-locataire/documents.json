@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "id": "c8dae880-1708-4794-a6cb-9ca4d3f331eb",
+      "type": "RECEIPT",
+      "mimeType": "application/pdf",
+      "sizeBytes": 30905,
+      "createdAt": "2026-12-11T19:38:07.379Z",
+      "unitReference": "A03",
+      "siteName": "Les Box du Moulin",
+      "sentByMe": false
+    }
+  ],
+  "nextCursor": null
+}
