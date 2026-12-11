@@ -3,7 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import { encrypt } from '../crypto.ts';
 import { createMemoryMailer } from '../emails/mailer.ts';
-import { createCompanyWithRoles, createUser, deleteRun, runId } from '../test-utils.ts';
+import {
+  addValidatedId,
+  createCompanyWithRoles,
+  createUser,
+  deleteRun,
+  runId,
+} from '../test-utils.ts';
 
 const prisma = new PrismaClient();
 const run = runId('candidate');
@@ -107,6 +113,7 @@ describe('critère W9 : suivi de la demande et signature simulée du bail', () =
   });
 
   it('acceptée : le bail brouillon commence à la date d’entrée souhaitée', async () => {
+    await addValidatedId(prisma, applicationId);
     const res = await req(
       'POST',
       `/companies/${companyId}/applications/${applicationId}/accept`,

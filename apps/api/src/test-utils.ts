@@ -60,3 +60,26 @@ export async function deleteRun(prisma: PrismaClient, run: string) {
   await prisma.company.deleteMany({ where: { name: { contains: run } } });
   await prisma.user.deleteMany({ where: { email: { contains: run } } });
 }
+
+/**
+ * Pièce d'identité validée sur une demande : sans elle, la demande ne peut pas être acceptée.
+ * Pas de fichier sur le disque ; la clé est unique.
+ */
+export async function addValidatedId(prisma: PrismaClient, applicationId: string) {
+  const application = await prisma.application.findUniqueOrThrow({
+    where: { id: applicationId },
+    select: { tenantId: true, tenant: { select: { companyId: true } } },
+  });
+  return prisma.document.create({
+    data: {
+      companyId: application.tenant.companyId,
+      tenantId: application.tenantId,
+      applicationId,
+      type: 'ID_DOCUMENT',
+      fileKey: `test/${applicationId}/${Date.now()}-id.pdf`,
+      mimeType: 'application/pdf',
+      sizeBytes: 1,
+      reviewStatus: 'VALIDATED',
+    },
+  });
+}
