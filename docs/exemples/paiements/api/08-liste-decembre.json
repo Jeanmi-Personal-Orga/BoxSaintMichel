@@ -20,7 +20,7 @@
     },
     "items": [
       {
-        "id": "ac0d157a-7707-4dec-834e-2d92b9f35176",
+        "id": "4b49eeca-3349-422e-9014-6ef5c3382aec",
         "kind": "RENT",
         "period": "2026-12-01T00:00:00.000Z",
         "dueDate": "2026-12-05T00:00:00.000Z",
@@ -32,25 +32,25 @@
         "receiptNumber": null,
         "receiptDocumentId": null,
         "lease": {
-          "id": "7d22d930-26a3-41c5-9f1e-fd194cf788fc",
+          "id": "0f76cd9a-77e7-410b-a543-3b62f569fbf8",
           "paymentReference": "LBX-A07",
           "unit": {
-            "id": "1fd60bf4-90e1-4a31-b8bb-33cbe56379d8",
+            "id": "6ad4c88a-5dca-4a28-bd51-896ef4cde14c",
             "reference": "A07",
             "site": {
-              "id": "1ee7d7a5-0f66-40d1-b1c2-bcdc3c36ab88",
+              "id": "80e7356d-eb92-4b7c-b1bd-c204fb593ee1",
               "name": "Les Box du Moulin"
             }
           },
           "tenant": {
-            "id": "93e58ba4-5f38-4199-b6df-9198bf59ebd1",
+            "id": "db889f4c-4c17-4145-8496-5daa502b3e46",
             "firstName": "Sophie",
             "lastName": "Bernard"
           }
         }
       },
       {
-        "id": "d4f7ed44-9aaf-447f-a0c9-0fe5f8b6309c",
+        "id": "ab79c46f-15fd-480a-97d4-7898ab17c8b8",
         "kind": "RENT",
         "period": "2026-12-01T00:00:00.000Z",
         "dueDate": "2026-12-05T00:00:00.000Z",
@@ -62,18 +62,18 @@
         "receiptNumber": null,
         "receiptDocumentId": null,
         "lease": {
-          "id": "9d8c1c5e-f40a-4f12-b980-bc59457b9828",
+          "id": "b7464948-ac3b-4efa-ad8d-20e33e7c76be",
           "paymentReference": "LBX-A03",
           "unit": {
-            "id": "f1fc4d03-607f-48ad-9a0f-6968aec02930",
+            "id": "f7e65ccf-67b1-4370-b7de-8148ee1e8864",
             "reference": "A03",
             "site": {
-              "id": "1ee7d7a5-0f66-40d1-b1c2-bcdc3c36ab88",
+              "id": "80e7356d-eb92-4b7c-b1bd-c204fb593ee1",
               "name": "Les Box du Moulin"
             }
           },
           "tenant": {
-            "id": "16840238-37df-47f9-bf7a-46524426fda3",
+            "id": "97407350-a782-4ec6-be36-5a0209e1530b",
             "firstName": "Thomas",
             "lastName": "Leroy"
           }

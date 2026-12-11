@@ -1,6 +1,6 @@
 # Exemples : paiements, quittances et reçus
 
-Fichiers produits par le code réel de Loumybox, pour voir sans lancer l'application ce que font les tâches P2 (#21, saisie des paiements et retards) et P3 (#22, quittances et reçus).
+Fichiers produits par le code réel de Loumybox, pour voir sans lancer l'application ce que font les tâches P2 (#21, saisie des paiements et retards), P3 (#22, quittances et reçus) et P4 (#23, relances).
 
 ## Documents PDF
 
@@ -34,6 +34,8 @@ Le dossier [`api/`](api/) contient une suite réelle de requêtes sur les donné
 | `06-annulation.json` | Annulation par le propriétaire : tout est retiré, quittance comprise |
 | `07-annulation-sans-saisie.json` | Seconde annulation : refusée (`PAYMENT_NOT_CONFIRMED`) |
 | `08-liste-decembre.json` | Échéances de décembre 2026 avec leurs totaux |
+| `09-relance-manuelle.json` | Relance manuelle d'un loyer en retard depuis 35 jours (texte du niveau 3), enregistrée au niveau 0 |
+| `10-relance-trop-tot.json` | Seconde relance dans les 24 heures : refusée (`REMINDER_TOO_SOON`) |
 
 **Régénérer ces échanges** : l'API et Mailpit doivent tourner (`docker compose up`). Lancez ensuite `python3 apps/api/scripts/payment-api-examples.py docs/exemples/paiements`, puis `npm run db:seed` pour remettre la démonstration en état.
 
@@ -45,7 +47,18 @@ Le dossier [`emails/`](emails/) contient les emails reçus par Mailpit pendant c
 | --- | --- |
 | `email-recu-partiel.eml` | Reçu de paiement – loyer de novembre 2026 – box A03 |
 | `email-quittance.eml` | Quittance de loyer – novembre 2026 – box A03 |
+| `email-relance-manuelle.eml` | Loyer de novembre 2026 : merci de régulariser (relance manuelle) |
+| `relance-niveau-1.eml` | Loyer de janvier 2027 : paiement en attente (5 jours de retard) |
+| `relance-niveau-2.eml` | Loyer de janvier 2027 toujours en attente (15 jours) |
+| `relance-niveau-3.eml` | Loyer de janvier 2027 : merci de régulariser (30 jours) |
 
 **Expéditeur** : « ABCSCI via Loumybox », comme le veut la charte éditoriale.
 
 **Pièce jointe** : le PDF.
+
+**Réponses** : elles vont à la société, grâce à l'en-tête `Reply-To`, et pas à l'adresse d'envoi de Loumybox.
+
+**Origine des fichiers** :
+
+- **Relances de niveau 1 à 3** : textes de la charte éditoriale, générés avec des données fictives par `node apps/api/scripts/reminder-examples.ts`. Leur date est celle où elles partiraient, d'après l'exemple du document Paiements (échéance le 5 janvier, relances les 10 et 20 janvier, puis le 4 février).
+- **Autres emails** : reçus pour de vrai pendant les échanges avec l'API.

@@ -1,21 +1,21 @@
 Return-Path: <no-reply@loumybox.fr>
 Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
         by 48ce45523b87 (Mailpit) with SMTP
-        for <thomas.leroy@demo.loumybox.fr>; Thu, 10 Dec 2026 20:24:01 +0000 (UTC)
+        for <thomas.leroy@demo.loumybox.fr>; Thu, 10 Dec 2026 20:38:31 +0000 (UTC)
 From: ABCSCI via Loumybox <no-reply@loumybox.fr>
 To: thomas.leroy@demo.loumybox.fr
 Subject: =?UTF-8?Q?Re=C3=A7u_de_paiement_=E2=80=93_loyer_de?=
  =?UTF-8?Q?_novembre_2026_=E2=80=93_box_A03?=
-Message-ID: <902f47c7-2691-4ddd-1a8c-625e4320d27b@loumybox.fr>
-Date: Thu, 10 Dec 2026 20:24:01 +0000
+Message-ID: <7a68f32d-8997-ca43-e748-7c2034cd989e@loumybox.fr>
+Date: Thu, 10 Dec 2026 20:38:31 +0000
 MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="--_NmP-7c151ae56d902733-Part_1"
+Content-Type: multipart/mixed; boundary="--_NmP-df1451b8cc00ff12-Part_1"
 
-----_NmP-7c151ae56d902733-Part_1
+----_NmP-df1451b8cc00ff12-Part_1
 Content-Type: multipart/alternative;
- boundary="--_NmP-7c151ae56d902733-Part_2"
+ boundary="--_NmP-df1451b8cc00ff12-Part_2"
 
-----_NmP-7c151ae56d902733-Part_2
+----_NmP-df1451b8cc00ff12-Part_2
 Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: quoted-printable
 
@@ -27,7 +27,7 @@ r=C3=A9gler. Le re=C3=A7u est en pi=C3=A8ce jointe.
 
 Gardez ce document : il prouve votre paiement.
 
-----_NmP-7c151ae56d902733-Part_2
+----_NmP-df1451b8cc00ff12-Part_2
 Content-Type: text/html; charset=utf-8
 Content-Transfer-Encoding: quoted-printable
 
@@ -37,9 +37,9 @@ Content-Transfer-Encoding: quoted-printable
  r=C3=A9gler. Le re=C3=A7u est en pi=C3=A8ce jointe.</p>
 <p>Gardez ce document : il prouve votre paiement.=
 </p>
-----_NmP-7c151ae56d902733-Part_2--
+----_NmP-df1451b8cc00ff12-Part_2--
 
-----_NmP-7c151ae56d902733-Part_1
+----_NmP-df1451b8cc00ff12-Part_1
 Content-Type: application/pdf; name=recu-de-paiement-A03.pdf
 Content-Transfer-Encoding: base64
 Content-Disposition: attachment; filename=recu-de-paiement-A03.pdf
@@ -75,8 +75,8 @@ nGewueWv4xYnA2/B6ya3ttOjD8mh5lGfGvfVZN+Z8+jJCacPxTEpMS3+OAojcwdhOC7mwIPOvarZ
 qpueRrXJ5O2NyPflksPGHBCLkExwOvF6ui4IX+9/t7eFgERAlYOo83m4MBug9213CdapRnwroEuW
 PKcSFtdPY/EaVMQWD2Z1nRH7rLoJjlsNRfaxME7koR9AjFkwKzJr6xdWSpadw5wSQ7b5sTLJFg0G
 g7cwittdBG8V+1e0squc+w+FkMz8CmVuZHN0cmVhbQplbmRvYmoKMTIgMCBvYmoKKFBERktpdCkK
-ZW5kb2JqCjEzIDAgb2JqCihMb3VteWJveCkKZW5kb2JqCjE0IDAgb2JqCihEOjIwMjYxMjEwMjAy
-NDAxWikKZW5kb2JqCjE1IDAgb2JqCij+/wBSAGUA5wB1ACAAZABlACAAcABhAGkAZQBtAGUAbgB0
+ZW5kb2JqCjEzIDAgb2JqCihMb3VteWJveCkKZW5kb2JqCjE0IDAgb2JqCihEOjIwMjYxMjEwMjAz
+ODMxWikKZW5kb2JqCjE1IDAgb2JqCij+/wBSAGUA5wB1ACAAZABlACAAcABhAGkAZQBtAGUAbgB0
 KQplbmRvYmoKMTYgMCBvYmoKKEFCQ1NDSSkKZW5kb2JqCjExIDAgb2JqCjw8Ci9Qcm9kdWNlciAx
 MiAwIFIKL0NyZWF0b3IgMTMgMCBSCi9DcmVhdGlvbkRhdGUgMTQgMCBSCi9UaXRsZSAxNSAwIFIK
 L0F1dGhvciAxNiAwIFIKPj4KZW5kb2JqCjE3IDAgb2JqCjw8Ci9TdWJ0eXBlIC9DSURGb250VHlw
@@ -568,7 +568,7 @@ MCBuIAowMDAwMDA5MzMyIDAwMDAwIG4gCjAwMDAwMDk2MTEgMDAwMDAgbiAKMDAwMDAxMDExNiAw
 MDAwMCBuIAowMDAwMDE4ODg1IDAwMDAwIG4gCjAwMDAwMTkxNTAgMDAwMDAgbiAKMDAwMDAyMDAz
 MCAwMDAwMCBuIAowMDAwMDIwNjE5IDAwMDAwIG4gCjAwMDAwMjc2MDggMDAwMDAgbiAKMDAwMDAy
 Nzg3NCAwMDAwMCBuIAowMDAwMDI4NTIyIDAwMDAwIG4gCnRyYWlsZXIKPDwKL1NpemUgMjkKL1Jv
-b3QgMyAwIFIKL0luZm8gMTEgMCBSCi9JRCBbPDUxNzI1OTA3NDQxZjI4NGRlOTc0YjYyNzk2NDEy
-NTg5PiA8NTE3MjU5MDc0NDFmMjg0ZGU5NzRiNjI3OTY0MTI1ODk+XQo+PgpzdGFydHhyZWYKMjky
+b3QgMyAwIFIKL0luZm8gMTEgMCBSCi9JRCBbPDIzZWRhZTBkODU2Y2M2MWI1ZjhmZDc2NGM5Y2Rm
+Zjk4PiA8MjNlZGFlMGQ4NTZjYzYxYjVmOGZkNzY0YzljZGZmOTg+XQo+PgpzdGFydHhyZWYKMjky
 NTUKJSVFT0YK
-----_NmP-7c151ae56d902733-Part_1--
+----_NmP-df1451b8cc00ff12-Part_1--
