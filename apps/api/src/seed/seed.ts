@@ -4,6 +4,7 @@ import { hashPassword } from '../auth/passwords.ts';
 import {
   companies,
   dayOf,
+  demoEmails,
   DEMO_PASSWORD,
   monthStart,
   owners,
@@ -191,6 +192,31 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
         monthsAgo: 4,
         unpaidFromMonth: -1,
       });
+
+      // ── Emails rangés d'ABCSCI [figma] ─────────────────────────────────────────
+      for (const e of demoEmails) {
+        const person = e.from === 'thomas' || e.from === 'sophie' ? tenants[e.from] : null;
+        const tenant = person
+          ? await tx.tenant.findFirstOrThrow({
+              where: { companyId: abc.companyId, email: person.email },
+              select: { id: true, leases: { select: { unitId: true } } },
+            })
+          : null;
+        const at = new Date(today.getTime() - e.daysAgo * 24 * 60 * 60 * 1000 + 9 * 60 * 60 * 1000);
+        await tx.emailMessage.create({
+          data: {
+            companyId: abc.companyId,
+            tenantId: tenant?.id ?? null,
+            unitId: tenant?.leases[0]?.unitId ?? null,
+            direction: 'IN',
+            fromAddress: person?.email ?? e.from,
+            toAddress: companies[0].inboundEmail,
+            subject: e.subject,
+            bodyText: e.text,
+            receivedAt: at,
+          },
+        });
+      }
 
       // ── Demande en attente : Lucas Moreau sur le box B18 [doc] ──────────────────
       const lucas = await tx.tenant.create({

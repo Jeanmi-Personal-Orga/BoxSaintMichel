@@ -427,5 +427,12 @@ export async function issueReceipt(
     return created;
   });
   if (payment.receiptDocument) await deleteDocuments(prisma, storage, [payment.receiptDocument]);
-  return { documentId: document.id, pdf, data, tenantEmail: payment.lease.tenant.email };
+  return {
+    documentId: document.id,
+    pdf,
+    data,
+    tenantEmail: payment.lease.tenant.email,
+    companyId: company.id,
+    leaseId: payment.lease.id,
+  };
 }

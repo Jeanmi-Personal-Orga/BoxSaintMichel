@@ -4,6 +4,8 @@ import type { FastifyPluginAsync } from 'fastify';
 import { AppError, parse } from '../errors.ts';
 import type { FileStorage } from '../files/storage.ts';
 import { purgeLeases } from '../leases/purge.ts';
+import { config } from '../config.ts';
+import { uniqueSlug } from '../sites/slug.ts';
 
 /** Champs renvoyés pour une société. Pas d'IBAN pendant la bêta (aucune donnée bancaire). */
 const companySelect = {
@@ -22,8 +24,21 @@ export const companyRoutes: FastifyPluginAsync<{
   /** Crée une société ; son créateur en devient propriétaire. */
   app.post('/companies', { config: { access: 'user' } }, async (request, reply) => {
     const input = parse(companyCreateSchema, request.body);
+    // Adresse dédiée (W12) : les emails qui y arrivent sont rangés dans la société.
+    const local = await uniqueSlug(input.name, async (slug) =>
+      Boolean(
+        await prisma.company.findUnique({
+          where: { inboundEmail: `${slug}@${config.inboundEmailDomain}` },
+          select: { id: true },
+        }),
+      ),
+    );
     const company = await prisma.company.create({
-      data: { ...input, memberships: { create: { userId: request.userId, role: 'OWNER' } } },
+      data: {
+        ...input,
+        inboundEmail: `${local}@${config.inboundEmailDomain}`,
+        memberships: { create: { userId: request.userId, role: 'OWNER' } },
+      },
       select: companySelect,
     });
     reply.code(201);

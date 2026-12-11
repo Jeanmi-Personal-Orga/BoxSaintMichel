@@ -53,6 +53,13 @@ describe('seed de démonstration', () => {
     });
     expect(sophie.tenant.lastName).toBe('Bernard');
     expect(sophie.payments.every((p) => p.status === 'PAID')).toBe(true);
+
+    // Emails rangés (W12) : deux rangés dans le box de leur locataire, un à ranger.
+    const emails = await prisma.emailMessage.findMany({
+      select: { unit: { select: { reference: true } } },
+      orderBy: { receivedAt: 'desc' },
+    });
+    expect(emails.map((e) => e.unit?.reference ?? null)).toEqual(['A03', 'A07', null]);
   });
 
   it('donne aux comptes de démo le mot de passe documenté', async () => {

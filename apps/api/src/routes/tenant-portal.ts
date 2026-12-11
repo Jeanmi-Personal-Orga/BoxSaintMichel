@@ -9,6 +9,7 @@ import { tenantInvitationEmail, tenantMessageEmail } from '../emails/portal.ts';
 import { AppError, notFound, parse, unauthorized } from '../errors.ts';
 import type { FileStorage } from '../files/storage.ts';
 import { issueReceipt } from '../payments/receipt.ts';
+import { sendToTenant } from '../emails/store.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const WRITE = ['OWNER', 'MANAGER'] as const;
@@ -114,7 +115,9 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
           data: { tenantId, tokenHash: hashToken(token), expiresAt },
         }),
       ]);
-      await mailer.send(
+      await sendToTenant(
+        prisma,
+        mailer,
         tenantInvitationEmail({
           to: tenant.email,
           companyName: tenant.company.name,
@@ -122,6 +125,8 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
           units: tenant.leases.map((l) => l.unit.reference),
           link: `${config.webUrl}/invitation-locataire/${token}`,
         }),
+        { companyId, tenantId },
+        (error) => request.log.error({ err: error }, 'invitation non rangée'),
       );
       reply.code(201);
       return { portal: 'INVITED', email: tenant.email, expiresAt };

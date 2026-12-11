@@ -46,6 +46,14 @@ export const config = {
     port: Number(process.env.SMTP_PORT ?? 1025),
     from: process.env.MAIL_FROM ?? 'Loumybox <no-reply@loumybox.fr>',
   },
+  /** Domaine des adresses dédiées des sociétés : « abcsci@loumybox.fr ». */
+  inboundEmailDomain: process.env.INBOUND_EMAIL_DOMAIN ?? 'loumybox.fr',
+  /**
+   * Secret partagé avec le service qui reçoit les emails (en-tête `x-loumybox-secret`). Sans lui,
+   * en production, la réception est fermée.
+   */
+  inboundWebhookSecret:
+    process.env.INBOUND_WEBHOOK_SECRET ?? (isProduction ? null : 'dev-only-inbound-secret'),
   /** Invitation à rejoindre une société : 7 jours (modèle de données). */
   invitationTtlDays: 7,
   /** Lien « mot de passe oublié » : une heure. */
