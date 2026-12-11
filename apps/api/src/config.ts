@@ -48,6 +48,8 @@ export const config = {
   },
   /** Invitation à rejoindre une société : 7 jours (modèle de données). */
   invitationTtlDays: 7,
+  /** Lien « mot de passe oublié » : une heure. */
+  passwordResetTtlMinutes: 60,
   /** Jeton d'accès : 15 minutes (spécification de l'API). */
   accessTokenTtlSeconds: 15 * 60,
   /** Jeton de renouvellement : 30 jours (spécification de l'API). */

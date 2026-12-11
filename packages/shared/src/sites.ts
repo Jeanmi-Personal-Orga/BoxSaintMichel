@@ -136,3 +136,25 @@ export type UnitImportPreview = {
   }[];
   errors: UnitImportError[];
 };
+
+/** Page publique d'un site (`GET /public/sites/:publicSlug`). */
+export type PublicSite = {
+  name: string;
+  address: string;
+  description: string | null;
+  rentalMode: RentalMode;
+  publicSlug: string;
+  companyName: string;
+};
+
+/** Box libre d'une page publique : jamais le locataire ni le code d'accès. */
+export type PublicUnit = {
+  id: string;
+  reference: string;
+  type: string;
+  areaM2: number | null;
+  monthlyRentCents: number;
+  depositCents: number;
+  planX: number | null;
+  planY: number | null;
+};

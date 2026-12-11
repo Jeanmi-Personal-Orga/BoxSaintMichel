@@ -25,6 +25,8 @@ const applicationSelect = {
   status: true,
   mode: true,
   message: true,
+  desiredStartDate: true,
+  usage: true,
   createdAt: true,
   decidedAt: true,
   unitId: true,
@@ -49,8 +51,14 @@ const applicationSelect = {
   },
 } satisfies Prisma.ApplicationSelect;
 
+/** Date d'entrée souhaitée en jour seul (AAAA-MM-JJ), comme les dates de bail. */
+const withDay = <T extends object>(a: T) =>
+  'desiredStartDate' in a && a.desiredStartDate instanceof Date
+    ? { ...a, desiredStartDate: a.desiredStartDate.toISOString().slice(0, 10) }
+    : a;
+
 const withExpiry = <T extends { createdAt: Date; status: string }>(a: T) => ({
-  ...a,
+  ...withDay(a),
   expiresAt: a.status === 'PENDING' ? applicationExpiresAt(a.createdAt) : null,
 });
 
@@ -67,7 +75,7 @@ export const applicationRoutes: FastifyPluginAsync<{
       select: applicationSelect,
     });
     if (!application) throw notFound('Demande introuvable.');
-    return application;
+    return withDay(application);
   }
 
   /** Un email non parti n'annule pas la décision : elle est enregistrée et visible dans l'app. */

@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { applicationExpiresAt } from '../applications/lifecycle.ts';
 import { config } from '../config.ts';
+import { parisToday } from '../dates.ts';
 import { applicationReceivedEmail } from '../emails/applications.ts';
 import type { Mailer } from '../emails/mailer.ts';
 import { AppError, notFound, parse, unauthorized } from '../errors.ts';
@@ -83,7 +84,16 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
     { config: { access: 'user', rateLimit: { max: 10, timeWindow: '1 hour' } } },
     async (request, reply) => {
       const site = await findPublicSite((request.params as SlugParams).publicSlug);
-      const { unitId, message, ...contact } = parse(applicationCreateSchema, request.body);
+      const { unitId, message, desiredStartDate, usage, ...contact } = parse(
+        applicationCreateSchema,
+        request.body,
+      );
+      const startDate = desiredStartDate ? new Date(`${desiredStartDate}T00:00:00.000Z`) : null;
+      if (startDate && startDate < parisToday()) {
+        throw new AppError(400, 'VALIDATION_ERROR', "La date d'entrée ne peut pas être passée.", [
+          { path: 'desiredStartDate', message: "La date d'entrée ne peut pas être passée." },
+        ]);
+      }
       const user = await prisma.user.findUnique({
         where: { id: request.userId },
         select: { id: true, email: true },
@@ -130,6 +140,8 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
             tenantId: tenant.id,
             mode: site.rentalMode,
             message: message ?? null,
+            desiredStartDate: startDate,
+            usage: usage || null,
           },
           select: { id: true, status: true, mode: true, createdAt: true },
         });
@@ -165,6 +177,8 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
       reply.code(201);
       return {
         ...application,
+        desiredStartDate: desiredStartDate ?? null,
+        usage: usage || null,
         expiresAt,
         unit: { id: unit.id, reference: unit.reference },
         site: { name: site.name, publicSlug: site.publicSlug },
