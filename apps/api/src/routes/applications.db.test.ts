@@ -3,7 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import { expireApplications } from '../applications/lifecycle.ts';
 import { createMemoryMailer } from '../emails/mailer.ts';
-import { createCompanyWithRoles, createUser, deleteRun, runId } from '../test-utils.ts';
+import {
+  addValidatedId,
+  createCompanyWithRoles,
+  createUser,
+  deleteRun,
+  runId,
+} from '../test-utils.ts';
 
 const prisma = new PrismaClient();
 const run = runId('applications');
@@ -296,6 +302,7 @@ describe('décision du propriétaire', () => {
     });
 
     const { id } = (await apply(unit.id, 'DECIDED')).json();
+    await addValidatedId(prisma, id);
     mailer.sent.length = 0;
     const res = await req('POST', `/companies/${companyId}/applications/${id}/accept`, 'MANAGER');
     expect(res.statusCode).toBe(200);
@@ -322,6 +329,21 @@ describe('décision du propriétaire', () => {
     ).toBe('APPLICATION_NOT_PENDING');
     await expireApplications(prisma, new Date(Date.now() + 30 * DAY));
     expect((await prisma.application.findUniqueOrThrow({ where: { id } })).status).toBe('ACCEPTED');
+  });
+
+  it('refuse d’accepter tant qu’une pièce exigée manque', async () => {
+    const { id } = (await apply((await newUnit()).id, 'DECIDED')).json();
+    const res = await req('POST', `/companies/${companyId}/applications/${id}/accept`, 'OWNER');
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toEqual({
+      code: 'DOCUMENTS_MISSING',
+      message:
+        "Il manque une pièce exigée : pièce d'identité. Le candidat doit l'envoyer avant que vous acceptiez la demande.",
+    });
+    await addValidatedId(prisma, id);
+    expect(
+      (await req('POST', `/companies/${companyId}/applications/${id}/accept`, 'OWNER')).statusCode,
+    ).toBe(200);
   });
 
   it('refuse d’accepter tant qu’une pièce n’est pas validée', async () => {
@@ -387,6 +409,7 @@ describe('côté candidat', () => {
     const accepted = await newUnit();
     const a = (await apply(pending.id, 'SELF')).json();
     const b = (await apply(accepted.id, 'SELF')).json();
+    await addValidatedId(prisma, b.id);
     await req('POST', `/companies/${companyId}/applications/${b.id}/accept`, 'OWNER');
 
     const mine = (await req('GET', '/me/applications', 'SELF')).json().items;

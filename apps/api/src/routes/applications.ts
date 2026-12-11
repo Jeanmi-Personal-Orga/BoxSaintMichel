@@ -1,4 +1,8 @@
-import { applicationListQuerySchema, leaseSignSchema } from '@loumybox/shared';
+import {
+  applicationListQuerySchema,
+  DOCUMENT_TYPE_LABELS,
+  leaseSignSchema,
+} from '@loumybox/shared';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import {
@@ -159,7 +163,8 @@ export const applicationRoutes: FastifyPluginAsync<{
 
   /**
    * Accepte : la demande passe en ACCEPTED, un bail brouillon est créé (le box reste en attente
-   * jusqu'à l'activation du bail), le candidat est prévenu. Refusé tant qu'une pièce n'est pas validée.
+   * jusqu'à l'activation du bail), le candidat est prévenu. Refusé tant qu'une pièce exigée manque
+   * ou qu'une pièce n'est pas validée.
    */
   app.post(
     '/companies/:companyId/applications/:applicationId/accept',
@@ -170,6 +175,32 @@ export const applicationRoutes: FastifyPluginAsync<{
       const application = await findApplication(companyId, applicationId);
 
       const lease = await prisma.$transaction(async (tx) => {
+        // Une demande close ou expirée le dit d'abord, avant de parler des pièces.
+        const open = await tx.application.count({
+          where: { id: applicationId, ...openApplication(new Date()) },
+        });
+        if (open === 0) throw notPending();
+        // Pièces exigées avant la décision (la pièce d'identité toujours) : elles doivent être là.
+        const required = (await askedDocuments(tx, application.unit.site.id)).filter(
+          (d) => d.isRequired,
+        );
+        const received = new Set(
+          (
+            await tx.document.findMany({
+              where: { applicationId, type: { in: required.map((d) => d.type) } },
+              select: { type: true },
+            })
+          ).map((d) => d.type),
+        );
+        const missing = required.filter((d) => !received.has(d.type));
+        if (missing.length > 0) {
+          const names = missing.map((d) => DOCUMENT_TYPE_LABELS[d.type].toLowerCase()).join(', ');
+          throw new AppError(
+            409,
+            'DOCUMENTS_MISSING',
+            `Il manque ${missing.length > 1 ? 'des pièces exigées' : 'une pièce exigée'} : ${names}. Le candidat doit ${missing.length > 1 ? 'les' : "l'"}envoyer avant que vous acceptiez la demande.`,
+          );
+        }
         const unvalidated = await tx.document.count({
           where: { applicationId, reviewStatus: { in: ['PENDING', 'REJECTED'] } },
         });

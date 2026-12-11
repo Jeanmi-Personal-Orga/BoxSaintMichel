@@ -117,9 +117,15 @@ export function DocumentRequirements({
           </li>
         );
       })}
-      <li className="px-4 py-3 text-[13px] text-muted-foreground">
-        Le RIB pourra être demandé avec le prélèvement : aucune donnée bancaire n’est collectée
-        pendant la bêta.
+      <li className="flex items-center gap-3 px-4 py-3">
+        <span className="min-w-0 flex-1 text-muted-foreground">
+          {DOCUMENT_TYPE_LABELS.BANK_DETAILS}
+          <span className="block text-[13px]">
+            Indisponible pendant la bêta : aucune donnée bancaire n’est collectée. Il pourra être
+            demandé avec le prélèvement.
+          </span>
+        </span>
+        <Switch checked={false} disabled aria-label="RIB : indisponible pendant la bêta" />
       </li>
     </ul>
   );

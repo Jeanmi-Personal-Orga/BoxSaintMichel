@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/companies/:companyId/applications/:applicationId/accept",
+    "note": "aucune pièce envoyée"
+  },
+  "status": 409,
+  "response": {
+    "error": {
+      "code": "DOCUMENTS_MISSING",
+      "message": "Il manque une pièce exigée : pièce d'identité. Le candidat doit l'envoyer avant que vous acceptiez la demande."
+    }
+  }
+}

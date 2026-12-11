@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/companies/:companyId/sites/:siteId/document-requirements",
+    "body": {
+      "items": [
+        {
+          "type": "BANK_DETAILS",
+          "isRequired": true
+        }
+      ]
+    }
+  },
+  "status": 400,
+  "response": {
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Le RIB ne peut pas être demandé pendant la bêta.",
+      "details": [
+        {
+          "path": "items",
+          "message": "Le RIB ne peut pas être demandé pendant la bêta."
+        }
+      ]
+    }
+  }
+}

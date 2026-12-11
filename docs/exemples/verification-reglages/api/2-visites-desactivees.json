@@ -1,0 +1,58 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/companies/:companyId/sites/:siteId/visit-settings",
+    "body": {
+      "isEnabled": false,
+      "requiresConfirmation": true,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "timeRanges": [
+        {
+          "end": "12:00",
+          "start": "09:00"
+        },
+        {
+          "end": "18:00",
+          "start": "14:00"
+        }
+      ],
+      "durationMinutes": 20,
+      "minNoticeHours": 24,
+      "visitorInstructions": null
+    },
+    "note": "jours, plages et durée sont gardés"
+  },
+  "status": 200,
+  "response": {
+    "isEnabled": false,
+    "requiresConfirmation": true,
+    "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "timeRanges": [
+      {
+        "end": "12:00",
+        "start": "09:00"
+      },
+      {
+        "end": "18:00",
+        "start": "14:00"
+      }
+    ],
+    "durationMinutes": 20,
+    "minNoticeHours": 24,
+    "visitorInstructions": null
+  }
+}

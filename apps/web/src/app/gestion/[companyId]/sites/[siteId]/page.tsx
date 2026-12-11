@@ -1,7 +1,6 @@
 'use client';
 
 import { DocumentRequirements } from '@/components/sites/document-requirements';
-import { VisitSettingsForm } from '@/components/sites/visit-settings-form';
 import type { Unit } from '@loumybox/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -33,7 +32,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api } from '@/lib/api';
-import { useSite, useUnits } from '@/lib/queries';
+import { useSite, useUnits, useVisitSettings } from '@/lib/queries';
 import { canEdit, useCompany } from '@/lib/session';
 
 type StatusFilter = 'ALL' | Unit['status'];
@@ -53,6 +52,7 @@ export default function SitePage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const site = useSite(company.id, siteId);
+  const visitSettings = useVisitSettings(company.id, siteId);
   const units = useUnits(company.id, siteId);
   const editable = canEdit(company);
 
@@ -271,19 +271,26 @@ export default function SitePage() {
         <DocumentRequirements companyId={company.id} siteId={siteId} editable={editable} />
       </section>
 
-      <section className="flex flex-col gap-4" aria-labelledby="visits-title">
-        <div className="flex flex-col gap-1">
-          <h2
-            id="visits-title"
-            className="font-serif text-[22px] leading-7 lg:text-[28px] lg:leading-9"
-          >
-            Visites
+      <section
+        className="flex flex-col gap-3 rounded-card border bg-card p-5 md:flex-row md:items-center"
+        aria-labelledby="location-title"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 id="location-title" className="font-serif text-[22px] leading-7">
+            Location et visites
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            Chaque demande de visite arrive dans « Demandes et visites » et par email.
+            {s.rentalMode === 'DIRECT' ? 'Location directe' : 'Demande de réservation'} ·{' '}
+            {visitSettings.data?.isEnabled
+              ? 'visites proposées sur la page publique'
+              : 'sans visite'}
           </p>
         </div>
-        <VisitSettingsForm companyId={company.id} siteId={siteId} editable={editable} />
+        <Button variant="outline" asChild>
+          <Link href={`/gestion/${company.id}/sites/${siteId}/location`}>
+            {editable ? 'Régler la location et les visites' : 'Voir les réglages'}
+          </Link>
+        </Button>
       </section>
 
       <UnitSheet unitId={openUnit} onOpenChange={(open) => !open && setOpenUnit(null)} />

@@ -2,6 +2,7 @@
 
 import type { Application } from '@loumybox/shared';
 import { ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ApplicationSheet } from '@/components/applications/application-sheet';
@@ -19,7 +20,7 @@ import {
 } from '@/components/ui/table';
 import { formatShortDate, timeLeft } from '@/lib/format';
 import { APPLICATION_STATUS, fullName } from '@/lib/labels';
-import { useApplications, useVisits } from '@/lib/queries';
+import { useApplications, useSites, useVisits } from '@/lib/queries';
 import { useCompany } from '@/lib/session';
 import { isOpenVisit } from '@/lib/visits';
 import { VisitsPanel } from '@/components/visits/visits-panel';
@@ -60,6 +61,8 @@ export default function ApplicationsPage() {
   const pathname = usePathname();
   const params = useSearchParams();
   const visits = useVisits(company.id);
+  const sites = useSites(company.id);
+  const oneSite = sites.data?.length === 1 ? sites.data[0] : null;
   const [filter, setFilter] = useState<Filter>('PENDING');
   // L'onglet des visites et la visite ouverte sont dans l'adresse : liens des emails.
   const onVisits = params.get('onglet') === 'visites';
@@ -91,6 +94,17 @@ export default function ApplicationsPage() {
     <>
       <PageHeader
         title="Demandes et visites"
+        action={
+          onVisits ? (
+            <Button variant="outline" asChild>
+              <Link
+                href={`/gestion/${company.id}/sites${oneSite ? `/${oneSite.id}/location` : ''}`}
+              >
+                Régler les visites
+              </Link>
+            </Button>
+          ) : null
+        }
         description={
           onVisits
             ? toVisit > 0
