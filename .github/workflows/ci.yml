@@ -33,6 +33,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Avant la stack : ses conteneurs créent un node_modules vide, à root, dans le dépôt.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx -w e2e playwright install --with-deps chromium
       - name: Utilisateur des conteneurs = utilisateur du runner
         run: |
           echo "HOST_UID=$(id -u)" >> "$GITHUB_ENV"
@@ -56,12 +63,6 @@ jobs:
           docker compose run --rm api npm test
           docker compose exec -T api npm run test:db
       # Parcours clés (propriétaire, candidat, locataire) dans Chromium, sur la stack lancée.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx -w e2e playwright install --with-deps chromium
       - name: Parcours dans un navigateur
         run: npm run e2e
       - name: Rapport des parcours
