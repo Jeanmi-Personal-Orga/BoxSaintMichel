@@ -1,4 +1,4 @@
-import { applicationListQuerySchema } from '@loumybox/shared';
+import { applicationListQuerySchema, leaseSignSchema } from '@loumybox/shared';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import {
@@ -9,8 +9,13 @@ import {
   scheduleDocumentDeletion,
 } from '../applications/lifecycle.ts';
 import { config } from '../config.ts';
+import { decrypt } from '../crypto.ts';
 import { parisToday } from '../dates.ts';
-import { applicationAcceptedEmail, applicationRejectedEmail } from '../emails/applications.ts';
+import {
+  applicationAcceptedEmail,
+  applicationRejectedEmail,
+  leaseSignedEmail,
+} from '../emails/applications.ts';
 import type { Mailer } from '../emails/mailer.ts';
 import { AppError, notFound, parse } from '../errors.ts';
 import { newPaymentReference } from '../leases/reference.ts';
@@ -61,6 +66,15 @@ const withExpiry = <T extends { createdAt: Date; status: string }>(a: T) => ({
   ...withDay(a),
   expiresAt: a.status === 'PENDING' ? applicationExpiresAt(a.createdAt) : null,
 });
+
+/** « lucas  MOREAU » = « Lucas Moreau » ; accents ignorés. */
+const normalizeName = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]+/g, ' ')
+    .trim();
 
 const notPending = () =>
   new AppError(409, 'APPLICATION_NOT_PENDING', "Cette demande n'est plus en attente.");
@@ -154,7 +168,12 @@ export const applicationRoutes: FastifyPluginAsync<{
           data: {
             unitId: application.unitId,
             tenantId: application.tenant.id,
-            startDate: parisToday(now),
+            // Entrée souhaitée par le candidat si elle est encore à venir, sinon aujourd'hui.
+            startDate:
+              application.desiredStartDate &&
+              new Date(`${application.desiredStartDate}T00:00:00.000Z`) > parisToday(now)
+                ? new Date(`${application.desiredStartDate}T00:00:00.000Z`)
+                : parisToday(now),
             monthlyRentCents: application.unit.monthlyRentCents,
             depositCents: application.unit.depositCents,
             paymentReference: await newPaymentReference(tx, application.unit.reference),
@@ -181,6 +200,7 @@ export const applicationRoutes: FastifyPluginAsync<{
           unitReference: application.unit.reference,
           companyName: company.name,
           paymentReference: lease.paymentReference,
+          leaseLink: `${config.webUrl}/espace/bail/${lease.id}`,
         }),
       );
       return { ...(await findApplication(companyId, applicationId)), expiresAt: null, lease };
@@ -214,7 +234,10 @@ export const applicationRoutes: FastifyPluginAsync<{
 
   // ─── Côté candidat ─────────────────────────────────────────────────────────
 
-  /** Ses demandes, toutes sociétés confondues. */
+  /**
+   * Ses demandes, toutes sociétés confondues, avec ce qu'il faut pour les suivre : le box, la
+   * société et son contact, le mode de paiement choisi et, une fois acceptée, le bail.
+   */
   app.get('/me/applications', { config: { access: 'user' } }, async (request) => {
     const applications = await prisma.application.findMany({
       where: { tenant: { userId: request.userId } },
@@ -222,21 +245,218 @@ export const applicationRoutes: FastifyPluginAsync<{
         id: true,
         status: true,
         mode: true,
+        desiredStartDate: true,
+        usage: true,
         createdAt: true,
         decidedAt: true,
+        unitId: true,
+        tenant: {
+          select: { id: true, firstName: true, lastName: true, paymentPreference: true },
+        },
         unit: {
           select: {
             id: true,
             reference: true,
+            areaM2: true,
             monthlyRentCents: true,
-            site: { select: { name: true, publicSlug: true, company: { select: { name: true } } } },
+            depositCents: true,
+            site: {
+              select: {
+                name: true,
+                address: true,
+                publicSlug: true,
+                company: {
+                  select: {
+                    name: true,
+                    ibanEncrypted: true,
+                    bic: true,
+                    memberships: {
+                      where: { role: 'OWNER' },
+                      select: {
+                        user: { select: { firstName: true, lastName: true, email: true } },
+                      },
+                      orderBy: { createdAt: 'asc' },
+                      take: 1,
+                    },
+                  },
+                },
+              },
+            },
           },
         },
       },
       orderBy: { createdAt: 'desc' },
     });
-    return { items: applications.map(withExpiry), nextCursor: null };
+    // Bail de chaque demande acceptée : celui du même box et du même locataire, le plus récent.
+    const accepted = applications.filter((a) => a.status === 'ACCEPTED');
+    const leases =
+      accepted.length === 0
+        ? []
+        : await prisma.lease.findMany({
+            where: {
+              OR: accepted.map((a) => ({ unitId: a.unitId, tenantId: a.tenant.id })),
+            },
+            select: {
+              id: true,
+              unitId: true,
+              tenantId: true,
+              status: true,
+              startDate: true,
+              monthlyRentCents: true,
+              depositCents: true,
+              paymentDay: true,
+              paymentReference: true,
+              signatureMode: true,
+              signedAt: true,
+              unit: { select: { accessCodeEncrypted: true } },
+              _count: { select: { payments: { where: { amountPaidCents: { gt: 0 } } } } },
+            },
+            orderBy: { createdAt: 'desc' },
+          });
+    const items = applications.map(({ unitId, tenant, unit, ...a }) => {
+      const { company, ...site } = unit.site;
+      const owner = company.memberships[0]?.user ?? null;
+      const lease =
+        a.status === 'ACCEPTED'
+          ? (leases.find((l) => l.unitId === unitId && l.tenantId === tenant.id) ?? null)
+          : null;
+      return {
+        ...withExpiry(a),
+        paymentPreference: tenant.paymentPreference,
+        tenant: { firstName: tenant.firstName, lastName: tenant.lastName },
+        unit: {
+          id: unit.id,
+          reference: unit.reference,
+          areaM2: unit.areaM2 === null ? null : Number(unit.areaM2),
+          monthlyRentCents: unit.monthlyRentCents,
+          depositCents: unit.depositCents,
+          site,
+        },
+        company: {
+          name: company.name,
+          // Coordonnées bancaires pour un virement, une fois le bail créé.
+          bank:
+            lease && tenant.paymentPreference === 'TRANSFER' && company.ibanEncrypted
+              ? { iban: decrypt(company.ibanEncrypted), bic: company.bic }
+              : null,
+          contact: owner
+            ? { name: `${owner.firstName} ${owner.lastName}`, email: owner.email }
+            : null,
+        },
+        lease: lease && {
+          id: lease.id,
+          status: lease.status,
+          startDate: lease.startDate.toISOString().slice(0, 10),
+          monthlyRentCents: lease.monthlyRentCents,
+          depositCents: lease.depositCents,
+          paymentDay: lease.paymentDay,
+          paymentReference: lease.paymentReference,
+          signatureMode: lease.signatureMode,
+          signedAt: lease.signedAt,
+          firstPaymentReceived: lease._count.payments > 0,
+          // Le code n'est donné qu'une fois le bail actif et un premier paiement reçu.
+          accessCode:
+            lease.status === 'ACTIVE' && lease._count.payments > 0 && lease.unit.accessCodeEncrypted
+              ? decrypt(lease.unit.accessCodeEncrypted)
+              : null,
+        },
+      };
+    });
+    return { items, nextCursor: null };
   });
+
+  /**
+   * Signature du bail brouillon par le candidat, simulée pendant la bêta : le nom saisi doit être
+   * celui de la fiche ; la date et le nom sont gardés avec le bail (mode SIMULATED). Le
+   * propriétaire active ensuite le bail, ce qui crée les premières échéances.
+   */
+  app.post(
+    '/me/applications/:applicationId/sign',
+    { config: { access: 'user' } },
+    async (request) => {
+      const { applicationId } = request.params as { applicationId: string };
+      const { fullName } = parse(leaseSignSchema, request.body);
+      const application = await prisma.application.findFirst({
+        where: { id: applicationId, tenant: { userId: request.userId } },
+        select: { status: true, unitId: true, tenantId: true },
+      });
+      if (!application) throw notFound('Demande introuvable.');
+      // Bail préparé à l'acceptation : même box, même locataire, le plus récent.
+      const lease =
+        application.status !== 'ACCEPTED'
+          ? null
+          : await prisma.lease.findFirst({
+              where: { unitId: application.unitId, tenantId: application.tenantId },
+              orderBy: { createdAt: 'desc' },
+              select: {
+                id: true,
+                status: true,
+                signedAt: true,
+                tenant: { select: { id: true, firstName: true, lastName: true, companyId: true } },
+                unit: { select: { reference: true, site: { select: { name: true } } } },
+              },
+            });
+      if (!lease) {
+        throw new AppError(
+          409,
+          'APPLICATION_NOT_ACCEPTED',
+          'Le bail est à signer une fois la demande acceptée.',
+        );
+      }
+
+      if (lease.status !== 'DRAFT' || lease.signedAt) {
+        throw new AppError(409, 'LEASE_NOT_DRAFT', 'Ce bail est déjà signé.');
+      }
+      const expected = `${lease.tenant.firstName} ${lease.tenant.lastName}`;
+      if (normalizeName(fullName) !== normalizeName(expected)) {
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          `Écrivez votre nom tel qu'il figure sur le bail : ${expected}.`,
+          [
+            {
+              path: 'fullName',
+              message: `Écrivez votre nom tel qu'il figure sur le bail : ${expected}.`,
+            },
+          ],
+        );
+      }
+      const signedAt = new Date();
+      const { count } = await prisma.lease.updateMany({
+        where: { id: lease.id, status: 'DRAFT', signedAt: null },
+        data: { signedAt, signatureMode: 'SIMULATED' },
+      });
+      if (count !== 1) throw new AppError(409, 'LEASE_NOT_DRAFT', 'Ce bail est déjà signé.');
+      await prisma.auditLog.create({
+        data: {
+          userId: request.userId,
+          companyId: lease.tenant.companyId,
+          action: 'LEASE_SIGNED',
+          entityType: 'Lease',
+          entityId: lease.id,
+        },
+      });
+      const deciders = await prisma.membership.findMany({
+        where: { companyId: lease.tenant.companyId, role: { in: ['OWNER', 'MANAGER'] } },
+        select: { user: { select: { email: true } } },
+      });
+      await Promise.all(
+        deciders.map(({ user }) =>
+          sendQuietly(
+            request.log,
+            leaseSignedEmail({
+              to: user.email,
+              unitReference: lease.unit.reference,
+              siteName: lease.unit.site.name,
+              tenantName: expected,
+              link: `${config.webUrl}/gestion/${lease.tenant.companyId}/locataires/${lease.tenant.id}`,
+            }),
+          ),
+        ),
+      );
+      return { id: lease.id, signatureMode: 'SIMULATED', signedAt };
+    },
+  );
 
   /**
    * Annule sa demande, en attente ou acceptée tant que le bail n'est que brouillon ;
