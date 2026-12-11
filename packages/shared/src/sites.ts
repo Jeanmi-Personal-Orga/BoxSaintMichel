@@ -148,6 +148,8 @@ export type PublicSite = {
   companyName: string;
   /** Pièces demandées aux candidats ; la pièce d'identité en tête, toujours exigée. */
   documents: DocumentRequirement[];
+  /** Le site propose des visites (« Demander une visite »). */
+  visits: boolean;
 };
 
 /** Box libre d'une page publique : jamais le locataire ni le code d'accès. */

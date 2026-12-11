@@ -51,6 +51,15 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
       publicSlug: site.publicSlug,
       companyName: site.company.name,
       documents: await askedDocuments(prisma, site.id),
+      // « Demander une visite » n'apparaît que si le site propose des visites.
+      visits: Boolean(
+        (
+          await prisma.siteVisitSettings.findUnique({
+            where: { siteId: site.id },
+            select: { isEnabled: true },
+          })
+        )?.isEnabled,
+      ),
     };
   });
 

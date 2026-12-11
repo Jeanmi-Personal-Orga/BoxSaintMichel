@@ -4,7 +4,7 @@ import type { MailMessage } from './mailer.ts';
 
 // Emails des demandes (charte éditoriale, tableau des emails). Modèles définitifs avec E1.
 
-function mail(
+export function mail(
   to: string,
   subject: string,
   paragraphs: string[],
