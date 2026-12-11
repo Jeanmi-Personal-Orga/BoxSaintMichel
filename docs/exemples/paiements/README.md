@@ -39,6 +39,25 @@ Le dossier [`api/`](api/) contient une suite réelle de requêtes sur les donné
 
 **Régénérer ces échanges** : l'API et Mailpit doivent tourner (`docker compose up`). Lancez ensuite `python3 apps/api/scripts/payment-api-examples.py docs/exemples/paiements`, puis `npm run db:seed` pour remettre la démonstration en état.
 
+## Export comptable
+
+| Fichier | Contenu |
+| --- | --- |
+| [`export-2026-12.csv`](export-2026-12.csv) | Export de décembre 2026 sur la démonstration, tel que l'API le renvoie (`GET …/payments/export?month=2026-12`) |
+| [`export-2026-12.txt`](export-2026-12.txt) | La requête et les en-têtes de la réponse (type, nom du fichier) |
+
+Format pour Excel en français : UTF-8 avec BOM, séparateur `;`, virgule décimale sans symbole
+(`85,00`), dates `JJ/MM/AAAA`, fins de ligne CRLF. Une ligne par échéance, triée par date
+d'échéance puis par box. Les filtres sont ceux du suivi (`month`, `status`, `siteId`,
+`tenantId`, `leaseId`) ; sans `month`, tout l'historique (`paiements-ABCSCI.csv`).
+
+Les textes saisis (noms, références) qui commencent par `=`, `+`, `-` ou `@` sont précédés d'une
+apostrophe, pour que le tableur ne les exécute pas comme des formules. Les montants et les dates
+ne le sont jamais.
+
+Régénérer : `python3 apps/api/scripts/payment-export-example.py docs/exemples/paiements 2026-12`
+(lecture seule, aucune donnée modifiée).
+
 ## Emails
 
 Le dossier [`emails/`](emails/) contient les emails reçus par Mailpit pendant ces échanges, au format `.eml`. Ils s'ouvrent dans un logiciel de messagerie.

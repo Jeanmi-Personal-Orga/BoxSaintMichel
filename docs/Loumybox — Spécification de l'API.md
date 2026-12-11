@@ -133,6 +133,11 @@ Les échéances ne se créent pas par l'API : la tâche planifiée les crée cha
   - **Échec d'envoi** : rien n'est noté, et la relance repart au passage suivant.
   - **Relance manuelle** (`POST …/remind`) : réservée aux échéances en retard (`PAYMENT_NOT_LATE` sinon), une par 24 heures (`REMINDER_TOO_SOON`). Elle prend le texte du retard atteint et est enregistrée au niveau 0. Elle ne remplace pas les relances automatiques.
   - **Réponses** : elles vont à la société (`Reply-To`).
+- **Export comptable** (`GET …/payments/export`) :
+  - **Filtres** : ceux du suivi, sans pagination. Une ligne par échéance, triée par date d'échéance puis par box.
+  - **Format** : CSV UTF-8 avec BOM, séparateur `;`, virgule décimale, dates `JJ/MM/AAAA`, fins de ligne CRLF. Colonnes : société, site, box, locataire, type, période, montant dû, montant payé, date de paiement, mode, statut, n° de quittance.
+  - **Fichier** : `paiements-<SOCIÉTÉ>-<AAAA-MM>.csv` (`Content-Disposition: attachment`), jamais mis en cache.
+  - **Sécurité** : les textes saisis qui commencent par `= + - @` sont neutralisés (apostrophe).
 
 ## Documents, emails et portail locataire
 

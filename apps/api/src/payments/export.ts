@@ -41,39 +41,44 @@ const METHODS = {
 const STATUSES = { PENDING: 'À recevoir', PARTIAL: 'Payé en partie', PAID: 'Payé', LATE: 'Impayé' };
 
 /** 8500 → « 85,00 » : nombre que le tableur reconnaît, sans symbole. */
-const amount = (cents: number) =>
-  `${Math.trunc(cents / 100)},${String(Math.abs(cents) % 100).padStart(2, '0')}`;
+const amount = (cents: number) => {
+  const abs = Math.abs(cents);
+  return `${cents < 0 ? '-' : ''}${Math.trunc(abs / 100)},${String(abs % 100).padStart(2, '0')}`;
+};
 /** Date `@db.Date` ou instant : jour au format JJ/MM/AAAA. */
 const date = (value: Date) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC' }).format(value);
 
-function cell(value: string) {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[";\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+/** Texte saisi (noms, références) : neutralisé s'il commence par = + - @ (formule). */
+const text = (value: string) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+/** Guillemets autour des cellules qui contiennent ; " ou un retour à la ligne. */
+const quote = (value: string) =>
+  /[";\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
 export function toCsv(rows: ExportRow[]) {
   const lines = [
     EXPORT_COLUMNS.join(';'),
     ...rows.map((r) =>
       [
-        r.companyName,
-        r.siteName,
-        r.unitReference,
-        r.tenantName,
+        text(r.companyName),
+        text(r.siteName),
+        text(r.unitReference),
+        text(r.tenantName),
         r.kind === 'RENT' ? 'Loyer' : 'Dépôt de garantie',
         r.period ? r.period.toISOString().slice(0, 7) : '',
+        // Montants et dates calculés par l'application : jamais neutralisés, sinon « -0,50 »
+        // deviendrait du texte dans le tableur.
         amount(r.amountDueCents),
         amount(r.amountPaidCents),
         r.paidAt ? date(r.paidAt) : '',
         r.method ? METHODS[r.method] : '',
         STATUSES[r.status],
-        r.receiptNumber ?? '',
+        text(r.receiptNumber ?? ''),
       ]
-        .map(cell)
+        .map(quote)
         .join(';'),
     ),
   ];
-  return `﻿${lines.join('\r\n')}\r\n`;
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
 /** Nom du fichier : « paiements-ABCSCI-2026-12.csv », ou sans mois pour tout l'historique. */

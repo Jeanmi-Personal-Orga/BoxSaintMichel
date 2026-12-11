@@ -2,6 +2,7 @@ import {
   paymentConfirmSchema,
   paymentListQuerySchema,
   PAYMENT_STATUSES,
+  type PaymentListQuery,
   type PaymentTotals,
 } from '@loumybox/shared';
 import type { Prisma, PrismaClient } from '@prisma/client';
@@ -12,7 +13,8 @@ import { deleteDocuments } from '../files/documents.ts';
 import type { FileStorage } from '../files/storage.ts';
 import type { Mailer } from '../emails/mailer.ts';
 import { receiptEmail } from '../emails/receipts.ts';
-import { issueReceipt } from '../payments/receipt.ts';
+import { exportFilename, toCsv } from '../payments/export.ts';
+import { companyCode, issueReceipt } from '../payments/receipt.ts';
 import { addMonths, toDay } from '../leases/lifecycle.ts';
 import {
   daysLate,
@@ -79,6 +81,26 @@ const changed = () =>
     'Cette échéance vient d’être modifiée par quelqu’un d’autre. Rechargez la page.',
   );
 
+/** Filtre commun au suivi et à l'export : mois de l'échéance, statut, site, locataire, bail. */
+function paymentFilter(companyId: string, query: PaymentListQuery): Prisma.PaymentWhereInput {
+  return {
+    lease: {
+      unit: { site: { companyId, ...(query.siteId ? { id: query.siteId } : {}) } },
+      ...(query.tenantId ? { tenantId: query.tenantId } : {}),
+      ...(query.leaseId ? { id: query.leaseId } : {}),
+    },
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.month
+      ? {
+          dueDate: {
+            gte: toDay(`${query.month}-01`),
+            lt: addMonths(toDay(`${query.month}-01`), 1),
+          },
+        }
+      : {}),
+  };
+}
+
 export const paymentRoutes: FastifyPluginAsync<{
   prisma: PrismaClient;
   storage: FileStorage;
@@ -132,27 +154,7 @@ export const paymentRoutes: FastifyPluginAsync<{
    */
   app.get('/companies/:companyId/payments', { config: { access: READ } }, async (request) => {
     const query = parse(paymentListQuerySchema, request.query);
-    const where: Prisma.PaymentWhereInput = {
-      lease: {
-        unit: {
-          site: {
-            companyId: request.membership.companyId,
-            ...(query.siteId ? { id: query.siteId } : {}),
-          },
-        },
-        ...(query.tenantId ? { tenantId: query.tenantId } : {}),
-        ...(query.leaseId ? { id: query.leaseId } : {}),
-      },
-      ...(query.status ? { status: query.status } : {}),
-      ...(query.month
-        ? {
-            dueDate: {
-              gte: toDay(`${query.month}-01`),
-              lt: addMonths(toDay(`${query.month}-01`), 1),
-            },
-          }
-        : {}),
-    };
+    const where = paymentFilter(request.membership.companyId, query);
 
     const [rows, groups] = await Promise.all([
       prisma.payment.findMany({
@@ -195,6 +197,59 @@ export const paymentRoutes: FastifyPluginAsync<{
     const items = more ? rows.slice(0, query.limit) : rows;
     return { totals, items, nextCursor: more ? items.at(-1)!.id : null };
   });
+
+  /**
+   * Export comptable en CSV, mêmes filtres que le suivi (sans pagination) : une ligne par
+   * échéance, par date d'échéance puis box.
+   */
+  app.get(
+    '/companies/:companyId/payments/export',
+    { config: { access: READ } },
+    async (request, reply) => {
+      const query = parse(paymentListQuerySchema, request.query);
+      const { companyId } = request.membership;
+      const [company, rows] = await Promise.all([
+        prisma.company.findUniqueOrThrow({ where: { id: companyId }, select: { name: true } }),
+        prisma.payment.findMany({
+          where: paymentFilter(companyId, query),
+          select: {
+            kind: true,
+            period: true,
+            amountDueCents: true,
+            amountPaidCents: true,
+            paidAt: true,
+            method: true,
+            status: true,
+            receiptNumber: true,
+            lease: {
+              select: {
+                unit: { select: { reference: true, site: { select: { name: true } } } },
+                tenant: { select: { firstName: true, lastName: true } },
+              },
+            },
+          },
+          orderBy: [{ dueDate: 'asc' }, { lease: { unit: { reference: 'asc' } } }, { id: 'asc' }],
+        }),
+      ]);
+      const csv = toCsv(
+        rows.map(({ lease, ...p }) => ({
+          ...p,
+          companyName: company.name,
+          siteName: lease.unit.site.name,
+          unitReference: lease.unit.reference,
+          tenantName: `${lease.tenant.firstName} ${lease.tenant.lastName}`,
+        })),
+      );
+      return reply
+        .header('content-type', 'text/csv; charset=utf-8')
+        .header(
+          'content-disposition',
+          `attachment; filename="${exportFilename(companyCode(company.name), query.month)}"`,
+        )
+        .header('cache-control', 'no-store')
+        .send(csv);
+    },
+  );
 
   app.get(
     '/companies/:companyId/payments/:paymentId',
