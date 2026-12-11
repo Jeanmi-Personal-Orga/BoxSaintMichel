@@ -16,7 +16,7 @@ export function PaymentList<P extends Payment>({
   context?: (p: P) => string | null;
 }) {
   return (
-    <ul className="flex flex-col divide-y rounded-lg border bg-card">
+    <ul className="flex flex-col divide-y rounded-card border bg-card">
       {payments.map((p) => {
         const extra = context?.(p);
         return (

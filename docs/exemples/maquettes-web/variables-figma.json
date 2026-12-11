@@ -1,0 +1,55 @@
+{
+  "_source": "Figma Loumybox, page 06 Prototype web, get_variable_defs (10 décembre 2026)",
+  "surface/page": {
+    "value": "#F6F3EE",
+    "css": "--background"
+  },
+  "surface/card": {
+    "value": "#FFFFFF",
+    "css": "--card"
+  },
+  "surface/inverse": {
+    "value": "#0F1B2D",
+    "css": "--foreground"
+  },
+  "border/default": {
+    "value": "#E4E7EB",
+    "css": "--border"
+  },
+  "text/primary": {
+    "value": "#0F1B2D",
+    "css": "--foreground"
+  },
+  "text/secondary": {
+    "value": "#5B6676",
+    "css": "--muted-foreground"
+  },
+  "accent/sand": {
+    "value": "#E8DCCB",
+    "css": "--secondary"
+  },
+  "accent/sand-soft": {
+    "value": "#F5EFE6",
+    "css": "--sand-soft"
+  },
+  "status/libre-soft": {
+    "value": "#EFF3F0",
+    "css": "--status-libre-soft"
+  },
+  "status/occupe-soft": {
+    "value": "#F1F2F4",
+    "css": "--status-occupe-soft"
+  },
+  "status/attente-soft": {
+    "value": "#FAF6EF",
+    "css": "--status-attente-soft"
+  },
+  "status/impaye-soft": {
+    "value": "#F8EFED",
+    "css": "--status-impaye-soft"
+  },
+  "radius/card": {
+    "value": 16,
+    "css": "--radius-card"
+  }
+}

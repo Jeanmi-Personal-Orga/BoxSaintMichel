@@ -35,7 +35,7 @@ function Documents({ applicationId }: { applicationId: string }) {
     return <p className="text-muted-foreground">Le candidat n’a pas encore envoyé de pièce.</p>;
   }
   return (
-    <ul className="flex flex-col divide-y rounded-lg border bg-card">
+    <ul className="flex flex-col divide-y rounded-card border bg-card">
       {docs.map((d) => (
         <li key={d.id} className="flex items-center gap-3 px-4 py-3">
           <span className="min-w-0 flex-1">

@@ -198,7 +198,7 @@ export function DocumentsSection({
             : 'Aucun document.'}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y rounded-lg border bg-card">
+        <ul className="flex flex-col divide-y rounded-card border bg-card">
           {docs.data.map((d) => {
             const label = DOCUMENT_TYPE_LABELS[d.type];
             const Icon = d.mimeType === 'application/pdf' ? FileText : ImageIcon;

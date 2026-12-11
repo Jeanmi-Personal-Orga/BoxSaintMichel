@@ -3,7 +3,7 @@
 import type { TenantListItem } from '@loumybox/shared';
 import { ChevronRight, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app/page-header';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/app/states';
@@ -46,7 +46,14 @@ export default function TenantsPage() {
   const tenants = useTenants(company.id);
   const editable = canEdit(company);
   const [creating, setCreating] = useState(false);
-  const [search, setSearch] = useState('');
+  // Recherche lancée depuis l'en-tête : /locataires?q=…
+  const initial = useSearchParams().get('q') ?? '';
+  const [search, setSearch] = useState(initial);
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen) {
+    setSeen(initial);
+    setSearch(initial);
+  }
 
   const shown = useMemo(() => {
     const term = fold(search.trim());
@@ -122,7 +129,7 @@ export default function TenantsPage() {
                   <li key={t.id}>
                     <Link
                       href={href(t)}
-                      className="flex items-center gap-4 rounded-lg border bg-card p-4 hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="flex items-center gap-4 rounded-card border bg-card p-4 hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="font-medium">{fullName(t)}</span>
@@ -136,7 +143,7 @@ export default function TenantsPage() {
                   </li>
                 ))}
               </ul>
-              <div className="hidden rounded-lg border bg-card lg:block">
+              <div className="hidden rounded-card border bg-card lg:block">
                 <Table>
                   <TableHeader>
                     <TableRow>

@@ -17,7 +17,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed bg-card p-6 md:p-10">
+    <div className="flex flex-col items-start gap-3 rounded-card border border-dashed bg-card p-6 md:p-10">
       <p className="font-medium">{title}</p>
       {description ? <p className="max-w-md text-muted-foreground">{description}</p> : null}
       {action}
@@ -31,7 +31,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-lg border bg-card p-6 md:flex-row md:items-center md:justify-between"
+      className="flex flex-col items-start gap-3 rounded-card border bg-card p-6 md:flex-row md:items-center md:justify-between"
     >
       <p>{message}</p>
       {onRetry ? (

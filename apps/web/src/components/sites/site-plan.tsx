@@ -32,7 +32,7 @@ export function SitePlan({ units, onOpen }: { units: Unit[]; onOpen: (unit: Unit
         ))}
       </div>
       {placed.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border bg-card p-4">
+        <div className="overflow-x-auto rounded-card border bg-card p-4">
           <div
             className="grid gap-2"
             style={{

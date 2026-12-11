@@ -150,7 +150,7 @@ export default function UnitPage() {
           ) : null}
           {unit.pastLeases.length > 0 ? (
             <Section title="Baux terminés">
-              <ul className="flex flex-col divide-y rounded-lg border bg-card">
+              <ul className="flex flex-col divide-y rounded-card border bg-card">
                 {unit.pastLeases.map((l) => (
                   <li key={l.id} className="flex items-center justify-between gap-4 px-4 py-3">
                     <span>
