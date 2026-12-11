@@ -44,12 +44,16 @@ Au premier lancement, créer les tables : `docker compose exec api npm run db:de
 
 Après `npm run db:seed`, tous les comptes ont le mot de passe `demo1234` :
 
-| Compte                            | Rôle                                      |
-| --------------------------------- | ----------------------------------------- |
-| `proprietaire@demo.loumybox.fr`   | Propriétaire d'ABCSCI, associée de CFVSCI |
-| `cfvsci@demo.loumybox.fr`         | Propriétaire de CFVSCI                    |
-| `sophie.bernard@demo.loumybox.fr` | Locataire (box A07)                       |
-| `lucas.moreau@demo.loumybox.fr`   | Candidat (demande sur le box B18)         |
+| Compte                                                                                            | Rôle                                      |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `proprietaire@demo.loumybox.fr`                                                                   | Propriétaire d'ABCSCI, associée de CFVSCI |
+| `cfvsci@demo.loumybox.fr`                                                                         | Propriétaire de CFVSCI                    |
+| `sophie.bernard@demo.loumybox.fr`                                                                 | Locataire (box A07)                       |
+| `lucas.moreau@demo.loumybox.fr`                                                                   | Candidat (demande sur le box B18)         |
+| `anne.marchand@demo.loumybox.fr`, `marc.lefevre@demo.loumybox.fr`                                 | Associés de CFVSCI (lecture seule)        |
+| `nicolas.perrin@demo.loumybox.fr`, `ines.garnier@demo.loumybox.fr`, `paul.vidal@demo.loumybox.fr` | Visiteurs de Box Saint-Michel             |
+
+La démo reprend les maquettes : 37 box sur 2 sites, 29 locataires, les loyers de décembre et les visites de la semaine. Détail : `docs/exemples/donnees-demo`.
 
 ## Import de box (Excel ou CSV)
 
