@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/companies/:companyId/visits/:visitId/confirm"
+  },
+  "status": 409,
+  "response": {
+    "error": {
+      "code": "VISIT_NOT_OPEN",
+      "message": "Cette visite n'est pas à confirmer."
+    }
+  }
+}

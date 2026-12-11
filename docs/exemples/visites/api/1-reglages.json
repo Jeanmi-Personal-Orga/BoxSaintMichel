@@ -1,0 +1,51 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/companies/:companyId/sites/:siteId/visit-settings",
+    "body": {
+      "isEnabled": true,
+      "requiresConfirmation": true,
+      "weekdays": [
+        1,
+        3,
+        6
+      ],
+      "timeRanges": [
+        {
+          "start": "10:00",
+          "end": "12:00"
+        },
+        {
+          "start": "14:00",
+          "end": "17:00"
+        }
+      ],
+      "durationMinutes": 20,
+      "minNoticeHours": 24,
+      "visitorInstructions": "Sonnez au portail : je vous attends devant le box B12."
+    }
+  },
+  "status": 200,
+  "response": {
+    "isEnabled": true,
+    "requiresConfirmation": true,
+    "weekdays": [
+      1,
+      3,
+      6
+    ],
+    "timeRanges": [
+      {
+        "end": "12:00",
+        "start": "10:00"
+      },
+      {
+        "end": "17:00",
+        "start": "14:00"
+      }
+    ],
+    "durationMinutes": 20,
+    "minNoticeHours": 24,
+    "visitorInstructions": "Sonnez au portail : je vous attends devant le box B12."
+  }
+}

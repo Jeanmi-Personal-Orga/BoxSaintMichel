@@ -1,6 +1,7 @@
 'use client';
 
 import { DocumentRequirements } from '@/components/sites/document-requirements';
+import { VisitSettingsForm } from '@/components/sites/visit-settings-form';
 import type { Unit } from '@loumybox/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -268,6 +269,21 @@ export default function SitePage() {
           </p>
         </div>
         <DocumentRequirements companyId={company.id} siteId={siteId} editable={editable} />
+      </section>
+
+      <section className="flex flex-col gap-4" aria-labelledby="visits-title">
+        <div className="flex flex-col gap-1">
+          <h2
+            id="visits-title"
+            className="font-serif text-[22px] leading-7 lg:text-[28px] lg:leading-9"
+          >
+            Visites
+          </h2>
+          <p className="text-[13px] text-muted-foreground">
+            Chaque demande de visite arrive dans « Demandes et visites » et par email.
+          </p>
+        </div>
+        <VisitSettingsForm companyId={company.id} siteId={siteId} editable={editable} />
       </section>
 
       <UnitSheet unitId={openUnit} onOpenChange={(open) => !open && setOpenUnit(null)} />

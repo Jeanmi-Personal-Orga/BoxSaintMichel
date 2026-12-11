@@ -267,9 +267,8 @@ function TodoRow({ item, base }: { item: DashboardTodo; base: string }) {
     title = `${fullName(item.visitor)}${item.unit ? ` · Box ${item.unit.reference}` : ''}`;
     detail = `Visite demandée ${dayTitle(item.startsAt.slice(0, 10)).toLowerCase()} à ${eventHour(item.startsAt)} · ${item.siteName}`;
     badge = { tone: 'attente', label: 'À confirmer' };
-    // La confirmation des visites arrive avec les écrans de visite (V6).
-    action = null;
-    href = null;
+    action = 'Confirmer';
+    href = `${base}/demandes?onglet=visites&visite=${item.id}`;
   }
   const body = (
     <>
@@ -567,6 +566,7 @@ export function NextDaysCard({ data, base }: { data: Dashboard; base: string }) 
           tag="VISIT"
           title={`Visite de ${fullName(e.visitor)}`}
           detail={`${eventHour(e.startsAt)} · ${where} · ${VISIT_STATUS[e.status]}`}
+          href={`${base}/demandes?onglet=visites&visite=${e.id}`}
         />
       );
     }

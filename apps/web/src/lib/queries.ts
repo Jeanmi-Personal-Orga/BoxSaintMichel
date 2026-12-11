@@ -15,6 +15,8 @@ import type {
   TenantListItem,
   Unit,
   UnitDetail,
+  Visit,
+  VisitSettings,
 } from '@loumybox/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -46,6 +48,11 @@ export const keys = {
   onboarding: (companyId: string) => ['companies', companyId, 'onboarding'] as const,
   /** Demandes du candidat connecté : sous `['me']`, vidé à la déconnexion. */
   candidate: ['me', 'applications'] as const,
+  visits: (companyId: string) => ['companies', companyId, 'visits'] as const,
+  visitSettings: (companyId: string, siteId: string) =>
+    ['companies', companyId, 'sites', siteId, 'visit-settings'] as const,
+  /** Visites du visiteur connecté. */
+  myVisits: ['me', 'visits'] as const,
   application: (companyId: string, applicationId: string) =>
     ['companies', companyId, 'applications', applicationId] as const,
 };
@@ -187,5 +194,28 @@ export const useCandidateApplications = () =>
   useQuery({
     queryKey: keys.candidate,
     queryFn: ({ signal }) => api<Page<CandidateApplication>>('/me/applications', { signal }),
+    select: (page) => page.items,
+  });
+
+/** Visites de la société : les 30 derniers jours et à venir. */
+export const useVisits = (companyId: string) =>
+  useQuery({
+    queryKey: keys.visits(companyId),
+    queryFn: ({ signal }) => api<Page<Visit>>(`/companies/${companyId}/visits`, { signal }),
+    select: (page) => page.items,
+  });
+
+export const useVisitSettings = (companyId: string, siteId: string) =>
+  useQuery({
+    queryKey: keys.visitSettings(companyId, siteId),
+    queryFn: ({ signal }) =>
+      api<VisitSettings>(`/companies/${companyId}/sites/${siteId}/visit-settings`, { signal }),
+  });
+
+/** Visites demandées par l'utilisateur connecté. */
+export const useMyVisits = () =>
+  useQuery({
+    queryKey: keys.myVisits,
+    queryFn: ({ signal }) => api<Page<Visit>>('/me/visits', { signal }),
     select: (page) => page.items,
   });

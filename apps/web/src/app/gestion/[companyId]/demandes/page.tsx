@@ -19,8 +19,10 @@ import {
 } from '@/components/ui/table';
 import { formatShortDate, timeLeft } from '@/lib/format';
 import { APPLICATION_STATUS, fullName } from '@/lib/labels';
-import { useApplications } from '@/lib/queries';
+import { useApplications, useVisits } from '@/lib/queries';
 import { useCompany } from '@/lib/session';
+import { isOpenVisit } from '@/lib/visits';
+import { VisitsPanel } from '@/components/visits/visits-panel';
 
 type Filter = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CLOSED' | 'ALL';
 const FILTERS: { value: Filter; label: string; match: (a: Application) => boolean }[] = [
@@ -57,7 +59,18 @@ export default function ApplicationsPage() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const visits = useVisits(company.id);
   const [filter, setFilter] = useState<Filter>('PENDING');
+  // L'onglet des visites et la visite ouverte sont dans l'adresse : liens des emails.
+  const onVisits = params.get('onglet') === 'visites';
+  const openVisit = (id: string | null) =>
+    router.replace(`${pathname}?onglet=visites${id ? `&visite=${id}` : ''}`, { scroll: false });
+  const showFilter = (value: Filter) => {
+    setFilter(value);
+    if (onVisits) router.replace(pathname, { scroll: false });
+  };
+  const toVisit = (visits.data ?? []).filter((v) => v.status === 'TO_CONFIRM').length;
+  const upcoming = (visits.data ?? []).filter((v) => isOpenVisit(v.status)).length;
 
   // La demande ouverte est dans l'adresse (?demande=…) : lien direct depuis une fiche ou un email.
   const openId = params.get('demande');
@@ -77,13 +90,19 @@ export default function ApplicationsPage() {
   return (
     <>
       <PageHeader
-        title="Demandes"
+        title="Demandes et visites"
         description={
-          applications.data
-            ? counts.PENDING > 0
-              ? `${counts.PENDING} demande${counts.PENDING > 1 ? 's' : ''} en attente de réponse`
-              : 'Aucune demande en attente'
-            : undefined
+          onVisits
+            ? toVisit > 0
+              ? `${toVisit} visite${toVisit > 1 ? 's' : ''} à confirmer`
+              : upcoming > 0
+                ? `${upcoming} visite${upcoming > 1 ? 's' : ''} à venir`
+                : 'Aucune visite à venir'
+            : applications.data
+              ? counts.PENDING > 0
+                ? `${counts.PENDING} demande${counts.PENDING > 1 ? 's' : ''} en attente de réponse`
+                : 'Aucune demande en attente'
+              : undefined
         }
       />
       {applications.isError ? (
@@ -97,16 +116,27 @@ export default function ApplicationsPage() {
               <Button
                 key={f.value}
                 size="sm"
-                variant={filter === f.value ? 'default' : 'outline'}
-                aria-pressed={filter === f.value}
-                onClick={() => setFilter(f.value)}
+                variant={!onVisits && filter === f.value ? 'default' : 'outline'}
+                aria-pressed={!onVisits && filter === f.value}
+                onClick={() => showFilter(f.value)}
               >
                 {f.label}
                 <span className="tabular opacity-70">{counts[f.value]}</span>
               </Button>
             ))}
+            <Button
+              size="sm"
+              variant={onVisits ? 'default' : 'outline'}
+              aria-pressed={onVisits}
+              onClick={() => openVisit(null)}
+            >
+              Visites
+              <span className="tabular opacity-70">{toVisit}</span>
+            </Button>
           </div>
-          {shown.length === 0 ? (
+          {onVisits ? (
+            <VisitsPanel openId={params.get('visite')} onOpen={openVisit} />
+          ) : shown.length === 0 ? (
             <EmptyState title="Aucune demande" description={EMPTY[filter]} />
           ) : (
             <>

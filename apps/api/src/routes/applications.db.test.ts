@@ -163,6 +163,7 @@ describe('demande depuis la page publique', () => {
       publicSlug: slug,
       companyName: `SCI ${run}`,
       documents: [{ type: 'ID_DOCUMENT', isRequired: true }],
+      visits: false,
     });
     const units = (await req('GET', `/public/sites/${slug}/units`, null)).json().items;
     const refs = units.map((u: { reference: string }) => u.reference);

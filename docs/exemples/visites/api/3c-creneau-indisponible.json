@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/public/sites/box-saint-michel/visits",
+    "body": {
+      "startsAt": "2026-12-14T09:07:00.000Z"
+    }
+  },
+  "status": 409,
+  "response": {
+    "error": {
+      "code": "VISIT_ALREADY_PLANNED",
+      "message": "Vous avez déjà une visite prévue sur ce site. Retrouvez-la dans votre espace."
+    }
+  }
+}

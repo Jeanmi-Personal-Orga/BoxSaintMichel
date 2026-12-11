@@ -11,6 +11,7 @@ import { endDueLeases } from './leases/lifecycle.ts';
 import { createMonthlyPayments } from './payments/monthly.ts';
 import { sendDueReminders } from './payments/reminders.ts';
 import { markLatePayments } from './payments/status.ts';
+import { markPastVisits, sendVisitReminders } from './visits/jobs.ts';
 
 const prisma = new PrismaClient();
 const storage = createDiskStorage(config.filesDir);
@@ -26,6 +27,8 @@ const stopJobs = startDailyJobs(
       run: () => expireDocumentRequests(prisma),
     },
     { name: 'fin des baux', hour: 3, run: () => endDueLeases(prisma) },
+    { name: 'visites passées', hour: 1, run: () => markPastVisits(prisma) },
+    { name: 'rappel des visites', hour: 18, run: () => sendVisitReminders(prisma, mailer) },
     { name: 'nettoyage RGPD', hour: 4, run: () => purgeExpiredDocuments(prisma, storage) },
     // Spécification : le 1er du mois à 6 h. Lancée chaque jour, elle rattrape un 1er manqué
     // (API arrêtée) et ne crée rien quand les échéances du mois existent déjà.

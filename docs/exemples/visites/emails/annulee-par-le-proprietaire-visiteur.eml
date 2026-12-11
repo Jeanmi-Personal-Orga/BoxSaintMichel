@@ -1,0 +1,39 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <lucas.moreau+exemple1797014043355@demo.loumybox.fr>; Fri, 11 Dec 2026 18:34:04 +0000 (UTC)
+From: Loumybox <no-reply@loumybox.fr>
+To: lucas.moreau+exemple1797014043355@demo.loumybox.fr
+Subject: =?UTF-8?Q?Visite_du_lundi_14_d=C3=A9cembre_annul?=
+ =?UTF-8?Q?=C3=A9e?=
+Message-ID: <9ef92fec-6954-56ff-0bfa-591ef98724bc@loumybox.fr>
+Date: Fri, 11 Dec 2026 18:34:04 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-acad0952372f30c3-Part_1"
+
+----_NmP-acad0952372f30c3-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+CFVSCI a annul=C3=A9 la visite de Box Saint-Michel pr=C3=A9vue le lundi 14 =
+d=C3=A9cembre =C3=A0 10 h 40.
+
+Message : =C2=AB Le portail est en travaux =
+ce jour-l=C3=A0. =C2=BB
+
+Choisir un autre cr=C3=A9neau : =
+http://localhost:3000/sites/box-saint-michel?visite=3D1
+
+----_NmP-acad0952372f30c3-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>CFVSCI a annul=C3=A9 la visite de Box Saint-Michel pr=C3=A9vue le lundi =
+14 d=C3=A9cembre =C3=A0 10 h 40.</p>
+<p>Message : =C2=AB Le portail est en =
+travaux ce jour-l=C3=A0. =C2=BB</p>
+<p><a href=3D"http://localhost:3000/sit=
+es/box-saint-michel?visite=3D1">Choisir un autre =
+cr=C3=A9neau</a></p>
+----_NmP-acad0952372f30c3-Part_1--

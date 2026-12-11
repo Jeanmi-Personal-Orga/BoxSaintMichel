@@ -1,0 +1,39 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/public/sites/box-saint-michel/visits",
+    "body": {
+      "startsAt": "2026-12-14T09:00:00.000Z",
+      "unitId": "4de96420-d396-4bc5-bfad-77ce2184eea5",
+      "message": "Je voudrais voir si mon vélo cargo y rentre."
+    }
+  },
+  "status": 201,
+  "response": {
+    "id": "72b95319-62f3-4501-b269-ff16256b022d",
+    "status": "TO_CONFIRM",
+    "startsAt": "2026-12-14T09:00:00.000Z",
+    "endsAt": "2026-12-14T09:20:00.000Z",
+    "proposedStartsAt": null,
+    "message": "Je voudrais voir si mon vélo cargo y rentre.",
+    "createdAt": "2026-12-11T18:34:03.591Z",
+    "site": {
+      "id": "58b316c5-df24-4d1e-872d-dc0cc2810311",
+      "name": "Box Saint-Michel",
+      "address": "[figma] Adresse du site",
+      "publicSlug": "box-saint-michel"
+    },
+    "unit": {
+      "id": "4de96420-d396-4bc5-bfad-77ce2184eea5",
+      "reference": "B12",
+      "areaM2": 4,
+      "monthlyRentCents": 6500
+    },
+    "visitor": {
+      "firstName": "Lucas",
+      "lastName": "Moreau",
+      "email": "lucas.moreau+exemple1797014043355@demo.loumybox.fr"
+    },
+    "companyName": "CFVSCI"
+  }
+}

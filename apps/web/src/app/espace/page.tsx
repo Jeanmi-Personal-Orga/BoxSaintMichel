@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/app/states';
 import { StatusBadge } from '@/components/app/status-badge';
 import { TrackCard } from '@/components/tenant-space/track-card';
+import { VisitsCard } from '@/components/tenant-space/visits-card';
 import { Button } from '@/components/ui/button';
 import { canSendDocuments, documentRows, initials, mainApplication } from '@/lib/candidate';
 import { formatDate } from '@/lib/format';
@@ -40,14 +41,18 @@ export default function TenantHome() {
       ) : !items ? (
         <LoadingBlock lines={5} />
       ) : !main ? (
-        <EmptyState
-          title="Aucune demande pour l’instant"
-          description="Choisissez un box libre sur la page d’un site Loumybox : votre demande apparaîtra ici, avec ses étapes jusqu’au code d’accès."
-        />
+        <div className="flex flex-col gap-4">
+          <VisitsCard />
+          <EmptyState
+            title="Aucune demande pour l’instant"
+            description="Choisissez un box libre sur la page d’un site Loumybox : votre demande apparaîtra ici, avec ses étapes jusqu’au code d’accès."
+          />
+        </div>
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
           <TrackCard key={main.id} application={main} />
           <aside className="flex flex-col gap-4">
+            <VisitsCard />
             <OwnerCard application={main} />
             {main.documents.asked.length > 0 &&
             (canSendDocuments(main) || main.documents.items.length > 0) ? (

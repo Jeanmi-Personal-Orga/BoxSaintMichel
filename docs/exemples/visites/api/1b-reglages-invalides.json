@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/companies/:companyId/sites/:siteId/visit-settings",
+    "body": {
+      "isEnabled": true,
+      "requiresConfirmation": true,
+      "weekdays": [],
+      "timeRanges": [
+        {
+          "start": "14:00",
+          "end": "12:00"
+        }
+      ],
+      "durationMinutes": 20,
+      "minNoticeHours": 24,
+      "visitorInstructions": "Sonnez au portail : je vous attends devant le box B12."
+    }
+  },
+  "status": 400,
+  "response": {
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Données invalides.",
+      "details": [
+        {
+          "path": "timeRanges",
+          "message": "Chaque plage doit finir après son début."
+        },
+        {
+          "path": "weekdays",
+          "message": "Choisissez au moins un jour et une plage horaire."
+        }
+      ]
+    }
+  }
+}

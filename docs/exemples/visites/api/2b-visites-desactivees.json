@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/public/sites/box-saint-michel/visit-slots"
+  },
+  "status": 404,
+  "response": {
+    "error": {
+      "code": "VISITS_DISABLED",
+      "message": "Ce site ne propose pas de visites."
+    }
+  }
+}

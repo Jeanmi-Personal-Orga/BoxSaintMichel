@@ -1,0 +1,47 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/public/sites/box-saint-michel/visit-slots",
+    "note": "réponse tronquée aux 8 premiers créneaux"
+  },
+  "status": 200,
+  "response": {
+    "durationMinutes": 20,
+    "requiresConfirmation": true,
+    "visitorInstructions": "Sonnez au portail : je vous attends devant le box B12.",
+    "slots": [
+      {
+        "startsAt": "2026-12-14T09:00:00.000Z",
+        "endsAt": "2026-12-14T09:20:00.000Z"
+      },
+      {
+        "startsAt": "2026-12-14T09:20:00.000Z",
+        "endsAt": "2026-12-14T09:40:00.000Z"
+      },
+      {
+        "startsAt": "2026-12-14T09:40:00.000Z",
+        "endsAt": "2026-12-14T10:00:00.000Z"
+      },
+      {
+        "startsAt": "2026-12-14T10:00:00.000Z",
+        "endsAt": "2026-12-14T10:20:00.000Z"
+      },
+      {
+        "startsAt": "2026-12-14T10:20:00.000Z",
+        "endsAt": "2026-12-14T10:40:00.000Z"
+      },
+      {
+        "startsAt": "2026-12-14T10:40:00.000Z",
+        "endsAt": "2026-12-14T11:00:00.000Z"
+      },
+      {
+        "startsAt": "2026-12-14T13:00:00.000Z",
+        "endsAt": "2026-12-14T13:20:00.000Z"
+      },
+      {
+        "startsAt": "2026-12-14T13:20:00.000Z",
+        "endsAt": "2026-12-14T13:40:00.000Z"
+      }
+    ]
+  }
+}
