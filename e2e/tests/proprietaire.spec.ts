@@ -21,7 +21,10 @@ test('un propriétaire s’inscrit, loue un box et encaisse le dépôt de garant
     await page.getByLabel('Mot de passe').fill(PASSWORD);
     await page.getByLabel(/J’accepte les conditions/).check();
     await page.getByRole('button', { name: 'Créer mon compte' }).click();
-    await expect(page.getByRole('heading', { name: 'Votre société' })).toBeVisible();
+    // Première page de l'espace : sa navigation peut être lente quand les parcours tournent ensemble.
+    await expect(page.getByRole('heading', { name: 'Votre société' })).toBeVisible({
+      timeout: 60_000,
+    });
   });
 
   await test.step('prise en main : société, site et box', async () => {

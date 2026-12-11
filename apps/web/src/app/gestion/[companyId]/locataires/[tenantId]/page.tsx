@@ -16,6 +16,7 @@ import { formatCents, formatDate } from '@/lib/format';
 import { APPLICATION_STATUS, LEASE_STATUS, PAYMENT_PREFERENCES, fullName } from '@/lib/labels';
 import { useTenant } from '@/lib/queries';
 import { canEdit, useCompany } from '@/lib/session';
+import { RecentEmails } from '@/components/emails/recent-emails';
 
 /** Échéances affichées sur la fiche ; le suivi complet est dans « Paiements » (W5). */
 const RECENT_PAYMENTS = 6;
@@ -146,6 +147,14 @@ export default function TenantPage() {
               </ul>
             )}
           </Section>
+          {editable ? (
+            <RecentEmails
+              companyId={company.id}
+              filter={{ tenantId: t.id }}
+              allHref={`${base}/documents?locataire=${t.id}`}
+              empty={`Aucun email avec ${t.firstName} ${t.lastName}.`}
+            />
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-8">
