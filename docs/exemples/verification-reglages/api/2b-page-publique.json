@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/public/sites/box-saint-michel",
+    "note": "champs rentalMode et visits seulement"
+  },
+  "status": 200,
+  "response": {
+    "rentalMode": "REQUEST",
+    "visits": false
+  }
+}

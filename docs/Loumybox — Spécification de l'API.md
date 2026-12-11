@@ -91,7 +91,7 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | POST | `/companies/:companyId/tenants/:tenantId/invite` | OWNER, MANAGER | Invite le locataire à créer son compte portail |
 | GET | `/companies/:companyId/applications` | OWNER, MANAGER, PARTNER | Demandes, filtrables par statut |
 | GET | `/companies/:companyId/applications/:applicationId` | OWNER, MANAGER | Détail d'une demande avec les pièces du candidat |
-| POST | `/companies/:companyId/applications/:applicationId/accept` | OWNER, MANAGER | Accepte : le box passe en attente, un bail brouillon est créé, le candidat est prévenu |
+| POST | `/companies/:companyId/applications/:applicationId/accept` | OWNER, MANAGER | Accepte : le box passe en attente, un bail brouillon est créé, le candidat est prévenu. Refusé si la demande n'est plus en attente (409 `APPLICATION_NOT_PENDING`), si une pièce exigée avant la décision manque, la pièce d'identité toujours (409 `DOCUMENTS_MISSING`), ou si une pièce reçue n'est pas validée (409 `DOCUMENTS_NOT_VALIDATED`). Exemples : `docs/exemples/verification-reglages` |
 | POST | `/companies/:companyId/applications/:applicationId/reject` | OWNER, MANAGER | Refuse : le candidat est prévenu, ses pièces sont programmées pour suppression |
 | GET | `/companies/:companyId/leases` | OWNER, MANAGER, PARTNER | Baux, filtrables par statut, site ou locataire |
 | POST | `/companies/:companyId/leases` | OWNER, MANAGER | Crée un bail brouillon pour un box et un locataire |

@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/companies/:companyId/applications/:applicationId/accept",
+    "note": "pièce d’identité reçue, pas encore validée"
+  },
+  "status": 409,
+  "response": {
+    "error": {
+      "code": "DOCUMENTS_NOT_VALIDATED",
+      "message": "1 pièce du candidat n'est pas validée. Validez-la avant d'accepter la demande."
+    }
+  }
+}

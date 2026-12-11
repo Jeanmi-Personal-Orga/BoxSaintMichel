@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/companies/:companyId/sites/:siteId",
+    "body": {
+      "rentalMode": "DIRECT"
+    }
+  },
+  "status": 200,
+  "response": {
+    "id": "58b316c5-df24-4d1e-872d-dc0cc2810311",
+    "companyId": "d13dc442-7bdc-44c4-92d4-29a0901ba841",
+    "name": "Box Saint-Michel",
+    "address": "[figma] Adresse du site",
+    "photoKey": null,
+    "rentalMode": "DIRECT",
+    "publicSlug": "box-saint-michel",
+    "isPublic": true,
+    "description": null,
+    "createdAt": "2026-12-10T20:38:32.833Z",
+    "updatedAt": "2026-12-11T18:59:45.908Z"
+  }
+}
