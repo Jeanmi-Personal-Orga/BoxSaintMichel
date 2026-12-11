@@ -170,6 +170,7 @@ export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
       const message = {
         ...mail(tenant.email, input.subject, input.body.split(/\n{2,}/)),
         fromName: `${company.name} via Loumybox`,
+        personal: true,
         ...(company.inboundEmail ? { replyTo: company.inboundEmail } : {}),
       };
       let filed: { id: string } | null;

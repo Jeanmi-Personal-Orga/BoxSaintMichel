@@ -281,10 +281,15 @@ export const applicationRoutes: FastifyPluginAsync<{
         closeApplication(tx, application, 'REJECTED', request.userId),
       );
       if (!closed) throw notPending();
+      const company = await prisma.company.findUniqueOrThrow({
+        where: { id: companyId },
+        select: { name: true },
+      });
       await sendQuietly(
         request.log,
         applicationRejectedEmail({
           to: application.tenant.email,
+          companyName: company.name,
           unitReference: application.unit.reference,
           siteName: application.unit.site.name,
           siteLink: `${config.webUrl}/sites/${application.unit.site.publicSlug}`,

@@ -22,6 +22,37 @@ function encryptionKey(): Buffer {
   return Buffer.alloc(32, 'loumybox-dev-only');
 }
 
+/**
+ * Service d'envoi des emails. En développement : Mailpit, sans authentification. En production :
+ * le service SMTP choisi (tâche #5), obligatoire, avec identifiants et TLS.
+ */
+function smtp() {
+  const host = process.env.SMTP_HOST;
+  if (!host && isProduction) throw new Error('SMTP_HOST est obligatoire en production.');
+  const port = Number(process.env.SMTP_PORT ?? (isProduction ? 587 : 1025));
+  const user = process.env.SMTP_USER || null;
+  const dkimKey = process.env.DKIM_PRIVATE_KEY;
+  return {
+    host: host ?? 'localhost',
+    port,
+    /** TLS dès la connexion (port 465) ; sinon STARTTLS, exigé dès qu'il y a des identifiants. */
+    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
+    auth: user ? { user, pass: process.env.SMTP_PASSWORD ?? '' } : null,
+    from: process.env.MAIL_FROM ?? 'Loumybox <no-reply@loumybox.fr>',
+    /**
+     * Signature DKIM par l'API, si le service ne signe pas lui-même. Clé PEM, retours à la ligne
+     * écrits « \n » dans la variable.
+     */
+    dkim: dkimKey
+      ? {
+          domainName: process.env.DKIM_DOMAIN ?? 'loumybox.fr',
+          keySelector: process.env.DKIM_SELECTOR ?? 'loumybox',
+          privateKey: dkimKey.replace(/\\n/g, '\n'),
+        }
+      : null,
+  };
+}
+
 /** Configuration lue dans les variables d'environnement, avec les valeurs de développement par défaut. */
 export const config = {
   port: Number(process.env.PORT ?? 4000),
@@ -41,11 +72,7 @@ export const config = {
   filesDir: process.env.FILES_DIR ?? fileURLToPath(new URL('../data/files', import.meta.url)),
   /** Adresse du site, pour les liens envoyés par email. */
   webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
-  smtp: {
-    host: process.env.SMTP_HOST ?? 'localhost',
-    port: Number(process.env.SMTP_PORT ?? 1025),
-    from: process.env.MAIL_FROM ?? 'Loumybox <no-reply@loumybox.fr>',
-  },
+  smtp: smtp(),
   /** Domaine des adresses dédiées des sociétés : « abcsci@loumybox.fr ». */
   inboundEmailDomain: process.env.INBOUND_EMAIL_DOMAIN ?? 'loumybox.fr',
   /**

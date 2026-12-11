@@ -1,9 +1,24 @@
 import { formatHour, formatVisitDay, formatVisitTime } from '../dates.ts';
-import { mail } from './applications.ts';
+import { mail as baseMail, withCompany } from './applications.ts';
 
 // Emails des visites (parcours F et G). Pas de SMS pendant la bêta.
 
-type VisitMail = { to: string; startsAt: Date; siteName: string; link: string };
+/** `companyName` : email au visiteur, envoyé au nom de la société. */
+type VisitMail = {
+  to: string;
+  startsAt: Date;
+  siteName: string;
+  link: string;
+  companyName?: string;
+};
+
+const mail = (
+  input: VisitMail,
+  ...rest: Parameters<typeof baseMail> extends [string, ...infer R] ? R : never
+) =>
+  input.companyName
+    ? withCompany(input.companyName, baseMail(input.to, ...rest))
+    : baseMail(input.to, ...rest);
 
 /** Propriétaire et gestionnaire : une visite est demandée (ou réservée sans confirmation). */
 export function visitRequestedEmail(
@@ -11,7 +26,7 @@ export function visitRequestedEmail(
 ) {
   const when = formatVisitTime(input.startsAt);
   return mail(
-    input.to,
+    input,
     input.toConfirm ? `Demande de visite le ${when}` : `Visite réservée le ${when}`,
     [
       `${input.visitorName} ${input.toConfirm ? 'demande à visiter' : 'a réservé une visite de'} ${input.siteName} le ${when}.`,
@@ -25,7 +40,7 @@ export function visitRequestedEmail(
 export function visitRequestSentEmail(input: VisitMail) {
   const when = formatVisitTime(input.startsAt);
   return mail(
-    input.to,
+    input,
     'Votre demande de visite est envoyée',
     [
       `Vous demandez à visiter ${input.siteName} le ${when}.`,
@@ -41,7 +56,7 @@ export function visitConfirmedEmail(
 ) {
   const when = formatVisitTime(input.startsAt);
   return mail(
-    input.to,
+    input,
     `Visite confirmée le ${when}`,
     [
       `Votre visite de ${input.siteName} est confirmée le ${when}.`,
@@ -57,7 +72,7 @@ export function visitConfirmedEmail(
 export function visitRescheduledEmail(input: VisitMail & { message: string | null }) {
   const when = formatVisitTime(input.startsAt);
   return mail(
-    input.to,
+    input,
     'Un autre créneau vous est proposé',
     [
       `Le propriétaire vous propose de visiter ${input.siteName} le ${when}.`,
@@ -72,7 +87,7 @@ export function visitRescheduledEmail(input: VisitMail & { message: string | nul
 export function visitSlotAcceptedEmail(input: VisitMail & { visitorName: string }) {
   const when = formatVisitTime(input.startsAt);
   return mail(
-    input.to,
+    input,
     `Visite confirmée le ${when}`,
     [`${input.visitorName} accepte le créneau proposé : visite de ${input.siteName} le ${when}.`],
     { label: 'Voir la visite', url: input.link },
@@ -87,7 +102,7 @@ export function visitCancelledEmail(
   input: VisitMail & { by: string; message: string | null; linkLabel: string },
 ) {
   return mail(
-    input.to,
+    input,
     `Visite du ${formatVisitDay(input.startsAt)} annulée`,
     [
       `${input.by} a annulé la visite de ${input.siteName} prévue le ${formatVisitTime(input.startsAt)}.`,
@@ -102,7 +117,7 @@ export function visitReminderEmail(
   input: VisitMail & { address: string; instructions: string | null },
 ) {
   return mail(
-    input.to,
+    input,
     `Rappel : visite demain à ${formatHour(input.startsAt)}`,
     [
       `Votre visite de ${input.siteName} a lieu demain, ${formatVisitTime(input.startsAt)}.`,

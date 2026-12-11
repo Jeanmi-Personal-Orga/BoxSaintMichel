@@ -235,6 +235,8 @@ describe('critère W9 : dépôt des pièces par le candidat', () => {
     const mail = mailer.sent.find((m) => m.subject === 'Une pièce est à renvoyer pour le box B01');
     expect(mail?.text).toContain('justificatif de domicile (illisible)');
     expect(mail?.text).toContain('La facture est coupée en bas.');
+    // Au nom de la société (charte éditoriale).
+    expect(mail?.fromName).toMatch(/ via Loumybox$/);
     expect(mail?.text).toContain(`/espace/demandes/${applicationId}/pieces`);
 
     const accept = `/companies/${companyId}/applications/${applicationId}/accept`;

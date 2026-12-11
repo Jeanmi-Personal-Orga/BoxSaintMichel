@@ -326,6 +326,7 @@ export const visitRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
           request.log,
           visitRequestSentEmail({
             to: visit.visitor.email,
+            companyName: visit.site.company.name,
             startsAt: visit.startsAt,
             siteName: site.name,
             link: `${config.webUrl}/espace`,
@@ -336,6 +337,7 @@ export const visitRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
           request.log,
           visitConfirmedEmail({
             to: visit.visitor.email,
+            companyName: visit.site.company.name,
             startsAt: visit.startsAt,
             siteName: site.name,
             address: site.address,
@@ -489,6 +491,7 @@ export const visitRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
         request.log,
         visitConfirmedEmail({
           to: visit.visitor.email,
+          companyName: visit.site.company.name,
           startsAt: visit.startsAt,
           siteName: visit.site.name,
           address: visit.site.address,
@@ -530,6 +533,7 @@ export const visitRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
         request.log,
         visitRescheduledEmail({
           to: visit.visitor.email,
+          companyName: visit.site.company.name,
           startsAt,
           siteName: visit.site.name,
           message: input.message || null,
@@ -558,6 +562,7 @@ export const visitRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
         request.log,
         visitCancelledEmail({
           to: visit.visitor.email,
+          companyName: visit.site.company.name,
           startsAt: visit.startsAt,
           siteName: visit.site.name,
           by: visit.site.company.name,

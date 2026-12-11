@@ -18,6 +18,15 @@ export function mail(
   return { to, subject, text: `${text}\n`, html } satisfies MailMessage;
 }
 
+/** Email au nom de la société (charte éditoriale) : « ABCSCI via Loumybox ». */
+export const withCompany = <T extends MailMessage>(
+  companyName: string,
+  message: T,
+): T & { fromName: string } => ({
+  ...message,
+  fromName: `${companyName} via Loumybox`,
+});
+
 /** « Demande reçue (propriétaire) » : nom du candidat, box, bouton, date d'expiration. */
 export function applicationReceivedEmail(input: {
   to: string;
@@ -47,14 +56,17 @@ export function applicationAcceptedEmail(input: {
   /** Page du bail dans l'espace locataire. */
   leaseLink: string;
 }) {
-  return mail(
-    input.to,
-    `Votre demande pour le box ${input.unitReference} est acceptée`,
-    [
-      `${input.companyName} a accepté votre demande pour le box ${input.unitReference}.`,
-      `Prochaines étapes : lisez et signez votre bail dans votre espace, puis réglez le premier loyer et le dépôt de garantie. Pour un virement, indiquez la référence ${input.paymentReference} en libellé.`,
-    ],
-    { label: 'Lire et signer le bail', url: input.leaseLink },
+  return withCompany(
+    input.companyName,
+    mail(
+      input.to,
+      `Votre demande pour le box ${input.unitReference} est acceptée`,
+      [
+        `${input.companyName} a accepté votre demande pour le box ${input.unitReference}.`,
+        `Prochaines étapes : lisez et signez votre bail dans votre espace, puis réglez le premier loyer et le dépôt de garantie. Pour un virement, indiquez la référence ${input.paymentReference} en libellé.`,
+      ],
+      { label: 'Lire et signer le bail', url: input.leaseLink },
+    ),
   );
 }
 
@@ -80,24 +92,29 @@ export function leaseSignedEmail(input: {
 /** « Demande refusée (candidat) » : refus sobre, sans justification, lien vers les box libres. */
 export function applicationRejectedEmail(input: {
   to: string;
+  companyName: string;
   unitReference: string;
   siteName: string;
   siteLink: string;
 }) {
-  return mail(
-    input.to,
-    `Votre demande pour le box ${input.unitReference}`,
-    [
-      `Votre demande pour le box ${input.unitReference} n'a pas été retenue.`,
-      `D'autres box sont peut-être libres sur le site ${input.siteName}.`,
-    ],
-    { label: 'Voir les box libres', url: input.siteLink },
+  return withCompany(
+    input.companyName,
+    mail(
+      input.to,
+      `Votre demande pour le box ${input.unitReference}`,
+      [
+        `Votre demande pour le box ${input.unitReference} n'a pas été retenue.`,
+        `D'autres box sont peut-être libres sur le site ${input.siteName}.`,
+      ],
+      { label: 'Voir les box libres', url: input.siteLink },
+    ),
   );
 }
 
 /** « Pièce à renvoyer (candidat) » : quelle pièce, pourquoi, avant quand. */
 export function documentRequestedEmail(input: {
   to: string;
+  companyName: string;
   unitReference: string;
   siteName: string;
   documentLabel: string;
@@ -106,14 +123,17 @@ export function documentRequestedEmail(input: {
   dueAt: Date;
   link: string;
 }) {
-  return mail(
-    input.to,
-    `Une pièce est à renvoyer pour le box ${input.unitReference}`,
-    [
-      `Pour votre demande du box ${input.unitReference} sur le site ${input.siteName}, le propriétaire vous demande une nouvelle pièce : ${input.documentLabel.toLowerCase()} (${input.reasonLabel.toLowerCase()}).`,
-      ...(input.message ? [`Son message : « ${input.message} »`] : []),
-      `Envoyez-la avant le ${formatDayMonth(input.dueAt)}. Sans nouvelle pièce, la demande sera annulée.`,
-    ],
-    { label: 'Envoyer la pièce', url: input.link },
+  return withCompany(
+    input.companyName,
+    mail(
+      input.to,
+      `Une pièce est à renvoyer pour le box ${input.unitReference}`,
+      [
+        `Pour votre demande du box ${input.unitReference} sur le site ${input.siteName}, le propriétaire vous demande une nouvelle pièce : ${input.documentLabel.toLowerCase()} (${input.reasonLabel.toLowerCase()}).`,
+        ...(input.message ? [`Son message : « ${input.message} »`] : []),
+        `Envoyez-la avant le ${formatDayMonth(input.dueAt)}. Sans nouvelle pièce, la demande sera annulée.`,
+      ],
+      { label: 'Envoyer la pièce', url: input.link },
+    ),
   );
 }

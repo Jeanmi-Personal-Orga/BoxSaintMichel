@@ -1,0 +1,94 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <apercu@demo.loumybox.fr>; Fri, 11 Dec 2026 21:18:03 +0000 (UTC)
+Auto-Submitted: auto-generated
+From: ABCSCI via Loumybox <no-reply@loumybox.fr>
+To: apercu@demo.loumybox.fr
+Reply-To: proprietaire@demo.loumybox.fr
+Subject: =?UTF-8?Q?Loyer_de_d=C3=A9cembre_2026_=3A_merci_de?=
+ =?UTF-8?Q?_r=C3=A9gulariser?=
+Message-ID: <251e4cc1-813b-3a58-cd0c-943c12e38729@loumybox.fr>
+Date: Fri, 11 Dec 2026 21:18:03 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-0f478a7998c1d9e5-Part_1"
+
+----_NmP-0f478a7998c1d9e5-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Thomas,
+
+Le loyer de d=C3=A9cembre 2026 du box A03 reste =
+impay=C3=A9 : 65,00=C2=A0=E2=82=AC, d=C3=BB le 1 d=C3=A9cembre.
+
+Merci de r=C3=A9gulariser ce paiement sous 8 jours. Pour un virement, =
+indiquez la r=C3=A9f=C3=A9rence LBX-A03 en libell=C3=A9. Vous pouvez aussi =
+r=C3=A9gler par ch=C3=A8que ou en esp=C3=A8ces aupr=C3=A8s de ABCSCI.
+
+Pour en parler : ABCSCI : proprietaire@demo.loumybox.fr, 4 place de la =
+Mairie, 35000 Rennes.
+
+--
+Email envoy=C3=A9 par Loumybox pour le compte de =
+ABCSCI.
+Vous le recevez parce que vous avez un compte, une demande ou une =
+location sur Loumybox.
+http://localhost:3000
+
+----_NmP-0f478a7998c1d9e5-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html lang=3D"fr">
+<head>
+<meta charset=3D"utf-8">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width, =
+initial-scale=3D1">
+<meta name=3D"color-scheme" content=3D"light">
+<title>Loyer de d=C3=A9cembre 2026 : merci de r=C3=A9gulariser</title>
+</head>
+<body style=3D"margin:0;padding:0;background:#f6f3ee">
+<div style=3D"display:none;max-height:0;overflow:hidden;opacity:0">Bonjour =
+Thomas,</div>
+<table role=3D"presentation" width=3D"100%" cellpadding=3D"0"=
+ cellspacing=3D"0" border=3D"0" style=3D"background:#f6f3ee">
+<tr><td align=3D"center" style=3D"padding:32px 16px">
+<table role=3D"presentation" width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0" style=3D"max-width:600px">
+<tr><td style=3D"padding:0 8px 20px;font-family:Georgia, 'Times New Roman',=
+ serif;font-size:26px;line-height:32px;color:#0f1b2d">Loumybox</td></tr>
+<tr><td style=3D"background:#ffffff;border:1px solid =
+#e4e7eb;border-radius:16px;padding:32px 32px 16px;font-family:-apple-system=
+, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, =
+sans-serif;font-size:15px;line-height:24px;color:#0f1b2d">
+<p style=3D"margin:0 0 16px">Bonjour Thomas,</p>
+<p style=3D"margin:0 0 =
+16px">Le loyer de d=C3=A9cembre 2026 du box A03 reste impay=C3=A9 : 65,=
+00=C2=A0=E2=82=AC, d=C3=BB le 1 d=C3=A9cembre.</p>
+<p style=3D"margin:0 0 =
+16px">Merci de r=C3=A9gulariser ce paiement sous 8 jours. Pour un virement,=
+ indiquez la r=C3=A9f=C3=A9rence LBX-A03 en libell=C3=A9. Vous pouvez aussi=
+ r=C3=A9gler par ch=C3=A8que ou en esp=C3=A8ces aupr=C3=A8s de ABCSCI.</p>
+<p style=3D"margin:0 0 16px">Pour en parler : ABCSCI : proprietaire@demo.=
+loumybox.fr, 4 place de la Mairie, 35000 Rennes.</p>
+</td></tr>
+<tr><td style=3D"padding:20px 8px 0;font-family:-apple-system, =
+BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, =
+sans-serif;font-size:12px;line-height:18px;color:#5b6676">
+<p style=3D"margin:0 0 4px">Email envoy=C3=A9 par Loumybox pour le compte =
+de ABCSCI.</p>
+<p style=3D"margin:0 0 4px">Vous le recevez parce que vous =
+avez un compte, une demande ou une location sur Loumybox.</p>
+<p style=3D"margin:0"><a href=3D"http://localhost:3000" =
+style=3D"color:#5b6676">localhost:3000</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+
+----_NmP-0f478a7998c1d9e5-Part_1--
