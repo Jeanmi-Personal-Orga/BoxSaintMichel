@@ -179,6 +179,11 @@ export function ApplicationSheet({
                       ),
                     ],
                     ['Type', a.tenant.isProfessional ? 'Professionnel' : 'Particulier'],
+                    [
+                      'Entrée souhaitée',
+                      a.desiredStartDate ? formatDate(`${a.desiredStartDate}T12:00:00Z`) : '—',
+                    ],
+                    ['Usage du box', a.usage ?? '—'],
                   ]}
                 />
                 {a.message ? (
