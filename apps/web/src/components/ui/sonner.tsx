@@ -8,11 +8,13 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import { resolveTheme, useTheme } from '@/lib/theme';
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { theme } = useTheme();
   return (
     <Sonner
-      theme="light"
+      theme={theme === 'system' ? 'system' : resolveTheme(theme, false)}
       position="top-center"
       className="toaster group"
       icons={{

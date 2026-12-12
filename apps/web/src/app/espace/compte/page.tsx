@@ -11,6 +11,7 @@ import { FormField } from '@/components/app/form-field';
 import { SelectField } from '@/components/app/select-field';
 import { FormAlert } from '@/components/onboarding/step-parts';
 import { MessageDialog } from '@/components/portal/message-dialog';
+import { AppearanceCard } from '@/components/account/appearance-card';
 import { PortalCard } from '@/components/portal/portal-cards';
 import { PortalPage } from '@/components/portal/portal-page';
 import { Button } from '@/components/ui/button';
@@ -103,6 +104,9 @@ export default function AccountPage() {
                   </li>
                 ))}
             </ul>
+          </PortalCard>
+          <PortalCard>
+            <AppearanceCard />
           </PortalCard>
           <Button variant="outline" className="text-primary" onClick={() => void signOut()}>
             <LogOut aria-hidden strokeWidth={1.5} />
