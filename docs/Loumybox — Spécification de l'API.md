@@ -180,6 +180,7 @@ Les échéances ne se créent pas par l'API : la tâche planifiée les crée cha
 | GET | `/tenant/payments/:paymentId/receipt` | Télécharge sa quittance (ou le reçu d'un dépôt ou d'un paiement partiel), émise si elle manque |
 | GET | `/tenant/documents` | Ses documents : bail, état des lieux, quittances, pièces qu'il a transmises (jamais les photos ni les notes du propriétaire) |
 | GET | `/tenant/documents/:documentId/file` | Télécharge un de ces documents |
+| POST | `/tenant/documents` | Dépose un document pour un de ses baux : attestation d'assurance (avec sa date de fin) ou autre document. Le propriétaire est prévenu et le valide ou le refuse |
 | PATCH | `/tenant/profile` | Téléphone et préférence de paiement, sur toutes ses fiches. 409 `TENANT_NOT_LINKED` sans fiche rattachée |
 | POST | `/tenant/messages` | Écrit au propriétaire : le message est rangé dans les emails de la société (entrant, rattaché au box et au locataire) et envoyé au propriétaire et aux gestionnaires, réponse au locataire |
 
@@ -224,7 +225,8 @@ Ajoutées avec les maquettes (parcours E à I). Demander une visite ou déposer 
 
 | Méthode | Route | Rôles | Effet |
 | --- | --- | --- | --- |
-| POST | `/companies/:companyId/documents/:documentId/validate` | OWNER, MANAGER | Valide une pièce d'une demande en attente ou acceptée |
+| POST | `/companies/:companyId/documents/:documentId/validate` | OWNER, MANAGER | Valide une pièce d'une demande en attente ou acceptée, ou un document déposé par le locataire |
+| POST | `/companies/:companyId/documents/:documentId/reject` | OWNER, MANAGER | Refuse un document déposé par le locataire, avec un message facultatif ; il est prévenu par email |
 | POST | `/companies/:companyId/applications/:applicationId/document-requests` | OWNER, MANAGER | Redemande une pièce : type, motif (illisible, expirée, mauvais document, autre), message ; délai de 7 jours. La pièce déposée passe en REJECTED ; le candidat reçoit un email avec le lien vers ses pièces. Le détail d'une demande donne les pièces demandées (`askedDocuments`) et redemandées (`documentRequests`) |
 
 La route d'acceptation d'une demande répond 409 tant qu'une pièce n'est pas validée.

@@ -1,3 +1,4 @@
+import { longDate } from '../files/pdf.ts';
 import { mail, withCompany } from './applications.ts';
 
 // Emails du portail locataire (W11).
@@ -55,4 +56,51 @@ export function tenantMessageEmail(input: {
     replyTo: input.replyTo,
     personal: true,
   };
+}
+
+/** Document déposé par un locataire depuis son espace (W17), au propriétaire et au gestionnaire. */
+export function tenantDocumentEmail(input: {
+  to: string;
+  tenantName: string;
+  unitReference: string;
+  documentLabel: string;
+  validUntil: Date | null;
+  link: string;
+}) {
+  return mail(
+    input.to,
+    `${input.documentLabel} de ${input.tenantName} (box ${input.unitReference})`,
+    [
+      `${input.tenantName} a déposé un document depuis son espace locataire : ${input.documentLabel.toLowerCase()}, pour le box ${input.unitReference}.`,
+      ...(input.validUntil ? [`Il est valable jusqu'au ${longDate(input.validUntil)}.`] : []),
+      'Vérifiez-le sur la fiche du box, puis validez-le ou refusez-le.',
+    ],
+    { label: 'Voir la fiche du box', url: input.link },
+  );
+}
+
+/** Document du locataire refusé par le propriétaire (W17), avec son mot s'il en a laissé un. */
+export function tenantDocumentRejectedEmail(input: {
+  to: string;
+  companyName: string;
+  firstName: string;
+  unitReference: string;
+  documentLabel: string;
+  message: string | null;
+  link: string;
+}) {
+  return withCompany(
+    input.companyName,
+    mail(
+      input.to,
+      `Document à renvoyer – box ${input.unitReference}`,
+      [
+        `Bonjour ${input.firstName},`,
+        `${input.companyName} n'a pas pu valider votre document : ${input.documentLabel.toLowerCase()}, pour le box ${input.unitReference}.`,
+        ...(input.message ? [`Son message : « ${input.message} »`] : []),
+        'Vous pouvez en déposer un nouveau depuis votre espace locataire, rubrique « Documents ».',
+      ],
+      { label: 'Déposer un document', url: input.link },
+    ),
+  );
 }

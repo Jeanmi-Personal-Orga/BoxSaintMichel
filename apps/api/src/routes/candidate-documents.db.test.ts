@@ -319,5 +319,13 @@ describe('critère W9 : dépôt des pièces par le candidat', () => {
     expect((await prisma.application.findUniqueOrThrow({ where: { id } })).expiresAt).toEqual(
       later,
     );
+
+    // Au 9e jour, la demande prolongée accepte toujours la pièce renvoyée (W17).
+    await prisma.application.update({
+      where: { id },
+      data: { createdAt: new Date(Date.now() - 9 * 864e5) },
+    });
+    const resent = await upload(id, `type=ID_DOCUMENT&validUntil=2031-08-14&consent=1`);
+    expect(resent.statusCode, resent.body).toBe(201);
   });
 });

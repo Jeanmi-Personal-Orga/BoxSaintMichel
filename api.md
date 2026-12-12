@@ -31,7 +31,7 @@ Un utilisateur qui n'est pas membre de la société reçoit 404, pour ne pas ré
 
 ## Routes
 
-Les 102 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 (avec `PATCH /me` et `POST /me/password`, ajoutées le 12).
+Les 106 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 et tenues à jour depuis (W14 : PDF du bail ; W17 : dépôt et refus des documents du locataire).
 
 ### Comptes et session
 
@@ -131,6 +131,7 @@ Les 102 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 | POST    | `/me/applications/:applicationId/documents`                           | connecté                | `routes/candidate-documents.ts` |
 | DELETE  | `/me/applications/:applicationId/documents/:documentId`               | connecté                | `routes/candidate-documents.ts` |
 | POST    | `/companies/:companyId/documents/:documentId/validate`                | OWNER, MANAGER          | `routes/candidate-documents.ts` |
+| POST    | `/companies/:companyId/documents/:documentId/reject`                  | OWNER, MANAGER          | `routes/candidate-documents.ts` |
 | POST    | `/companies/:companyId/applications/:applicationId/document-requests` | OWNER, MANAGER          | `routes/candidate-documents.ts` |
 | GET     | `/companies/:companyId/documents`                                     | OWNER, MANAGER, PARTNER | `routes/documents.ts`           |
 | POST    | `/companies/:companyId/documents`                                     | OWNER, MANAGER          | `routes/documents.ts`           |
@@ -172,6 +173,7 @@ Les 102 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 | GET     | `/tenant/payments`                               | connecté       | `routes/tenant-portal.ts` |
 | GET     | `/tenant/payments/:paymentId/receipt`            | connecté       | `routes/tenant-portal.ts` |
 | GET     | `/tenant/documents`                              | connecté       | `routes/tenant-portal.ts` |
+| POST    | `/tenant/documents`                              | connecté       | `routes/tenant-portal.ts` |
 | GET     | `/tenant/documents/:documentId/file`             | connecté       | `routes/tenant-portal.ts` |
 | PATCH   | `/tenant/profile`                                | connecté       | `routes/tenant-portal.ts` |
 | POST    | `/tenant/messages`                               | connecté       | `routes/tenant-portal.ts` |
@@ -199,6 +201,14 @@ La spécification a été corrigée en même temps : la pièce du candidat se d�
 - **Email du code d'accès** (`leases/access-code.ts`) : envoyé quand le code devient visible dans l'espace du locataire (bail actif, premier paiement reçu, code renseigné). Il part au paiement confirmé, ou à la saisie du code si le paiement est déjà là. Une seule fois par bail (`Lease.accessCodeSentAt`), puis de nouveau si le propriétaire change le code. La copie rangée dans « Documents et emails » masque le code.
 
 Exemples : `docs/exemples/bail-code-acces`.
+
+## Documents déposés par le locataire
+
+- **Dépôt** (`POST /tenant/documents?leaseId=…&type=…&validUntil=…`, le corps est le fichier) : pour un bail signé ou en cours. Une attestation d'assurance (`INSURANCE_CERTIFICATE`) demande sa date de fin, pas encore passée ; un autre document (`OTHER`) n'en demande pas. Le document passe « à vérifier » (`reviewStatus: PENDING`). Le propriétaire et le gestionnaire sont prévenus par email. Une nouvelle attestation remplace celle pas encore validée.
+- **Revue** : `POST …/documents/:documentId/validate`, ou `…/reject` avec un message facultatif, envoyé au locataire par email (copie rangée dans « Documents et emails »). Le refus ne vaut que pour un document déposé depuis l'espace locataire : une pièce de demande de location se redemande, avec un motif et un délai.
+- **Bandeau** : `TenantLease.insuranceNeeded` vaut `true` quand le site demande l'attestation d'assurance (réglage des pièces demandées) et que le locataire n'en a aucune en cours : à vérifier ou validée, et pas expirée.
+
+Exemples : `docs/exemples/attestation-assurance`.
 
 ## Webhook entrant
 

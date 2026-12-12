@@ -1,0 +1,101 @@
+# W17 — Attestation d'assurance déposée par le locataire : vrais appels sur la démo
+# Sophie Bernard (box A07, Les Box du Moulin, qui demande l'attestation), puis le propriétaire (ABCSCI).
+# Les identifiants sont ceux de la démo au moment de l'essai ; les jetons sont retirés.
+
+$ GET /tenant/leases/:leaseId   (extrait : son attestation précédente a été refusée, le bandeau est affiché)
+{ "insuranceNeeded": true }
+
+$ POST /tenant/documents?leaseId=…&type=INSURANCE_CERTIFICATE   (sans date de fin) → 400
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Indiquez jusqu’à quand l’attestation est valable.",
+    "details": [
+      {
+        "path": "validUntil",
+        "message": "Indiquez jusqu’à quand l’attestation est valable."
+      }
+    ]
+  }
+}
+
+$ POST /tenant/documents?leaseId=…&type=INSURANCE_CERTIFICATE&validUntil=2026-01-31   (expirée) → 400
+{
+  "error": {
+    "code": "DOCUMENT_EXPIRED",
+    "message": "Cette attestation a expiré. Envoyez celle de l’année en cours.",
+    "details": [
+      {
+        "path": "validUntil",
+        "message": "Cette attestation a expiré. Envoyez celle de l’année en cours."
+      }
+    ]
+  }
+}
+
+$ POST /tenant/documents?leaseId=…&type=INSURANCE_CERTIFICATE&validUntil=2027-12-31   (corps : attestation-exemple.pdf) → 201
+{
+  "id": "f22cd1e3-477d-4ee3-92e7-06f777257088",
+  "type": "INSURANCE_CERTIFICATE",
+  "mimeType": "application/pdf",
+  "sizeBytes": 1682,
+  "createdAt": "2026-12-12T11:10:00.623Z",
+  "unitReference": "A07",
+  "reviewStatus": "PENDING",
+  "validUntil": "2027-12-31"
+}
+
+# Le propriétaire et le gestionnaire reçoivent email-attestation-recue.eml. L'attestation refusée est remplacée.
+
+$ GET /tenant/documents   (extrait : l'attestation transmise)
+{
+  "id": "f22cd1e3-477d-4ee3-92e7-06f777257088",
+  "type": "INSURANCE_CERTIFICATE",
+  "mimeType": "application/pdf",
+  "sizeBytes": 1682,
+  "createdAt": "2026-12-12T11:10:00.623Z",
+  "unitReference": "A07",
+  "siteName": "Les Box du Moulin",
+  "sentByMe": true,
+  "reviewStatus": "PENDING",
+  "validUntil": "2027-12-31"
+}
+
+$ GET /tenant/leases/:leaseId   (extrait : le bandeau disparaît)
+{
+  "insuranceNeeded": false
+}
+
+$ GET /companies/:companyId/documents?unitId=…   (extrait, côté propriétaire : « À vérifier » sur la fiche du box)
+{
+  "id": "f22cd1e3-477d-4ee3-92e7-06f777257088",
+  "type": "INSURANCE_CERTIFICATE",
+  "reviewStatus": "PENDING",
+  "validUntil": "2027-12-31T00:00:00.000Z",
+  "uploadedById": "8adb78c0-c32b-47fb-833d-854b8e2abe7a",
+  "applicationId": null
+}
+
+$ POST /companies/:companyId/documents/:documentId/validate   (le propriétaire valide)
+{
+  "id": "f22cd1e3-477d-4ee3-92e7-06f777257088",
+  "reviewStatus": "VALIDATED",
+  "reviewedAt": "2026-12-12T11:10:00.807Z"
+}
+
+$ GET /tenant/documents   (extrait : validée, avec sa date de fin)
+{
+  "type": "INSURANCE_CERTIFICATE",
+  "reviewStatus": "VALIDATED",
+  "validUntil": "2027-12-31"
+}
+
+$ POST /companies/:companyId/documents/:documentId/reject   (un document inconnu, ou une pièce de demande de location) → 404
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Document introuvable."
+  }
+}
+
+# Le refus (« Refuser » sur la fiche du box, message facultatif) envoie email-document-refuse.eml au locataire.

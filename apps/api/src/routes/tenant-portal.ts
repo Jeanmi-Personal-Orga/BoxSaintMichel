@@ -1,4 +1,11 @@
-import { tenantMessageSchema, tenantProfileSchema } from '@loumybox/shared';
+import {
+  DOCUMENT_MAX_BYTES,
+  DOCUMENT_MIME_TYPES,
+  DOCUMENT_TYPE_LABELS,
+  tenantDocumentQuerySchema,
+  tenantMessageSchema,
+  tenantProfileSchema,
+} from '@loumybox/shared';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { hashToken, newSecretToken } from '../auth/tokens.ts';
@@ -6,9 +13,15 @@ import { config } from '../config.ts';
 import { decrypt, decryptBuffer } from '../crypto.ts';
 import { leaseDocSelect, sendLeasePdf } from '../leases/document.ts';
 import type { Mailer } from '../emails/mailer.ts';
-import { tenantInvitationEmail, tenantMessageEmail } from '../emails/portal.ts';
+import {
+  tenantDocumentEmail,
+  tenantInvitationEmail,
+  tenantMessageEmail,
+} from '../emails/portal.ts';
 import { AppError, notFound, parse, unauthorized } from '../errors.ts';
-import type { FileStorage } from '../files/storage.ts';
+import { sniffMimeType } from '../files/sniff.ts';
+import { type FileStorage, newFileKey } from '../files/storage.ts';
+import { parisToday } from '../dates.ts';
 import { issueReceipt } from '../payments/receipt.ts';
 import { sendToTenant } from '../emails/store.ts';
 
@@ -74,6 +87,13 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
   storage: FileStorage;
   mailer: Mailer;
 }> = async (app, { prisma, storage, mailer }) => {
+  // Dépôt d'un document par le locataire : le corps est le fichier, 10 Mo au plus.
+  app.addContentTypeParser(
+    [...DOCUMENT_MIME_TYPES],
+    { parseAs: 'buffer', bodyLimit: DOCUMENT_MAX_BYTES },
+    (_request, body, done) => done(null, body),
+  );
+
   /** Baux visibles : ceux des fiches locataire du compte, brouillons signés compris. */
   const myLeases = (userId: string): Prisma.LeaseWhereInput => ({ tenant: { userId } });
 
@@ -218,6 +238,7 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
 
   const leaseSelect = {
     id: true,
+    unitId: true,
     status: true,
     startDate: true,
     endDate: true,
@@ -238,6 +259,10 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
             address: true,
             publicSlug: true,
             isPublic: true,
+            documentRequirements: {
+              where: { type: 'INSURANCE_CERTIFICATE' },
+              select: { id: true },
+            },
             company: {
               select: {
                 name: true,
@@ -268,8 +293,28 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
     },
   } satisfies Prisma.LeaseSelect;
 
-  const presentLease = (l: Prisma.LeaseGetPayload<{ select: typeof leaseSelect }>) => {
-    const { company, ...site } = l.unit.site;
+  /**
+   * Box dont le locataire a une attestation d'assurance en cours : déposée (demande ou espace),
+   * en attente ou validée, et pas expirée.
+   */
+  async function insuredUnits(userId: string) {
+    const documents = await prisma.document.findMany({
+      where: {
+        type: 'INSURANCE_CERTIFICATE',
+        tenant: { userId },
+        reviewStatus: { in: ['PENDING', 'VALIDATED'] },
+        OR: [{ validUntil: null }, { validUntil: { gte: parisToday() } }],
+      },
+      select: { unitId: true },
+    });
+    return new Set(documents.map((d) => d.unitId));
+  }
+
+  const presentLease = (
+    l: Prisma.LeaseGetPayload<{ select: typeof leaseSelect }>,
+    insured: Set<string | null>,
+  ) => {
+    const { company, documentRequirements, ...site } = l.unit.site;
     const owner = company.memberships[0]?.user ?? null;
     const preference = l.tenant.paymentPreference;
     return {
@@ -284,6 +329,8 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
       signedAt: l.signedAt,
       paymentPreference: preference,
       firstPaymentReceived: l._count.payments > 0,
+      insuranceNeeded:
+        l.status !== 'ENDED' && documentRequirements.length > 0 && !insured.has(l.unitId),
       // Même règle que le suivi de la demande : bail actif et un premier paiement reçu.
       accessCode:
         l.status === 'ACTIVE' && l._count.payments > 0 && l.unit.accessCodeEncrypted
@@ -326,8 +373,11 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
       orderBy: [{ status: 'asc' }, { startDate: 'desc' }],
     });
     const rank = { ACTIVE: 0, DRAFT: 1, ENDED: 2 } as const;
+    const insured = await insuredUnits(request.userId);
     return {
-      items: leases.sort((a, b) => rank[a.status] - rank[b.status]).map(presentLease),
+      items: leases
+        .sort((a, b) => rank[a.status] - rank[b.status])
+        .map((l) => presentLease(l, insured)),
       nextCursor: null,
     };
   });
@@ -338,7 +388,7 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
       select: leaseSelect,
     });
     if (!lease) throw notFound('Bail introuvable.');
-    return presentLease(lease);
+    return presentLease(lease, await insuredUnits(request.userId));
   });
 
   /** Un de ses baux en PDF, brouillon à signer compris. */
@@ -401,10 +451,15 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
     },
   );
 
-  /** Documents de ses baux et pièces qu'il a déposées. */
+  /** Documents de ses baux, pièces qu'il a déposées, et tout ce qu'il a envoyé lui-même. */
   const myDocuments = (userId: string): Prisma.DocumentWhereInput => ({
-    type: { in: [...VISIBLE_TYPES] },
-    OR: [{ lease: myLeases(userId) }, { tenant: { userId } }],
+    OR: [
+      {
+        type: { in: [...VISIBLE_TYPES] },
+        OR: [{ lease: myLeases(userId) }, { tenant: { userId } }],
+      },
+      { uploadedById: userId, tenant: { userId } },
+    ],
   });
 
   app.get('/tenant/documents', { config: { access: 'user' } }, async (request) => {
@@ -418,6 +473,8 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
         createdAt: true,
         applicationId: true,
         uploadedById: true,
+        reviewStatus: true,
+        validUntil: true,
         lease: {
           select: { unit: { select: { reference: true, site: { select: { name: true } } } } },
         },
@@ -439,6 +496,8 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
           unitReference: unit?.reference ?? null,
           siteName: unit?.site.name ?? null,
           sentByMe: d.uploadedById === request.userId,
+          reviewStatus: d.reviewStatus,
+          validUntil: day(d.validUntil),
         };
       }),
       nextCursor: null,
@@ -474,6 +533,125 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
         .send(document.isEncrypted ? decryptBuffer(stored) : stored);
     },
   );
+
+  /**
+   * Le locataire dépose un document pour un de ses baux en cours (W17) : son attestation
+   * d'assurance, avec sa date de fin, ou un autre document. Il passe en revue chez le
+   * propriétaire, prévenu par email. Une attestation pas encore validée est remplacée par la
+   * nouvelle ; celle déjà validée reste, jusqu'à la validation de la suivante.
+   */
+  app.post('/tenant/documents', { config: { access: 'user' } }, async (request, reply) => {
+    const query = parse(tenantDocumentQuerySchema, request.query);
+    const lease = await prisma.lease.findFirst({
+      where: {
+        id: query.leaseId,
+        status: { in: ['DRAFT', 'ACTIVE'] },
+        ...myLeases(request.userId),
+      },
+      select: {
+        id: true,
+        unitId: true,
+        tenantId: true,
+        tenant: { select: { firstName: true, lastName: true } },
+        unit: {
+          select: { reference: true, siteId: true, site: { select: { companyId: true } } },
+        },
+      },
+    });
+    if (!lease) throw notFound('Bail introuvable.');
+    if (query.type === 'INSURANCE_CERTIFICATE' && !query.validUntil) {
+      const message = 'Indiquez jusqu’à quand l’attestation est valable.';
+      throw new AppError(400, 'VALIDATION_ERROR', message, [{ path: 'validUntil', message }]);
+    }
+    const validUntil = query.validUntil ? new Date(`${query.validUntil}T00:00:00.000Z`) : null;
+    if (validUntil && validUntil < parisToday()) {
+      const message = 'Cette attestation a expiré. Envoyez celle de l’année en cours.';
+      throw new AppError(400, 'DOCUMENT_EXPIRED', message, [{ path: 'validUntil', message }]);
+    }
+    const file = Buffer.isBuffer(request.body) ? request.body : null;
+    const mimeType = file ? sniffMimeType(file) : null;
+    if (!file || !mimeType) {
+      throw new AppError(
+        415,
+        'UNSUPPORTED_MEDIA_TYPE',
+        'Envoyez un PDF ou une photo (JPEG, PNG ou WebP).',
+      );
+    }
+
+    const companyId = lease.unit.site.companyId;
+    const replaced = await prisma.document.findMany({
+      where: {
+        leaseId: lease.id,
+        type: query.type,
+        uploadedById: request.userId,
+        reviewStatus: { in: ['PENDING', 'REJECTED'] },
+      },
+      select: { id: true, fileKey: true },
+    });
+    const fileKey = newFileKey();
+    await storage.put(fileKey, file);
+    let document;
+    try {
+      document = await prisma.$transaction(async (tx) => {
+        if (query.type !== 'OTHER') {
+          await tx.document.deleteMany({ where: { id: { in: replaced.map((d) => d.id) } } });
+        }
+        return tx.document.create({
+          data: {
+            companyId,
+            siteId: lease.unit.siteId,
+            unitId: lease.unitId,
+            leaseId: lease.id,
+            tenantId: lease.tenantId,
+            type: query.type,
+            fileKey,
+            mimeType,
+            sizeBytes: file.length,
+            uploadedById: request.userId,
+            reviewStatus: 'PENDING',
+            validUntil,
+          },
+          select: { id: true, type: true, mimeType: true, sizeBytes: true, createdAt: true },
+        });
+      });
+    } catch (error) {
+      await storage.delete(fileKey);
+      throw error;
+    }
+    if (query.type !== 'OTHER') await Promise.all(replaced.map((d) => storage.delete(d.fileKey)));
+
+    // Le propriétaire et le gestionnaire sont prévenus ; un échec d'email n'annule pas le dépôt.
+    const deciders = await prisma.membership.findMany({
+      where: { companyId, role: { in: ['OWNER', 'MANAGER'] } },
+      select: { user: { select: { email: true } } },
+    });
+    const tenantName = `${lease.tenant.firstName} ${lease.tenant.lastName}`;
+    await Promise.all(
+      deciders.map(({ user }) =>
+        mailer
+          .send(
+            tenantDocumentEmail({
+              to: user.email,
+              tenantName,
+              unitReference: lease.unit.reference,
+              documentLabel: DOCUMENT_TYPE_LABELS[query.type],
+              validUntil,
+              link: `${config.webUrl}/gestion/${companyId}/box/${lease.unitId}`,
+            }),
+          )
+          .catch((error: unknown) =>
+            request.log.error({ err: error }, 'email de document non envoyé'),
+          ),
+      ),
+    );
+    reply.code(201);
+    return {
+      ...document,
+      unitReference: lease.unit.reference,
+      reviewStatus: 'PENDING' as const,
+      validUntil: day(validUntil),
+    };
+  });
 
   /** Téléphone (compte et fiches) et préférence de paiement (fiches). */
   app.patch('/tenant/profile', { config: { access: 'user' } }, async (request) => {

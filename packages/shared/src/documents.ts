@@ -150,6 +150,29 @@ export const candidateDocumentQuerySchema = z
   .strict();
 export type CandidateDocumentQuery = z.input<typeof candidateDocumentQuerySchema>;
 
+// ─── Documents déposés par le locataire (W17) ────────────────────────────────
+
+/** Ce que le locataire dépose depuis son espace : son attestation d'assurance, ou un autre document. */
+export const TENANT_DOCUMENT_TYPES = ['INSURANCE_CERTIFICATE', 'OTHER'] as const;
+export type TenantDocumentType = (typeof TENANT_DOCUMENT_TYPES)[number];
+
+/** Dépôt d'un document par le locataire : le corps est le fichier, le reste passe dans l'adresse. */
+export const tenantDocumentQuerySchema = z
+  .object({
+    leaseId: z.uuid({ error: 'Choisissez le box concerné.' }),
+    type: z.enum(TENANT_DOCUMENT_TYPES, { error: 'Type de document inconnu.' }),
+    /** Fin de validité (AAAA-MM-JJ) : exigée pour une attestation d'assurance. */
+    validUntil: z.iso.date({ error: 'Date de validité invalide.' }).optional(),
+  })
+  .strict();
+export type TenantDocumentQuery = z.input<typeof tenantDocumentQuerySchema>;
+
+/** Refus d'un document déposé par le locataire, avec un mot facultatif pour lui. */
+export const documentRejectSchema = z
+  .object({ message: z.string().trim().max(500).optional() })
+  .strict();
+export type DocumentRejectInput = z.input<typeof documentRejectSchema>;
+
 export const DOCUMENT_REQUEST_REASONS = [
   'ILLEGIBLE',
   'EXPIRED',
