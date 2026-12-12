@@ -1,0 +1,151 @@
+# Profil : prénom, nom et téléphone
+PATCH /me
+{
+  "firstName": "Claire",
+  "lastName": "Martin-Roux",
+  "phone": "06 12 34 56 78"
+}
+→ HTTP 200
+{
+  "id": "…",
+  "email": "claire.martin@example.test",
+  "firstName": "Claire",
+  "lastName": "Martin-Roux",
+  "phone": "06 12 34 56 78",
+  "companies": [],
+  "isTenant": false
+}
+
+# Téléphone retiré
+PATCH /me
+{
+  "phone": null
+}
+→ HTTP 200
+{
+  "id": "…",
+  "email": "claire.martin@example.test",
+  "firstName": "Claire",
+  "lastName": "Martin-Roux",
+  "phone": null,
+  "companies": [],
+  "isTenant": false
+}
+
+# Nom vide : erreur sous le champ
+PATCH /me
+{
+  "lastName": " "
+}
+→ HTTP 400
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Données invalides.",
+    "details": [
+      {
+        "path": "lastName",
+        "message": "Indiquez votre nom."
+      }
+    ]
+  }
+}
+
+# L'email ne se change pas ici
+PATCH /me
+{
+  "email": "autre@example.test"
+}
+→ HTTP 400
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Données invalides.",
+    "details": [
+      {
+        "path": "",
+        "message": "Clé non reconnue : \"email\""
+      },
+      {
+        "path": "",
+        "message": "Aucune modification."
+      }
+    ]
+  }
+}
+
+# Mot de passe actuel faux
+POST /me/password
+{
+  "currentPassword": "mauvais1234",
+  "newPassword": "nouveau2026"
+}
+→ HTTP 400
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Mot de passe actuel incorrect.",
+    "details": [
+      {
+        "path": "currentPassword",
+        "message": "Mot de passe actuel incorrect."
+      }
+    ]
+  }
+}
+
+# Nouveau mot de passe trop faible
+POST /me/password
+{
+  "currentPassword": "ancien1234",
+  "newPassword": "court"
+}
+→ HTTP 400
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Données invalides.",
+    "details": [
+      {
+        "path": "newPassword",
+        "message": "Le mot de passe doit contenir au moins 8 caractères."
+      },
+      {
+        "path": "newPassword",
+        "message": "Le mot de passe doit contenir au moins un chiffre."
+      }
+    ]
+  }
+}
+
+# Mot de passe changé : nouvelle session (jetons masqués ici)
+POST /me/password
+{
+  "currentPassword": "ancien1234",
+  "newPassword": "nouveau2026"
+}
+→ HTTP 200
+{
+  "accessToken": "…",
+  "expiresIn": 900,
+  "refreshToken": "…"
+}
+
+# L'ancienne session ne se renouvelle plus
+POST /auth/refresh (ancien jeton)
+→ HTTP 401
+{
+  "error": {
+    "code": "INVALID_REFRESH_TOKEN",
+    "message": "Session expirée, reconnectez-vous."
+  }
+}
+
+# La nouvelle session continue
+POST /auth/refresh (nouveau jeton)
+→ HTTP 200
+{
+  "accessToken": "…",
+  "expiresIn": 900,
+  "refreshToken": "…"
+}

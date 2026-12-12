@@ -52,10 +52,13 @@ describe('critère W8 : mot de passe oublié', () => {
       (await post('/auth/password/reset', { token, password: 'nouveau2026' })).statusCode,
     ).toBe(204);
     expect((await login('ancien1234')).statusCode).toBe(401);
-    expect((await login('nouveau2026')).statusCode).toBe(200);
-    // L'ancienne session ne se renouvelle plus.
+    const fresh = (await login('nouveau2026')).json();
+    // L'ancienne session ne se renouvelle plus, sans fermer la nouvelle.
     const refresh = await post('/auth/refresh', { refreshToken: session.refreshToken });
     expect(refresh.statusCode).toBe(401);
+    expect((await post('/auth/refresh', { refreshToken: fresh.refreshToken })).statusCode).toBe(
+      200,
+    );
 
     const again = await post('/auth/password/reset', { token, password: 'encore2026' });
     expect(again.statusCode).toBe(400);

@@ -14,7 +14,7 @@ const loginRateLimit = { max: 10, timeWindow: '15 minutes' };
 const invalidRefresh = () =>
   new AppError(401, 'INVALID_REFRESH_TOKEN', 'Session expirée, reconnectez-vous.');
 
-async function issueTokens(
+export async function issueTokens(
   app: FastifyInstance,
   prisma: Pick<PrismaClient, 'session'>,
   userId: string,

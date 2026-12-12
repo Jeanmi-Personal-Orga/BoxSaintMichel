@@ -51,6 +51,44 @@ export const authTokensSchema = z.object({
 });
 export type AuthTokens = z.infer<typeof authTokensSchema>;
 
+const name = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, { error: `Indiquez votre ${label}.` })
+    .max(100, { error: `Votre ${label} doit contenir au plus 100 caractères.` });
+
+/** Profil de l'utilisateur (`PATCH /me`) : nom et téléphone. L'email ne change pas ici. */
+export const profileSchema = z
+  .object({
+    firstName: name('prénom'),
+    lastName: name('nom'),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+?[0-9 .()-]{6,20}$/, { error: 'Numéro de téléphone invalide.' })
+      .nullable(),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { error: 'Aucune modification.' });
+export type ProfileInput = z.input<typeof profileSchema>;
+
+/**
+ * Changement du mot de passe (`POST /me/password`) : le mot de passe actuel est exigé. Toutes
+ * les sessions sont fermées et la réponse en ouvre une nouvelle.
+ */
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1, { error: 'Indiquez votre mot de passe actuel.' }).max(128),
+    newPassword: passwordSchema,
+  })
+  .refine((v) => v.newPassword !== v.currentPassword, {
+    path: ['newPassword'],
+    error: 'Choisissez un mot de passe différent de l’actuel.',
+  });
+export type PasswordChangeInput = z.infer<typeof passwordChangeSchema>;
+
 /** Réponse de `GET /me` : profil et sociétés, avec le rôle dans chacune. */
 export type MeCompany = {
   id: string;

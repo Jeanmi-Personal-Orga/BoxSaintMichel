@@ -39,7 +39,7 @@
 | Paiements en bêta | Simulés, sans donnée bancaire : RIB retiré de la phase 2 dans l'API, le backlog et l'écran des pièces demandées |
 | Référence de virement par bail | Dans le modèle de données, le schéma Prisma et l'API (`LBX-<box>`) |
 | Prestataire de paiement | Stripe dans la charte technique et le document Paiements |
-| Routes de l'API | 100 routes dans le code, toutes dans la spécification. Manquent `PATCH /me` (profil du propriétaire, à écrire) et les routes de la phase 3. Écarts listés dans `api.md` |
+| Routes de l'API | 102 routes dans le code, toutes dans la spécification ; seules manquent celles de la phase 3. Écarts listés dans `api.md` |
 | Données de démonstration | Identiques aux maquettes web (`npm run db:seed`, rapport M4) |
 
 ## Avancement
@@ -58,7 +58,7 @@ Chaque tâche terminée a son rapport dans [`docs/rapport`](rapport), avec des c
 
 - [x] Créer les maquettes Figma et les faire valider par SCI Loumie
 - [x] Mettre à jour `api.md` et `architecture.md` du dépôt à partir de ces documents (#8)
-- [ ] Écrire `PATCH /me` et rendre modifiable la page « Mon compte » du propriétaire (écart relevé dans `api.md`)
+- [x] Écrire `PATCH /me` et rendre modifiable la page « Mon compte » du propriétaire (écart relevé dans `api.md`)
 - [ ] Valider les règles proposées : relances à 5, 15 et 30 jours, expiration des demandes à 7 jours, préavis du contrat (#7)
 - [ ] Signer le contrat avec SCI Loumie, puis envoyer le devis DEV-2026-004 (phase 2)
 - [ ] Choisir l'accès Internet du Raspberry Pi : ouverture de ports pour la bêta, puis Cloudflare Tunnel (#4)

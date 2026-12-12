@@ -31,7 +31,7 @@ Un utilisateur qui n'est pas membre de la société reçoit 404, pour ne pas ré
 
 ## Routes
 
-Les 100 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026.
+Les 102 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 (avec `PATCH /me` et `POST /me/password`, ajoutées le 12).
 
 ### Comptes et session
 
@@ -42,6 +42,8 @@ Les 100 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 | POST    | `/auth/refresh`         | public   | `routes/auth.ts`     |
 | POST    | `/auth/logout`          | connecté | `routes/auth.ts`     |
 | GET     | `/me`                   | connecté | `routes/me.ts`       |
+| PATCH   | `/me`                   | connecté | `routes/me.ts`       |
+| POST    | `/me/password`          | connecté | `routes/me.ts`       |
 | POST    | `/auth/password/forgot` | public   | `routes/password.ts` |
 | POST    | `/auth/password/reset`  | public   | `routes/password.ts` |
 
@@ -180,13 +182,12 @@ Les 100 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 
 ## Écarts avec la spécification
 
-Comparaison des routes du code et de celles de la spécification, le 11 décembre 2026 :
+Comparaison des routes du code et de celles de la spécification, le 12 décembre 2026 : il ne manque que les routes de la phase 3.
 
-| Route de la spécification                             | Dans le code                                                                                                                                 |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PATCH /me` (nom, téléphone, mot de passe)            | Pas encore écrite : la page « Mon compte » du propriétaire est en lecture seule. Le locataire modifie son profil par `PATCH /tenant/profile` |
-| `GET /companies/:companyId/tenants/:tenantId/iban`    | Phase 3 : aucune donnée bancaire n'est collectée pendant la bêta                                                                             |
-| `POST /webhooks/payments`, `POST /webhooks/signature` | Phase 3                                                                                                                                      |
+| Route de la spécification                             | Dans le code                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------- |
+| `GET /companies/:companyId/tenants/:tenantId/iban`    | Phase 3 : aucune donnée bancaire n'est collectée pendant la bêta |
+| `POST /webhooks/payments`, `POST /webhooks/signature` | Phase 3                                                          |
 
 La spécification a été corrigée en même temps : la pièce du candidat se dépose par `POST /me/applications/:applicationId/documents` (le candidat est connecté), et `GET /health` y est ajoutée.
 
