@@ -11,7 +11,7 @@ import {
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { askedDocuments, DOCUMENT_REQUEST_DAYS } from '../applications/documents.ts';
-import { openApplication } from '../applications/lifecycle.ts';
+import { extendApplicationUntil, openApplication } from '../applications/lifecycle.ts';
 import { config } from '../config.ts';
 import { encryptBuffer } from '../crypto.ts';
 import { parisToday } from '../dates.ts';
@@ -328,6 +328,7 @@ export const candidateDocumentRoutes: FastifyPluginAsync<{
           where: { applicationId, documentType: input.documentType, status: 'OPEN' },
           data: { status: 'EXPIRED' },
         });
+        await extendApplicationUntil(tx, applicationId, dueAt);
         return tx.documentRequest.create({
           data: {
             applicationId,

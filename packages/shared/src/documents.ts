@@ -49,13 +49,13 @@ export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   LEASE: 'Bail',
   INVENTORY: 'État des lieux',
-  ID_DOCUMENT: "Pièce d'identité",
+  ID_DOCUMENT: 'Pièce d’identité',
   RECEIPT: 'Quittance',
   PHOTO: 'Photo',
   OTHER: 'Autre document',
   BANK_DETAILS: 'RIB',
   PROOF_OF_ADDRESS: 'Justificatif de domicile',
-  INSURANCE_CERTIFICATE: "Attestation d'assurance",
+  INSURANCE_CERTIFICATE: 'Attestation d’assurance',
   KBIS: 'Extrait Kbis',
 };
 

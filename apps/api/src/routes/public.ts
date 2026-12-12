@@ -145,8 +145,11 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
               data: { ...contact, email: user.email, userId: user.id, companyId: site.companyId },
               select: { id: true },
             });
+        const createdAt = new Date();
         return tx.application.create({
           data: {
+            createdAt,
+            expiresAt: applicationExpiresAt(createdAt),
             unitId: unit.id,
             tenantId: tenant.id,
             mode: site.rentalMode,
@@ -154,11 +157,11 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
             desiredStartDate: startDate,
             usage: usage || null,
           },
-          select: { id: true, status: true, mode: true, createdAt: true },
+          select: { id: true, status: true, mode: true, createdAt: true, expiresAt: true },
         });
       });
 
-      const expiresAt = applicationExpiresAt(application.createdAt);
+      const { expiresAt } = application;
       const deciders = await prisma.membership.findMany({
         where: { companyId: site.companyId, role: { in: ['OWNER', 'MANAGER'] } },
         select: { user: { select: { email: true } } },

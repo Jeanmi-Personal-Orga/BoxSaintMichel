@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { expireDocumentRequests } from '../applications/documents.ts';
+import { expireApplications } from '../applications/lifecycle.ts';
 import { buildApp } from '../app.ts';
 import { decryptBuffer } from '../crypto.ts';
 import { createMemoryMailer } from '../emails/mailer.ts';
@@ -57,6 +58,7 @@ const mine = async (id: string) =>
   ((await json('GET', '/me/applications', candidate)).json().items as { id: string }[]).find(
     (a) => a.id === id,
   ) as unknown as {
+    expiresAt: string | null;
     documents: {
       asked: object[];
       consentAt: string | null;
@@ -278,5 +280,44 @@ describe('critère W9 : dépôt des pièces par le candidat', () => {
     });
     expect(request.status).toBe('EXPIRED');
     expect(await readdir(root)).not.toHaveLength(0);
+  });
+
+  it('W15 : une pièce redemandée le 6e jour prolonge la demande jusqu’au délai du candidat', async () => {
+    const id = await apply(unitIds[2]!);
+    // Demande envoyée il y a 6 jours : elle expirerait demain.
+    const sentAt = new Date(Date.now() - 6 * 864e5);
+    await prisma.application.update({
+      where: { id },
+      data: { createdAt: sentAt, expiresAt: new Date(sentAt.getTime() + 7 * 864e5) },
+    });
+    const requested = await json(
+      'POST',
+      `/companies/${companyId}/applications/${id}/document-requests`,
+      owner,
+      { documentType: 'ID_DOCUMENT', reason: 'ILLEGIBLE' },
+    );
+    expect(requested.statusCode, requested.body).toBe(201);
+    const { dueAt } = requested.json() as { dueAt: string };
+
+    const application = await prisma.application.findUniqueOrThrow({ where: { id } });
+    expect(application.expiresAt.toISOString()).toBe(dueAt);
+    const sheet = await json('GET', `/companies/${companyId}/applications/${id}`, owner);
+    expect(sheet.json().expiresAt).toBe(dueAt);
+    expect((await mine(id))!.expiresAt).toBe(dueAt);
+
+    // Le lendemain, la tâche de 3 h ne l'expire plus : le candidat a jusqu'au délai donné.
+    expect(await expireApplications(prisma, new Date(Date.now() + 2 * 864e5))).toBe(0);
+    expect((await prisma.application.findUniqueOrThrow({ where: { id } })).status).toBe('PENDING');
+
+    // Une échéance n'est jamais avancée : une demande plus longue que la pièce garde la sienne.
+    const later = new Date(new Date(dueAt).getTime() + 3 * 864e5);
+    await prisma.application.update({ where: { id }, data: { expiresAt: later } });
+    await json('POST', `/companies/${companyId}/applications/${id}/document-requests`, owner, {
+      documentType: 'ID_DOCUMENT',
+      reason: 'EXPIRED',
+    });
+    expect((await prisma.application.findUniqueOrThrow({ where: { id } })).expiresAt).toEqual(
+      later,
+    );
   });
 });

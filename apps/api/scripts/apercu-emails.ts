@@ -114,7 +114,7 @@ const messages: MailMessage[] = [
     companyName: 'ABCSCI',
     unitReference: 'A08',
     siteName: 'Les Box du Moulin',
-    documentLabel: "Pièce d'identité",
+    documentLabel: 'Pièce d’identité',
     reasonLabel: 'Illisible',
     message: 'Le recto est flou, merci de renvoyer une photo nette.',
     dueAt: new Date('2026-12-18T00:00:00Z'),

@@ -6,7 +6,6 @@ import {
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import {
-  applicationExpiresAt,
   closeApplication,
   openApplication,
   releaseUnitIfIdle,
@@ -39,6 +38,7 @@ const applicationSelect = {
   desiredStartDate: true,
   usage: true,
   createdAt: true,
+  expiresAt: true,
   decidedAt: true,
   unitId: true,
   unit: {
@@ -68,9 +68,9 @@ const withDay = <T extends object>(a: T) =>
     ? { ...a, desiredStartDate: a.desiredStartDate.toISOString().slice(0, 10) }
     : a;
 
-const withExpiry = <T extends { createdAt: Date; status: string }>(a: T) => ({
+const withExpiry = <T extends { expiresAt: Date; status: string }>(a: T) => ({
   ...withDay(a),
-  expiresAt: a.status === 'PENDING' ? applicationExpiresAt(a.createdAt) : null,
+  expiresAt: a.status === 'PENDING' ? a.expiresAt : null,
 });
 
 /** « lucas  MOREAU » = « Lucas Moreau » ; accents ignorés. */
@@ -316,6 +316,7 @@ export const applicationRoutes: FastifyPluginAsync<{
         desiredStartDate: true,
         usage: true,
         createdAt: true,
+        expiresAt: true,
         decidedAt: true,
         documentsConsentAt: true,
         unitId: true,

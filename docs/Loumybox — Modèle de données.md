@@ -33,8 +33,8 @@ Dix-huit tables couvrent la V1 box : les quatorze ci-dessous, et quatre ajoutée
 | Table | Rôle | Champs principaux |
 | --- | --- | --- |
 | `Tenant` | Fiche locataire, liée à une société | `companyId`, `userId` (compte portail, facultatif), `firstName`, `lastName`, `email`, `phone`, `address`, `ibanEncrypted`, `paymentPreference` |
-| `Application` | Demande de réservation ou location directe | `unitId`, `tenantId`, `mode` (REQUEST ou DIRECT), `status`, `message`, `decidedById`, `decidedAt` |
-| `Lease` | Bail entre un box et un locataire | `unitId`, `tenantId`, `startDate`, `endDate` (facultatif), `monthlyRentCents`, `depositCents`, `paymentDay` (1 à 28), paymentReference (référence de virement unique, ex. LBX-A07), `status`, `signedAt` |
+| `Application` | Demande de réservation ou location directe | `unitId`, `tenantId`, `mode` (REQUEST ou DIRECT), `status`, `message`, `expiresAt` (7 jours après l'envoi, repoussée par une pièce redemandée), `decidedById`, `decidedAt` |
+| `Lease` | Bail entre un box et un locataire | `unitId`, `tenantId`, `startDate`, `endDate` (facultatif), `monthlyRentCents`, `depositCents`, `paymentDay` (1 à 28), paymentReference (référence de virement unique, ex. LBX-A07), `status`, `signedAt`, `accessCodeSentAt` (code d'accès envoyé par email) |
 | `Payment` | Échéance mensuelle d'un bail | `leaseId`, `period` (mois concerné), `kind` (RENT ou DEPOSIT), `amountDueCents`, `amountPaidCents`, `dueDate`, `paidAt`, `method`, `status`, `confirmedById`, `receiptDocumentId` |
 | `Reminder` | Relance envoyée pour un impayé | `paymentId`, `level` (1, 2, 3), `channel` (EMAIL), `sentAt` |
 
@@ -90,7 +90,7 @@ Aucun statut ne se modifie à la main : chacun change à la suite d'une action p
 | Objet | Statuts | Ce qui fait changer le statut |
 | --- | --- | --- |
 | Box (`Unit.status`) | FREE, PENDING, OCCUPIED | PENDING dès qu'une demande est créée ou qu'un bail est en brouillon (de nouveau FREE si la demande est refusée, annulée ou expire) ; OCCUPIED quand le bail devient actif ; FREE à la fin du bail |
-| Demande (`Application.status`) | PENDING, ACCEPTED, REJECTED, CANCELLED, EXPIRED | Décision du propriétaire ; EXPIRED sans décision au bout de 7 jours |
+| Demande (`Application.status`) | PENDING, ACCEPTED, REJECTED, CANCELLED, EXPIRED | Décision du propriétaire ; EXPIRED sans décision à `expiresAt` : 7 jours, ou le délai d'une pièce redemandée s'il est plus tard |
 | Bail (`Lease.status`) | DRAFT, ACTIVE, ENDED | ACTIVE à la signature et au premier paiement reçu ; ENDED à la date de fin ou au départ du locataire |
 | Échéance (`Payment.status`) | PENDING, PARTIAL, PAID, LATE | PAID quand le montant dû est atteint ; LATE quand la date d'échéance est dépassée sans paiement complet |
 | Préférence de paiement (`Tenant.paymentPreference`) | CHECK, CASH, TRANSFER, DIRECT\_DEBIT | Choisie par le locataire à l'inscription, modifiable par le propriétaire |
@@ -115,7 +115,7 @@ Aucun statut ne se modifie à la main : chacun change à la suite d'une action p
 | Nouvelle pièce (`DocumentRequest.status`) | OPEN, FULFILLED, EXPIRED | FULFILLED quand le candidat renvoie la pièce ; EXPIRED au bout de 7 jours, ce qui annule la demande de location |
 
 9. Une demande ne peut être acceptée que si toutes ses pièces sont validées.
-10. Une demande expire sans décision au bout de 7 jours ; l'app annonce au candidat une réponse sous 48 h.
+10. Une demande expire sans décision au bout de 7 jours ; l'app annonce au candidat une réponse sous 48 h. Une pièce redemandée repousse l'échéance jusqu'au délai laissé au candidat pour la renvoyer.
 11. Conservation des pièces : 3 mois après la fin du bail ; 30 jours après une demande refusée, annulée ou expirée. Cette règle remplace la règle 8.
 12. Pendant la bêta, le type BANK\_DETAILS (RIB) reste désactivé dans les réglages de site : aucune donnée bancaire n'est collectée.
 13. Fichiers : 10 Mo au plus, photos compressées automatiquement ; une photo floue ou une pièce dont la date d'expiration est dépassée est refusée au dépôt.
