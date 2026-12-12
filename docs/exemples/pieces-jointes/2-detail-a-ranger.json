@@ -1,0 +1,24 @@
+{
+  "id": "c9225d18-bd09-4e88-86d3-49a728ed41d7",
+  "direction": "IN",
+  "fromAddress": "contact@serrurerie-exemple.fr",
+  "toAddress": "abcsci@loumybox.fr",
+  "subject": "Facture – porte du box A01",
+  "receivedAt": "2026-12-12T11:34:32.819Z",
+  "unit": null,
+  "tenant": null,
+  "excerpt": "Bonjour, Veuillez trouver ci-joint la facture de l’intervention du 3 décembre sur la porte du box A01, et notre devis d’entretien pour 2027…",
+  "attachmentCount": 1,
+  "bodyText": "Bonjour,\n\nVeuillez trouver ci-joint la facture de l’intervention du 3 décembre sur la porte du box A01, et notre devis d’entretien pour 2027.\n\nCordialement,\nSerrurerie Exemple",
+  "droppedAttachments": [
+    "devis-entretien-2027.docx"
+  ],
+  "attachments": [
+    {
+      "id": "24dc3c83-79a1-4071-8892-4ad6c636361d",
+      "fileName": "facture-porte-a01.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 1619
+    }
+  ]
+}

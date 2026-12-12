@@ -42,8 +42,8 @@ Dix-huit tables couvrent la V1 box : les quatorze ci-dessous, et quatre ajoutée
 
 | Table | Rôle | Champs principaux |
 | --- | --- | --- |
-| `Document` | Fichier stocké (bail, état des lieux, pièce d'identité, quittance, photo) | `companyId`, `siteId`, `unitId`, `leaseId`, `tenantId` (tous facultatifs sauf `companyId`), `type`, `fileKey`, `mimeType`, `sizeBytes`, `isEncrypted`, `uploadedById`, `deleteAfter` |
-| `EmailMessage` | Email reçu sur l'adresse de la société, ou envoyé par la plateforme | `companyId`, `unitId`, `tenantId` (rattachement automatique), `direction` (IN ou OUT), `fromAddress`, `toAddress`, `subject`, `bodyText`, `receivedAt` |
+| `Document` | Fichier stocké (bail, état des lieux, pièce d'identité, quittance, photo) | `companyId`, `siteId`, `unitId`, `leaseId`, `tenantId` (tous facultatifs sauf `companyId`), `type`, `fileKey`, `mimeType`, `sizeBytes`, `isEncrypted`, `uploadedById`, `deleteAfter`, `emailMessageId` et `fileName` (pièce jointe d'un email reçu, rangée avec lui) |
+| `EmailMessage` | Email reçu sur l'adresse de la société, ou envoyé par la plateforme | `companyId`, `unitId`, `tenantId` (rattachement automatique), `direction` (IN ou OUT), `fromAddress`, `toAddress`, `subject`, `bodyText`, `receivedAt`, pièces jointes gardées (des `Document`), `droppedAttachments` (noms de celles qui ne l'ont pas été) |
 | `AuditLog` | Trace des actions sensibles | `userId`, `companyId`, `action`, `entityType`, `entityId`, `at` |
 
 **Visites et documents demandés (ajoutés avec les maquettes)**

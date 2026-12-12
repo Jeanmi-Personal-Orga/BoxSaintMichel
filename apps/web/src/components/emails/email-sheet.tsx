@@ -9,6 +9,7 @@ import { SelectField } from '@/components/app/select-field';
 import { ErrorState, LoadingBlock } from '@/components/app/states';
 import { StatusBadge } from '@/components/app/status-badge';
 import { ComposeDialog } from '@/components/emails/compose-dialog';
+import { EmailAttachments } from '@/components/emails/email-attachments';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -82,6 +83,7 @@ export function EmailSheet({
               <p className="text-[14px] leading-6 break-words whitespace-pre-wrap">
                 {email.bodyText || 'Email sans texte.'}
               </p>
+              <EmailAttachments email={email} companyId={company.id} />
               {email.tenant ? (
                 <Button variant="outline" className="self-start" onClick={() => setReplying(true)}>
                   <Reply aria-hidden strokeWidth={1.5} />
@@ -128,6 +130,8 @@ function FilingForm({ email }: { email: CompanyEmailDetail }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.allEmails(company.id) }),
         queryClient.invalidateQueries({ queryKey: keys.vault(company.id) }),
+        // Ses pièces jointes changent de box et de locataire avec lui (W18).
+        queryClient.invalidateQueries({ queryKey: ['companies', company.id, 'documents'] }),
       ]);
       toast.success(`Email rangé dans ${filedIn(updated) ?? 'la société'}.`);
     },

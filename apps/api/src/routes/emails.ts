@@ -3,16 +3,24 @@ import {
   emailFileSchema,
   emailListQuerySchema,
   emailSendSchema,
+  INBOUND_MAX_BYTES,
   inboundEmailSchema,
 } from '@loumybox/shared';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { config } from '../config.ts';
 import { mail } from '../emails/applications.ts';
+import {
+  discard,
+  fileAttachments,
+  sortAttachments,
+  storeAttachments,
+} from '../emails/attachments.ts';
 import type { Mailer } from '../emails/mailer.ts';
 import { sendToTenant } from '../emails/store.ts';
 import { AppError, isUniqueViolation, notFound, parse } from '../errors.ts';
 import { visibleTo } from '../files/documents.ts';
+import type { FileStorage } from '../files/storage.ts';
 
 /** Les emails sont réservés à ceux qui gèrent (spécification) : pas l'associé. */
 const MANAGE = ['OWNER', 'MANAGER'] as const;
@@ -29,6 +37,7 @@ const emailSelect = {
   receivedAt: true,
   unit: { select: { id: true, reference: true, site: { select: { id: true, name: true } } } },
   tenant: { select: { id: true, firstName: true, lastName: true } },
+  _count: { select: { attachments: true } },
 } satisfies Prisma.EmailMessageSelect;
 type EmailRow = Prisma.EmailMessageGetPayload<{ select: typeof emailSelect }>;
 
@@ -36,7 +45,11 @@ const excerpt = (text: string) => {
   const line = text.replace(/\s+/g, ' ').trim();
   return line.length > 140 ? `${line.slice(0, 139)}…` : line;
 };
-const listItem = ({ bodyText, ...e }: EmailRow) => ({ ...e, excerpt: excerpt(bodyText) });
+const listItem = ({ bodyText, _count, ...e }: EmailRow) => ({
+  ...e,
+  excerpt: excerpt(bodyText),
+  attachmentCount: _count.attachments,
+});
 
 /** « Thomas Leroy <Thomas@Mail.fr> » → « thomas@mail.fr ». */
 export const bareAddress = (value: string) =>
@@ -53,10 +66,27 @@ const sameSecret = (given: string | undefined, expected: string) => {
  * Emails rangés (W12) : reçus sur l'adresse dédiée de la société et envoyés aux locataires,
  * rangés par box et locataire, lisibles et rangeables à la main ; coffre-fort de la société.
  */
-export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mailer }> = async (
-  app,
-  { prisma, mailer },
-) => {
+export const emailRoutes: FastifyPluginAsync<{
+  prisma: PrismaClient;
+  mailer: Mailer;
+  storage: FileStorage;
+}> = async (app, { prisma, mailer, storage }) => {
+  /** Détail d'un email : le texte entier et ses pièces jointes. */
+  async function detail(companyId: string, emailId: string) {
+    const email = await findEmail(companyId, emailId);
+    const extra = await prisma.emailMessage.findUniqueOrThrow({
+      where: { id: emailId },
+      select: {
+        droppedAttachments: true,
+        attachments: {
+          select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+    return { ...listItem(email), bodyText: email.bodyText, ...extra };
+  }
+
   async function findEmail(companyId: string, emailId: string) {
     const email = await prisma.emailMessage.findFirst({
       where: { id: emailId, companyId },
@@ -120,12 +150,11 @@ export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
     { config: { access: MANAGE } },
     async (request) => {
       const { emailId } = request.params as { emailId: string };
-      const email = await findEmail(request.membership.companyId, emailId);
-      return { ...listItem(email), bodyText: email.bodyText };
+      return detail(request.membership.companyId, emailId);
     },
   );
 
-  /** Range à la main : box et locataire ; le locataire seul range dans son box s'il n'en a qu'un. */
+  /** Range à la main : box et locataire. Les pièces jointes suivent l'email (W18). */
   app.patch(
     '/companies/:companyId/emails/:emailId',
     { config: { access: MANAGE } },
@@ -135,9 +164,11 @@ export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
       const input = parse(emailFileSchema, request.body);
       await findEmail(companyId, emailId);
       await checkFiling(companyId, input);
-      await prisma.emailMessage.update({ where: { id: emailId }, data: input });
-      const email = await findEmail(companyId, emailId);
-      return { ...listItem(email), bodyText: email.bodyText };
+      await prisma.$transaction(async (tx) => {
+        await tx.emailMessage.update({ where: { id: emailId }, data: input });
+        await fileAttachments(tx, emailId);
+      });
+      return detail(companyId, emailId);
     },
   );
 
@@ -192,8 +223,7 @@ export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
       }
       reply.code(201);
       if (!filed) return null;
-      const sent = await findEmail(companyId, filed.id);
-      return { ...listItem(sent), bodyText: sent.bodyText };
+      return detail(companyId, filed.id);
     },
   );
 
@@ -262,6 +292,7 @@ export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
           leaseId: null,
           tenantId: null,
           applicationId: null,
+          emailMessageId: null,
           ...visible,
         },
       }),
@@ -321,12 +352,17 @@ export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
 
   /**
    * Réception (service d'emails) : l'email arrivé sur l'adresse dédiée d'une société y est rangé,
-   * avec le locataire de l'expéditeur et son box s'il n'en loue qu'un. Protégé par un secret
-   * partagé ; fermé en production tant qu'il n'est pas configuré.
+   * avec le locataire de l'expéditeur et son box s'il n'en loue qu'un. Ses pièces jointes (PDF et
+   * photos) sont gardées comme documents, rangées avec lui (W18). Protégé par un secret partagé ;
+   * fermé en production tant qu'il n'est pas configuré.
    */
   app.post(
     '/webhooks/inbound-email',
-    { config: { access: 'public' }, bodyLimit: 1024 * 1024 },
+    // Les pièces jointes arrivent en base64 : un tiers de plus que les 25 Mo de l'email.
+    {
+      config: { access: 'public' },
+      bodyLimit: Math.ceil((INBOUND_MAX_BYTES * 4) / 3) + 1024 * 1024,
+    },
     async (request, reply) => {
       const secret = config.inboundWebhookSecret;
       if (!secret) throw notFound('Route introuvable.');
@@ -338,10 +374,19 @@ export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
       if (input.messageId) {
         const known = await prisma.emailMessage.findUnique({
           where: { externalId: input.messageId },
-          select: { id: true, tenantId: true, unitId: true },
+          select: {
+            id: true,
+            tenantId: true,
+            unitId: true,
+            droppedAttachments: true,
+            _count: { select: { attachments: true } },
+          },
         });
         // Déjà reçu : le service renvoie parfois le même email ; rien n'est rangé deux fois.
-        if (known) return known;
+        if (known) {
+          const { _count, ...e } = known;
+          return { ...e, attachmentCount: _count.attachments };
+        }
       }
       const recipients = input.to.map(bareAddress);
       const company = await prisma.company.findFirst({
@@ -358,31 +403,54 @@ export const emailRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
         },
       });
       const units = [...new Set(tenant?.leases.map((l) => l.unitId) ?? [])];
-      const select = { id: true, tenantId: true, unitId: true } as const;
+      const select = {
+        id: true,
+        tenantId: true,
+        unitId: true,
+        droppedAttachments: true,
+        _count: { select: { attachments: true } },
+      } as const;
+      const present = ({ _count, ...e }: { _count: { attachments: number } } & object) => ({
+        ...e,
+        attachmentCount: _count.attachments,
+      });
+      const { kept, dropped } = sortAttachments(input.attachments);
+      const rows = await storeAttachments(storage, kept);
       try {
-        const email = await prisma.emailMessage.create({
-          data: {
-            companyId: company.id,
-            tenantId: tenant?.id ?? null,
-            unitId: units.length === 1 ? units[0]! : null,
-            direction: 'IN',
-            externalId: input.messageId ?? null,
-            fromAddress: from,
-            toAddress: company.inboundEmail!,
-            subject: input.subject.trim() || '(sans objet)',
-            bodyText: input.text.trim(),
-          },
-          select,
+        const email = await prisma.$transaction(async (tx) => {
+          const created = await tx.emailMessage.create({
+            data: {
+              companyId: company.id,
+              tenantId: tenant?.id ?? null,
+              unitId: units.length === 1 ? units[0]! : null,
+              direction: 'IN',
+              externalId: input.messageId ?? null,
+              fromAddress: from,
+              toAddress: company.inboundEmail!,
+              subject: input.subject.trim() || '(sans objet)',
+              bodyText: input.text.trim(),
+              droppedAttachments: dropped,
+              attachments: {
+                createMany: { data: rows.map((r) => ({ ...r, companyId: company.id })) },
+              },
+            },
+            select: { id: true },
+          });
+          await fileAttachments(tx, created.id);
+          return tx.emailMessage.findUniqueOrThrow({ where: { id: created.id }, select });
         });
         reply.code(202);
-        return email;
+        return present(email);
       } catch (error) {
+        await discard(storage, rows);
         // Deux livraisons simultanées du même message : la seconde renvoie la première.
         if (!input.messageId || !isUniqueViolation(error)) throw error;
-        return prisma.emailMessage.findUniqueOrThrow({
-          where: { externalId: input.messageId },
-          select,
-        });
+        return present(
+          await prisma.emailMessage.findUniqueOrThrow({
+            where: { externalId: input.messageId },
+            select,
+          }),
+        );
       }
     },
   );

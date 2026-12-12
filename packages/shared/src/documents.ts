@@ -92,7 +92,10 @@ export type CompanyDocument = {
   leaseId: string | null;
   tenantId: string | null;
   applicationId: string | null;
-  reviewStatus: 'PENDING' | 'VALIDATED' | 'REJECTED';
+  /** Pièce jointe d'un email reçu (W18), avec le nom du fichier envoyé. */
+  emailMessageId: string | null;
+  fileName: string | null;
+  reviewStatus: 'PENDING' | 'VALIDATED' | 'REJECTED' | null;
   validUntil: string | null;
   deleteAfter: string | null;
   uploadedById: string | null;

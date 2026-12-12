@@ -4,10 +4,13 @@ import type { FileStorage } from './storage.ts';
 
 /**
  * Documents visibles selon le rôle. L'associé ne voit ni les pièces personnelles
- * (identité, RIB, domicile) ni les pièces des candidats, qui servent à la décision.
+ * (identité, RIB, domicile), ni les pièces des candidats, qui servent à la décision, ni les
+ * pièces jointes des emails, réservés à ceux qui gèrent (W18).
  */
 export const visibleTo = (role: CompanyRole): Prisma.DocumentWhereInput =>
-  role === 'PARTNER' ? { type: { notIn: [...SENSITIVE_DOCUMENT_TYPES] }, applicationId: null } : {};
+  role === 'PARTNER'
+    ? { type: { notIn: [...SENSITIVE_DOCUMENT_TYPES] }, applicationId: null, emailMessageId: null }
+    : {};
 
 /**
  * Supprime des documents et leurs fichiers. Le fichier part d'abord : si la base échoue

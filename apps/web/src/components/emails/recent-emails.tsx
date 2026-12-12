@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Section } from '@/components/app/section';
 import { ErrorState } from '@/components/app/states';
-import { correspondent } from '@/lib/emails';
+import { attachmentsLabel, correspondent } from '@/lib/emails';
 import { formatDate } from '@/lib/format';
 import { useEmails, type EmailFilter } from '@/lib/queries';
 
@@ -61,6 +61,11 @@ export function RecentEmails({
                   </span>
                 </span>
                 <span className="truncate text-[15px] leading-6">{e.subject}</span>
+                {e.attachmentCount > 0 ? (
+                  <span className="text-[12px] leading-4 text-muted-foreground">
+                    {attachmentsLabel(e.attachmentCount)}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}

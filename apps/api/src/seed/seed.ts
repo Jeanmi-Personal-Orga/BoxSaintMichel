@@ -2,7 +2,10 @@ import { fileURLToPath } from 'node:url';
 import { type Prisma, PrismaClient } from '@prisma/client';
 import { applicationExpiresAt } from '../applications/lifecycle.ts';
 import { hashPassword } from '../auth/passwords.ts';
-import { encrypt } from '../crypto.ts';
+import { config } from '../config.ts';
+import { encrypt, encryptBuffer } from '../crypto.ts';
+import { drawFooter, drawRows, newPdf } from '../files/pdf.ts';
+import { createDiskStorage, newFileKey } from '../files/storage.ts';
 import {
   acceptedApplication,
   cfvPartners,
@@ -25,6 +28,36 @@ import {
 const PAYMENT_DAY = 5;
 const AWAITED_PAYMENT_DAY = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Pièce jointe d'un email de démonstration (W18) : une attestation fictive, rangée chiffrée comme
+ * celles reçues par le webhook.
+ */
+async function demoAttachment(fileName: string, from: string) {
+  const { doc, done } = newPdf({ Title: 'Attestation d’assurance 2027', Author: from });
+  doc.font('title').fontSize(24).text('Attestation d’assurance');
+  doc.moveDown();
+  drawRows(doc, [
+    ['Assureur', 'Mutuelle fictive de démonstration'],
+    ['Assurée', 'Sophie Bernard'],
+    ['Bien garanti', 'Box A07, Les Box du Moulin, 12 rue du Moulin'],
+    ['Garanties', 'Incendie, dégâts des eaux, vol'],
+    ['Validité', 'Du 1er janvier au 31 décembre 2027'],
+  ]);
+  drawFooter(doc, 'Document fictif, produit pour la démonstration de Loumybox.');
+  doc.end();
+  const pdf = await done;
+  const fileKey = newFileKey();
+  await createDiskStorage(config.filesDir).put(fileKey, encryptBuffer(pdf));
+  return {
+    type: 'OTHER' as const,
+    fileKey,
+    fileName,
+    mimeType: 'application/pdf',
+    sizeBytes: pdf.length,
+    isEncrypted: true,
+  };
+}
 
 /** Heure de Paris (« 10:30 ») d'un jour donné, en UTC : +1 h en hiver, +2 h en été. */
 function parisTime(day: Date, time: string) {
@@ -230,6 +263,10 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
             })
           : null;
         const at = new Date(today.getTime() - e.daysAgo * 24 * 60 * 60 * 1000 + 9 * 60 * 60 * 1000);
+        const attachment =
+          'attachment' in e && e.attachment
+            ? await demoAttachment(e.attachment, person?.email ?? e.from)
+            : null;
         await tx.emailMessage.create({
           data: {
             companyId: abc.companyId,
@@ -241,6 +278,20 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
             subject: e.subject,
             bodyText: e.text,
             receivedAt: at,
+            ...(attachment
+              ? {
+                  attachments: {
+                    create: {
+                      ...attachment,
+                      companyId: abc.companyId,
+                      siteId: abc.siteId,
+                      unitId: tenant?.leases[0]?.unitId ?? null,
+                      tenantId: tenant?.id ?? null,
+                      createdAt: at,
+                    },
+                  },
+                }
+              : {}),
           },
         });
       }

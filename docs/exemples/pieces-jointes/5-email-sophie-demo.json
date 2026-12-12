@@ -1,0 +1,16 @@
+{
+  "fromAddress": "sophie.bernard@demo.loumybox.fr",
+  "subject": "Attestation d’assurance 2027",
+  "unit": "A07",
+  "tenant": "Sophie Bernard",
+  "attachmentCount": 1,
+  "attachments": [
+    {
+      "id": "6aebc8ed-6a60-42e3-a467-8e1a5068c876",
+      "fileName": "attestation-assurance-2027.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 25289
+    }
+  ],
+  "droppedAttachments": []
+}

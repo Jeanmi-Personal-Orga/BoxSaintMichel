@@ -7,6 +7,10 @@ export type EmailDirection = (typeof EMAIL_DIRECTIONS)[number];
 
 const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
 
+/** Pièces jointes d'un email reçu : 10 au plus, 25 Mo pour tout l'email (limite courante). */
+export const INBOUND_MAX_ATTACHMENTS = 10;
+export const INBOUND_MAX_BYTES = 25 * 1024 * 1024;
+
 /** Filtres de `GET /companies/:id/emails`. `unfiled` : ni box ni locataire. */
 export const emailListQuerySchema = z
   .object({
@@ -54,6 +58,22 @@ export const inboundEmailSchema = z
     to: z.array(z.string().trim().min(3).max(320)).min(1).max(50),
     subject: z.string().max(500).default(''),
     text: z.string().max(200_000).default(''),
+    /**
+     * Pièces jointes, le contenu en base64 (W18). Les PDF et les photos de 10 Mo au plus sont
+     * conservés ; les autres sont notés par leur nom, sans être gardés.
+     */
+    attachments: z
+      .array(
+        z
+          .object({
+            filename: z.string().trim().max(255).default(''),
+            contentType: z.string().max(255).optional(),
+            content: z.base64({ error: 'Pièce jointe illisible (base64 attendu).' }),
+          })
+          .strict(),
+      )
+      .max(INBOUND_MAX_ATTACHMENTS)
+      .default([]),
   })
   .strict();
 export type InboundEmailInput = z.input<typeof inboundEmailSchema>;
@@ -73,9 +93,24 @@ export type CompanyEmail = Filed & {
   /** Début du texte, sur une ligne. */
   excerpt: string;
   receivedAt: string;
+  /** Pièces jointes conservées. */
+  attachmentCount: number;
 };
 
-export type CompanyEmailDetail = CompanyEmail & { bodyText: string };
+/** Pièce jointe conservée : un document de la société, téléchargé par sa route. */
+export type EmailAttachment = {
+  id: string;
+  fileName: string | null;
+  mimeType: string;
+  sizeBytes: number;
+};
+
+export type CompanyEmailDetail = CompanyEmail & {
+  bodyText: string;
+  attachments: EmailAttachment[];
+  /** Pièces jointes non conservées (format non pris en charge, trop lourdes). */
+  droppedAttachments: string[];
+};
 
 /** Coffre-fort : documents et emails par société, site et box. */
 export type Vault = {

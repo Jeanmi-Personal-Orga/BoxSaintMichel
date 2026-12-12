@@ -44,7 +44,10 @@ type UploadType = (typeof UPLOADABLE_DOCUMENT_TYPES)[number];
 const SENSITIVE: CompanyDocument['type'][] = ['ID_DOCUMENT', 'PROOF_OF_ADDRESS', 'BANK_DETAILS'];
 
 /** Revue d'un document déposé par le locataire ou le candidat. */
-const REVIEW: Record<CompanyDocument['reviewStatus'], { tone: StatusTone; label: string }> = {
+const REVIEW: Record<
+  NonNullable<CompanyDocument['reviewStatus']>,
+  { tone: StatusTone; label: string }
+> = {
   PENDING: { tone: 'attente', label: 'À vérifier' },
   VALIDATED: { tone: 'libre', label: 'Validé' },
   REJECTED: { tone: 'impaye', label: 'Refusé' },
@@ -235,7 +238,8 @@ export function DocumentsSection({
       ) : (
         <ul className="flex flex-col divide-y rounded-card border bg-card">
           {docs.data.map((d) => {
-            const label = DOCUMENT_TYPE_LABELS[d.type];
+            // Pièce jointe d'un email : son nom de fichier dit mieux ce que c'est (W18).
+            const label = d.fileName ?? DOCUMENT_TYPE_LABELS[d.type];
             const Icon = d.mimeType === 'application/pdf' ? FileText : ImageIcon;
             return (
               <li key={d.id} className="flex flex-col gap-3 px-4 py-3">
@@ -265,6 +269,7 @@ export function DocumentsSection({
                       {formatShortDate(d.createdAt)} · {fileSize(d.sizeBytes)}
                       {currentLeaseId && d.leaseId === currentLeaseId ? ' · bail en cours' : ''}
                       {fromTenantSpace(d) ? ' · déposé par le locataire' : ''}
+                      {d.emailMessageId ? ' · reçu par email' : ''}
                       {d.validUntil ? ` · valable jusqu’au ${formatShortDate(d.validUntil)}` : ''}
                     </span>
                   </span>

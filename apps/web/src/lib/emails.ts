@@ -45,3 +45,7 @@ export const unitOptions = (vault: Vault) =>
 /** Objet d'une réponse : « Re : … », sans empiler les « Re ». */
 export const replySubject = (subject: string) =>
   /^re ?:/i.test(subject.trim()) ? subject.trim() : `Re : ${subject.trim()}`;
+
+/** « 1 pièce jointe », « 2 pièces jointes » (maquette « Documents et emails »). */
+export const attachmentsLabel = (count: number) =>
+  `${count} ${count > 1 ? 'pièces jointes' : 'pièce jointe'}`;

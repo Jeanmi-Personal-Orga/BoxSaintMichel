@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "24dc3c83-79a1-4071-8892-4ad6c636361d",
+      "type": "OTHER",
+      "mimeType": "application/pdf",
+      "sizeBytes": 1619,
+      "siteId": "b247d8c9-032a-4623-8467-43a441aefb77",
+      "unitId": "e541a8ed-5845-4a2e-9b2b-993a736b45be",
+      "leaseId": null,
+      "tenantId": null,
+      "applicationId": null,
+      "emailMessageId": "c9225d18-bd09-4e88-86d3-49a728ed41d7",
+      "fileName": "facture-porte-a01.pdf",
+      "reviewStatus": null,
+      "validUntil": null,
+      "deleteAfter": null,
+      "uploadedById": null,
+      "createdAt": "2026-12-12T11:34:32.819Z"
+    }
+  ]
+}

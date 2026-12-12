@@ -126,7 +126,7 @@ export function buildApp({
   void app.register(applicationRoutes, { prisma, mailer });
   void app.register(candidateDocumentRoutes, { prisma, storage, mailer });
   void app.register(tenantPortalRoutes, { prisma, storage, mailer });
-  void app.register(emailRoutes, { prisma, mailer });
+  void app.register(emailRoutes, { prisma, mailer, storage });
   void app.register(visitRoutes, { prisma, mailer });
   void app.register(leaseRoutes, { prisma });
   void app.register(paymentRoutes, { prisma, storage, mailer });

@@ -214,6 +214,8 @@ Exemples : `docs/exemples/attestation-assurance`.
 
 `POST /webhooks/inbound-email` reçoit les emails envoyés à l'adresse d'une société (`abcsci@loumybox.fr`), et les range sur le locataire et le box de l'expéditeur. Le service d'emails l'appelle avec l'en-tête `x-loumybox-secret` (variable `INBOUND_WEBHOOK_SECRET`). Sans secret, la route est fermée en production. Exemple : `docs/exemples/emails-ranges`.
 
+**Pièces jointes** (W18, `emails/attachments.ts`) : `attachments: [{ filename, contentType, content }]`, le contenu en base64, 10 pièces et 25 Mo au plus. Les PDF et les photos de 10 Mo au plus, reconnus à leur contenu, sont gardés comme documents (`OTHER`, chiffrés, avec leur nom). Les autres sont nommés dans `EmailMessage.droppedAttachments`. Les pièces jointes sont rangées avec l'email : même box, même site, même locataire, à la réception puis à chaque rangement à la main (`PATCH …/emails/:emailId`). Tant que l'email n'est rangé nulle part, elles restent sur lui : absentes des documents de la société et du coffre-fort, mais téléchargeables depuis l'email. L'associé ne les voit pas, comme les emails. Exemple : `docs/exemples/pieces-jointes`.
+
 Les webhooks de paiement en ligne et de signature électronique sont prévus pour la phase 3.
 
 ## Tâches planifiées
