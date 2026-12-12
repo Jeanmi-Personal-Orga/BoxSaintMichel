@@ -1,4 +1,5 @@
 import {
+  DOCUMENT_MAX_BYTES,
   siteCreateSchema,
   siteUpdateSchema,
   type UnitStatus,
@@ -12,8 +13,10 @@ import type { Mailer } from '../emails/mailer.ts';
 import { sendAccessCodeIfDue } from '../leases/access-code.ts';
 import { AppError, isUniqueViolation, notFound, parse } from '../errors.ts';
 import { visibleTo } from '../files/documents.ts';
+import { type FileStorage, newFileKey } from '../files/storage.ts';
 import { purgeLeases } from '../leases/purge.ts';
 import { CSV_TYPES, readUnitsFile, XLSX_TYPE } from '../sites/import.ts';
+import { processSitePhoto } from '../sites/presentation.ts';
 import { uniqueSlug } from '../sites/slug.ts';
 
 const READ = ['OWNER', 'MANAGER', 'PARTNER'] as const;
@@ -85,10 +88,17 @@ async function unitCounts(prisma: PrismaClient, siteIds: string[]) {
   return counts;
 }
 
-export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mailer }> = async (
-  app,
-  { prisma, mailer },
-) => {
+export const siteRoutes: FastifyPluginAsync<{
+  prisma: PrismaClient;
+  mailer: Mailer;
+  storage: FileStorage;
+}> = async (app, { prisma, mailer, storage }) => {
+  // La photo du site arrive telle quelle (JPEG, PNG ou WebP), 10 Mo au plus.
+  app.addContentTypeParser(
+    ['image/jpeg', 'image/png', 'image/webp'],
+    { parseAs: 'buffer', bodyLimit: DOCUMENT_MAX_BYTES },
+    (_request, body, done) => done(null, body),
+  );
   // L'import reçoit le fichier tel quel (Excel .xlsx ou CSV), 2 Mo au plus.
   app.addContentTypeParser(
     [XLSX_TYPE, ...CSV_TYPES],
@@ -151,7 +161,64 @@ export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mail
       const input = parse(siteUpdateSchema, request.body);
       await findSite(request.membership.companyId, siteId);
       // L'adresse publique ne change pas avec le nom : les liens déjà partagés restent valables.
-      return prisma.site.update({ where: { id: siteId }, data: input });
+      const site = await prisma.site.update({ where: { id: siteId }, data: input });
+      return { ...site, unitCounts: (await unitCounts(prisma, [site.id])).get(site.id) };
+    },
+  );
+
+  // ─── Photo du site (W19) ───────────────────────────────────────────────────
+
+  /** Remplace la photo : réencodée en JPEG, sans métadonnées ; l'ancienne est effacée. */
+  app.put(
+    '/companies/:companyId/sites/:siteId/photo',
+    { config: { access: WRITE } },
+    async (request) => {
+      const { siteId } = request.params as SiteParams;
+      const site = await findSite(request.membership.companyId, siteId);
+      if (!Buffer.isBuffer(request.body)) {
+        throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Envoyez une photo (JPEG, PNG ou WebP).');
+      }
+      const photo = await processSitePhoto(request.body);
+      const photoKey = newFileKey();
+      await storage.put(photoKey, photo);
+      let updated;
+      try {
+        updated = await prisma.site.update({ where: { id: siteId }, data: { photoKey } });
+      } catch (error) {
+        await storage.delete(photoKey);
+        throw error;
+      }
+      if (site.photoKey) await storage.delete(site.photoKey).catch(() => undefined);
+      return { ...updated, unitCounts: (await unitCounts(prisma, [siteId])).get(siteId) };
+    },
+  );
+
+  app.delete(
+    '/companies/:companyId/sites/:siteId/photo',
+    { config: { access: WRITE } },
+    async (request, reply) => {
+      const { siteId } = request.params as SiteParams;
+      const site = await findSite(request.membership.companyId, siteId);
+      if (site.photoKey) {
+        await prisma.site.update({ where: { id: siteId }, data: { photoKey: null } });
+        await storage.delete(site.photoKey).catch(() => undefined);
+      }
+      reply.code(204);
+    },
+  );
+
+  app.get(
+    '/companies/:companyId/sites/:siteId/photo',
+    { config: { access: READ } },
+    async (request, reply) => {
+      const { siteId } = request.params as SiteParams;
+      const site = await findSite(request.membership.companyId, siteId);
+      if (!site.photoKey) throw notFound('Ce site n’a pas de photo.');
+      return reply
+        .header('content-type', 'image/jpeg')
+        .header('cache-control', 'private, max-age=300')
+        .header('x-content-type-options', 'nosniff')
+        .send(await storage.get(site.photoKey));
     },
   );
 

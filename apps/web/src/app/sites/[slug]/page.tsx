@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import Image from 'next/image';
 import { Suspense } from 'react';
 import { PublicFrame } from '@/components/public/public-frame';
+import { SiteHighlights } from '@/components/public/site-highlights';
 import { VisitDialog } from '@/components/public/visit-dialog';
 import { UnitPicker } from '@/components/public/unit-picker';
-import { areaTitle, modeTexts, priceRange } from '@/lib/public-site';
+import { fileUrl } from '@/lib/api';
+import { areaTitle, modeTexts, priceRange, siteHighlights } from '@/lib/public-site';
 import { loadPublicSite } from '@/server/public-site';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -44,6 +47,23 @@ export default async function PublicSitePage({ params }: Props) {
               <VisitDialog site={site} units={units} />
             </Suspense>
           ) : null}
+        </section>
+
+        <section aria-label="Le site en photo" className="flex flex-col gap-6">
+          {site.photoUrl ? (
+            <div className="relative aspect-[970/290] min-h-[200px] overflow-hidden rounded-card bg-secondary">
+              <Image
+                src={fileUrl(site.photoUrl)}
+                alt={`Le site ${site.name}`}
+                fill
+                unoptimized
+                priority
+                sizes="(min-width: 1024px) 970px, 100vw"
+                className="object-cover"
+              />
+            </div>
+          ) : null}
+          <SiteHighlights highlights={siteHighlights(site)} />
         </section>
 
         <section id="box" className="flex scroll-mt-6 flex-col gap-5">

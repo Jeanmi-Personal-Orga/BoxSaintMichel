@@ -31,7 +31,7 @@ Un utilisateur qui n'est pas membre de la société reçoit 404, pour ne pas ré
 
 ## Routes
 
-Les 106 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 et tenues à jour depuis (W14 : PDF du bail ; W17 : dépôt et refus des documents du locataire).
+Les 110 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 et tenues à jour depuis (W14 : PDF du bail ; W17 : dépôt et refus des documents du locataire ; W19 : photo du site).
 
 ### Comptes et session
 
@@ -72,6 +72,7 @@ Les 106 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 | Méthode | Route                                              | Droits                  | Fichier            |
 | ------- | -------------------------------------------------- | ----------------------- | ------------------ |
 | GET     | `/public/sites/:publicSlug`                        | public                  | `routes/public.ts` |
+| GET     | `/public/sites/:publicSlug/photo`                  | public                  | `routes/public.ts` |
 | GET     | `/public/sites/:publicSlug/units`                  | public                  | `routes/public.ts` |
 | POST    | `/public/sites/:publicSlug/applications`           | connecté                | `routes/public.ts` |
 | GET     | `/companies/:companyId/sites`                      | OWNER, MANAGER, PARTNER | `routes/sites.ts`  |
@@ -79,6 +80,9 @@ Les 106 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 | GET     | `/companies/:companyId/sites/:siteId`              | OWNER, MANAGER, PARTNER | `routes/sites.ts`  |
 | PATCH   | `/companies/:companyId/sites/:siteId`              | OWNER, MANAGER          | `routes/sites.ts`  |
 | DELETE  | `/companies/:companyId/sites/:siteId`              | OWNER                   | `routes/sites.ts`  |
+| GET     | `/companies/:companyId/sites/:siteId/photo`        | OWNER, MANAGER, PARTNER | `routes/sites.ts`  |
+| PUT     | `/companies/:companyId/sites/:siteId/photo`        | OWNER, MANAGER          | `routes/sites.ts`  |
+| DELETE  | `/companies/:companyId/sites/:siteId/photo`        | OWNER, MANAGER          | `routes/sites.ts`  |
 | GET     | `/companies/:companyId/sites/:siteId/units`        | OWNER, MANAGER, PARTNER | `routes/sites.ts`  |
 | POST    | `/companies/:companyId/sites/:siteId/units`        | OWNER, MANAGER          | `routes/sites.ts`  |
 | POST    | `/companies/:companyId/sites/:siteId/units/import` | OWNER, MANAGER          | `routes/sites.ts`  |
@@ -209,6 +213,14 @@ Exemples : `docs/exemples/bail-code-acces`.
 - **Bandeau** : `TenantLease.insuranceNeeded` vaut `true` quand le site demande l'attestation d'assurance (réglage des pièces demandées) et que le locataire n'en a aucune en cours : à vérifier ou validée, et pas expirée.
 
 Exemples : `docs/exemples/attestation-assurance`.
+
+## Présentation du site
+
+- **Horaires d'accès** (`PATCH …/sites/:siteId`) : `accessDays` (`EVERY_DAY`, `MON_SAT`, `MON_FRI`, ou `null` pour ne rien afficher), `accessOpensAt` et `accessClosesAt` (« HH:MM », les deux ou aucune : sans heures, 24 h sur 24 ; la fermeture après l'ouverture). Affichés sur la page publique (« Accès 7j/7, de 7h à 21h ») et sous le code d'accès du locataire (« 7j/7 · 6h – 22h »), mis en forme par `accessText` et `accessShortText` de `@loumybox/shared`.
+- **Équipements** : `amenities`, parmi `CODE_GATE`, `VIDEO_SURVEILLANCE`, `LIGHTING`, `VEHICLE_ACCESS`, `TROLLEYS`, `POWER_OUTLET` (libellés : `SITE_AMENITY_LABELS`). Les doublons sont retirés.
+- **Photo** (`PUT …/sites/:siteId/photo`, le corps est l'image : JPEG, PNG ou WebP, 10 Mo au plus) : réencodée en JPEG par `sharp` (`sites/presentation.ts`), tournée selon l'appareil, 1 920 px de côté au plus, sans ses métadonnées (date, appareil, position GPS). L'ancienne est effacée. La page publique la reçoit dans `photoUrl` (`/public/sites/:publicSlug/photo?v=…`, `v` change avec la photo ; gardée un jour en cache).
+
+Exemples : `docs/exemples/site-photo-horaires`.
 
 ## Webhook entrant
 

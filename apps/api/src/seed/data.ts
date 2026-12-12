@@ -69,6 +69,9 @@ export const companies = [
       publicSlug: 'les-box-du-moulin',
       address: '12 rue du Moulin', // [figma]
       rentalMode: 'DIRECT', // [figma] « location directe »
+      // [figma] « 7j/7 · 6h – 22h » sous le code d'accès (Mobile / C / 09) (W19)
+      access: { accessDays: 'EVERY_DAY', accessOpensAt: '06:00', accessClosesAt: '22:00' },
+      amenities: ['CODE_GATE', 'VIDEO_SURVEILLANCE', 'LIGHTING'],
       units: units('A', [4, 4, 4, 6, 6, 6, 8, 8, 8, 10, 6, 10, 12], MOULIN_RENTS), // [figma]
     },
   },
@@ -81,6 +84,9 @@ export const companies = [
       publicSlug: 'box-saint-michel',
       address: '3 avenue Saint-Michel', // [figma]
       rentalMode: 'REQUEST', // [figma] « réservation sur demande »
+      // [figma] « Accès 7j/7, de 7h à 21h », « Portail à code individuel » (Web / E / 01) (W19)
+      access: { accessDays: 'EVERY_DAY', accessOpensAt: '07:00', accessClosesAt: '21:00' },
+      amenities: ['CODE_GATE'],
       // prettier-ignore
       units: units('B', [3, 3, 4, 10, 4, 4, 7, 7, 3, 6, 6, 6, 8, 8, 8, 10, 12, 5, 5, 5, 8, 12, 15, 15], SAINT_MICHEL_RENTS), // [figma]
     },

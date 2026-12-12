@@ -1,0 +1,13 @@
+{
+  "id": "bd5d1c28-f797-46e3-b9f3-7175b746561e",
+  "name": "Les Box du Moulin",
+  "accessDays": "EVERY_DAY",
+  "accessOpensAt": "06:00",
+  "accessClosesAt": "22:00",
+  "amenities": [
+    "CODE_GATE",
+    "VIDEO_SURVEILLANCE",
+    "LIGHTING"
+  ],
+  "photoKey": "(présente : la photo est enregistrée)"
+}

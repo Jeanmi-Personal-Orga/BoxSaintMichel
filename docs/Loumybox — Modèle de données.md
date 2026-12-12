@@ -25,7 +25,7 @@ Dix-huit tables couvrent la V1 box : les quatorze ci-dessous, et quatre ajoutée
 
 | Table | Rôle | Champs principaux |
 | --- | --- | --- |
-| `Site` | Lieu regroupant des biens | `companyId`, `name`, `address`, `photoKey`, `rentalMode` (REQUEST ou DIRECT), `publicSlug`, `isPublic`, `description` |
+| `Site` | Lieu regroupant des biens | `companyId`, `name`, `address`, `photoKey` (photo de la page publique, réencodée, W19), `rentalMode` (REQUEST ou DIRECT), `publicSlug`, `isPublic`, `description`, `accessDays` (EVERY_DAY, MON_SAT, MON_FRI ou vide), `accessOpensAt` et `accessClosesAt` (« HH:MM », vides pour 24h/24), `amenities` (équipements, W19) |
 | `Unit` | Bien louable : un box en V1 | `siteId`, `reference` (ex. A07), `type` (BOX en V1), `areaM2`, `monthlyRentCents`, `depositCents`, `status`, `accessCodeEncrypted`, `planX`, `planY` (position sur le plan du site) |
 
 **Location**
@@ -553,6 +553,27 @@ model DocumentRequest {
 // Unit         : visits Visit[]
 // Application  : documents Document[], documentRequests DocumentRequest[]
 // Document     : application Application? (applicationId), fulfilledRequest DocumentRequest? @relation("RequestFulfilment")
+
+// Présentation du site (W19), champs à ajouter à model Site :
+//   accessDays     SiteAccessDays?
+//   accessOpensAt  String?        // « 07:00 » ; avec accessClosesAt, ou les deux vides (24h/24)
+//   accessClosesAt String?
+//   amenities      SiteAmenity[]  @default([])
+
+enum SiteAccessDays {
+  EVERY_DAY
+  MON_SAT
+  MON_FRI
+}
+
+enum SiteAmenity {
+  CODE_GATE
+  VIDEO_SURVEILLANCE
+  LIGHTING
+  VEHICLE_ACCESS
+  TROLLEYS
+  POWER_OUTLET
+}
 ```
 
 En cas de passage à Prisma 7, l'adresse de la base (`url`) quitte ce fichier pour `prisma.config.ts` ; le reste du schéma ne change pas.

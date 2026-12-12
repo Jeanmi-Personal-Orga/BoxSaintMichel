@@ -170,6 +170,10 @@ describe('demande depuis la page publique', () => {
       companyName: `SCI ${run}`,
       documents: [{ type: 'ID_DOCUMENT', isRequired: true }],
       visits: false,
+      // Rien de renseigné : ni photo, ni horaires, ni équipements (W19).
+      photoUrl: null,
+      access: null,
+      amenities: [],
     });
     const units = (await req('GET', `/public/sites/${slug}/units`, null)).json().items;
     const refs = units.map((u: { reference: string }) => u.reference);

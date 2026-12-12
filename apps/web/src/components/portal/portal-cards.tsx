@@ -1,6 +1,11 @@
 'use client';
 
-import type { TenantDocument, TenantLease, TenantPayment } from '@loumybox/shared';
+import {
+  accessShortText,
+  type TenantDocument,
+  type TenantLease,
+  type TenantPayment,
+} from '@loumybox/shared';
 import { ChevronRight, Download, FileText, Lock, Mail, Phone, Plus } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -58,7 +63,11 @@ export function AccessCodeCard({ lease }: { lease: TenantLease }) {
           <p className="font-mono text-[28px] leading-9 font-semibold tracking-[0.2em]">
             {lease.accessCode}
           </p>
-          <p className="text-[12px] leading-4 text-muted-foreground">{lease.unit.site.address}</p>
+          <p className="text-[12px] leading-4 text-muted-foreground">
+            {lease.unit.site.access
+              ? accessShortText(lease.unit.site.access)
+              : lease.unit.site.address}
+          </p>
         </div>
       ) : (
         <p className="text-[13px] leading-5 text-muted-foreground">

@@ -1,7 +1,14 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Site } from '@loumybox/shared';
+import {
+  SITE_ACCESS_DAYS,
+  SITE_AMENITIES,
+  SITE_AMENITY_LABELS,
+  type Site,
+  type SiteAccessDays,
+  type SiteAmenity,
+} from '@loumybox/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -9,6 +16,8 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { FormField } from '@/components/app/form-field';
 import { FormSheet } from '@/components/app/form-sheet';
+import { SelectField } from '@/components/app/select-field';
+import { SitePhotoField } from '@/components/sites/site-photo-field';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
@@ -26,9 +35,29 @@ const schema = z.object({
     .trim()
     .max(2000, { error: 'La description est trop longue (2 000 caractères au plus).' }),
   isPublic: z.boolean(),
+  accessDays: z.union([z.enum(SITE_ACCESS_DAYS), z.literal('')]),
+  accessOpensAt: z.string(),
+  accessClosesAt: z.string(),
+  amenities: z.array(z.enum(SITE_AMENITIES)),
 });
 type Values = z.infer<typeof schema>;
-const FIELDS = ['name', 'address', 'rentalMode', 'description', 'isPublic'] as const;
+const FIELDS = [
+  'name',
+  'address',
+  'rentalMode',
+  'description',
+  'isPublic',
+  'accessOpensAt',
+  'accessClosesAt',
+] as const;
+
+/** Jours d'accès proposés (W19) ; « Non précisés » : rien n'est affiché. */
+const ACCESS_DAYS_OPTIONS: { value: SiteAccessDays | ''; label: string }[] = [
+  { value: '', label: 'Non précisés' },
+  { value: 'EVERY_DAY', label: '7j/7' },
+  { value: 'MON_SAT', label: 'Du lundi au samedi' },
+  { value: 'MON_FRI', label: 'Du lundi au vendredi' },
+];
 
 export const RENTAL_MODE_OPTIONS = [
   {
@@ -62,9 +91,14 @@ export function SiteFormSheet({
     rentalMode: site?.rentalMode ?? 'REQUEST',
     description: site?.description ?? '',
     isPublic: site?.isPublic ?? false,
+    accessDays: site?.accessDays ?? '',
+    accessOpensAt: site?.accessOpensAt ?? '',
+    accessClosesAt: site?.accessClosesAt ?? '',
+    amenities: site?.amenities ?? [],
   };
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaults });
-  const { register, handleSubmit, control, reset, setError, formState } = form;
+  const { register, handleSubmit, control, reset, setError, formState, watch } = form;
+  const accessDays = watch('accessDays');
 
   useResetOnOpen(open, site?.id ?? 'new', () => {
     reset(defaults);
@@ -73,7 +107,15 @@ export function SiteFormSheet({
 
   const save = useMutation({
     mutationFn: (values: Values) => {
-      const body = { ...values, description: values.description || null };
+      // Sans jours d'accès, pas d'heures : la page publique n'affiche rien plutôt qu'à moitié.
+      const days = values.accessDays || null;
+      const body = {
+        ...values,
+        description: values.description || null,
+        accessDays: days,
+        accessOpensAt: (days && values.accessOpensAt) || null,
+        accessClosesAt: (days && values.accessClosesAt) || null,
+      };
       if (site)
         return api<Site>(`/companies/${companyId}/sites/${site.id}`, { method: 'PATCH', body });
       const { name, address, rentalMode, description } = body;
@@ -164,10 +206,76 @@ export function SiteFormSheet({
             <p className="text-[13px] text-destructive">{formState.errors.description.message}</p>
           ) : (
             <p className="text-[12px] leading-4 text-muted-foreground">
-              Affichée sur la page publique du site : accès, horaires, équipements.
+              Affichée sur la page publique, sous « Accès » : comment venir, où se garer…
             </p>
           )}
         </div>
+        {site ? (
+          <>
+            <SitePhotoField companyId={companyId} site={site} />
+            <fieldset className="flex flex-col gap-4">
+              <legend className="mb-2 text-[13px] leading-5 font-medium">Horaires d’accès</legend>
+              <SelectField label="Jours" {...register('accessDays')}>
+                {ACCESS_DAYS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </SelectField>
+              {accessDays ? (
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    label="Ouverture"
+                    type="time"
+                    error={formState.errors.accessOpensAt?.message}
+                    {...register('accessOpensAt')}
+                  />
+                  <FormField
+                    label="Fermeture"
+                    type="time"
+                    error={formState.errors.accessClosesAt?.message}
+                    {...register('accessClosesAt')}
+                  />
+                  <p className="col-span-2 -mt-2 text-[12px] leading-4 text-muted-foreground">
+                    Laissez les heures vides pour un accès 24h/24. Affichés sur la page publique et
+                    sous le code d’accès des locataires.
+                  </p>
+                </div>
+              ) : null}
+            </fieldset>
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-2 text-[13px] leading-5 font-medium">Équipements</legend>
+              <Controller
+                control={control}
+                name="amenities"
+                render={({ field }) => (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {SITE_AMENITIES.map((a: SiteAmenity) => (
+                      <label
+                        key={a}
+                        className="flex cursor-pointer items-center gap-3 rounded-md border p-3 text-[14px] leading-5 has-[:checked]:border-primary"
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={field.value.includes(a)}
+                          onChange={(e) =>
+                            field.onChange(
+                              e.target.checked
+                                ? SITE_AMENITIES.filter((x) => x === a || field.value.includes(x))
+                                : field.value.filter((x) => x !== a),
+                            )
+                          }
+                        />
+                        {SITE_AMENITY_LABELS[a]}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              />
+            </fieldset>
+          </>
+        ) : null}
         {site ? (
           <Controller
             control={control}

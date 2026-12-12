@@ -20,6 +20,23 @@ enum CompanyRole {
   PARTNER
 }
 
+/// Jours d'accès au site (W19).
+enum SiteAccessDays {
+  EVERY_DAY
+  MON_SAT
+  MON_FRI
+}
+
+/// Équipements d'un site (W19).
+enum SiteAmenity {
+  CODE_GATE
+  VIDEO_SURVEILLANCE
+  LIGHTING
+  VEHICLE_ACCESS
+  TROLLEYS
+  POWER_OUTLET
+}
+
 enum RentalMode {
   REQUEST
   DIRECT
@@ -227,7 +244,14 @@ model Site {
   companyId            String
   name                 String
   address              String
+  /// Photo du site (W19), réencodée en JPEG à la réception, sans ses métadonnées.
   photoKey             String?
+  /// Horaires d'accès (W19) : jours, et heures d'ouverture « HH:MM » ; sans heures, 24 h sur 24.
+  accessDays           SiteAccessDays?
+  accessOpensAt        String?
+  accessClosesAt       String?
+  /// Équipements du site (W19), affichés sur la page publique.
+  amenities            SiteAmenity[]             @default([])
   rentalMode           RentalMode                @default(REQUEST)
   publicSlug           String                    @unique
   isPublic             Boolean                   @default(false)
