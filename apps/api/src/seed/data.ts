@@ -266,6 +266,7 @@ export const demoEmails = [
     daysAgo: 8,
     subject: 'Attestation d’assurance 2027',
     text: 'Bonjour,\n\nVoici mon attestation d’assurance pour 2027, comme demandé.\n\nBonne journée,\nSophie Bernard',
+    attachment: 'attestation-assurance-2027.pdf', // [figma] « 1 pièce jointe » (W18)
   },
   {
     from: 'avis@assurances-exemple.fr',

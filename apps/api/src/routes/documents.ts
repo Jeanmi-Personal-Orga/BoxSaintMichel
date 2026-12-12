@@ -29,6 +29,8 @@ const documentSelect = {
   leaseId: true,
   tenantId: true,
   applicationId: true,
+  emailMessageId: true,
+  fileName: true,
   reviewStatus: true,
   validUntil: true,
   deleteAfter: true,
@@ -109,7 +111,11 @@ export const documentRoutes: FastifyPluginAsync<{
   app.get('/companies/:companyId/documents', { config: { access: READ } }, async (request) => {
     const { type, ...attachment } = parse(documentListQuerySchema, request.query);
     const { companyId, role } = request.membership;
-    const filters: Prisma.DocumentWhereInput[] = [visibleTo(role)];
+    const filters: Prisma.DocumentWhereInput[] = [
+      visibleTo(role),
+      // Pièces jointes d'un email pas encore rangé : elles restent sur l'email (W18).
+      { NOT: { emailMessage: { is: { unitId: null, tenantId: null } } } },
+    ];
     if (type) filters.push({ type });
     const documents = await prisma.document.findMany({
       where: { companyId, ...attachment, AND: filters },

@@ -1,13 +1,13 @@
 'use client';
 
 import type { CompanyEmail } from '@loumybox/shared';
-import { Search } from 'lucide-react';
+import { Paperclip, Search } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { SelectField } from '@/components/app/select-field';
 import { ErrorState, LoadingBlock } from '@/components/app/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { correspondent, correspondentInitials, filedIn } from '@/lib/emails';
+import { attachmentsLabel, correspondent, correspondentInitials, filedIn } from '@/lib/emails';
 import { formatDate } from '@/lib/format';
 import { fullName } from '@/lib/labels';
 import { type EmailFilter, useEmails, useTenants } from '@/lib/queries';
@@ -197,6 +197,12 @@ function EmailRow({ email: e, onOpen }: { email: CompanyEmail; onOpen: () => voi
         <span className="block truncate text-[12px] leading-4 text-muted-foreground">
           {e.excerpt}
         </span>
+        {e.attachmentCount > 0 ? (
+          <span className="mt-1 flex items-center gap-1 text-[12px] leading-4 text-muted-foreground">
+            <Paperclip className="size-3.5" strokeWidth={1.5} aria-hidden />
+            {attachmentsLabel(e.attachmentCount)}
+          </span>
+        ) : null}
       </td>
       <td className="hidden py-3 align-top md:table-cell">
         {filed ? (

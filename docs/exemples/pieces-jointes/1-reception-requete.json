@@ -1,0 +1,21 @@
+{
+  "messageId": "<facture-a01-2026-12@serrurerie-exemple.fr>",
+  "from": "Serrurerie Exemple <contact@serrurerie-exemple.fr>",
+  "to": [
+    "abcsci@loumybox.fr"
+  ],
+  "subject": "Facture – porte du box A01",
+  "text": "Bonjour,\n\nVeuillez trouver ci-joint la facture de l’intervention du 3 décembre sur la porte du box A01, et notre devis d’entretien pour 2027.\n\nCordialement,\nSerrurerie Exemple",
+  "attachments": [
+    {
+      "filename": "facture-porte-a01.pdf",
+      "contentType": "application/pdf",
+      "content": "JVBERi0xLjMKJf////8KNyAwIG9iago8PAovVHlwZSAvUGFnZQovUGFyZW50IDEgMCBSCi9NZWRpYUJveCBbMCAwIDU5NS4yOCA4NDEuODldCi9Db250ZW50cyA1IDAgUgovUmVzb3VyY2VzIDYgMCBSCi9Vc2VyVW5pdCAxCj4+CmVuZG9iago2IDAgb2JqCjw8Ci9Qcm9jU2V0IFsvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJXQovRm9udCA8PAovRjEgOCAwIFIKPj4KL0NvbG9yU3BhY2UgPDwKPj4KPj4KZW5kb2JqCjUgMCBvYmoKPDwKL0xlbmd0aCA0NDQKL0ZpbHRlciAvRmxhdGVEZWNvZGUKPj4Kc3RyZWFtCnicvZNBa9xADIXv/hX6A3E0kuZpBIsPoUmht5a9lR6K14YeUiiB/v4yM453t9tDyKEH21gSnu89PSdiYrpLxFQsjSVofh5+Delf5YfjVk+UQe4yBkDH5+H+KVEqdFyHrwfDRJnpgAR18+yCLBwQdlnCGcllotQm3BBYsQjD6hRmJGFnrHXmzpgO3hvm9S5YJ9JaLcKWlDVNxN/o+Gl4PA6f38itGNXP3KlzZ66krm6NKyE6uX7veoSzIrs0spTp0KXtr4gGCkTVjXBMJLWed3W2BE5Vbz3l1oV3SBEdcatEEd22M7vNVZuwXVnYbbUTVs+YEVhkFtakUre16zxv4HL0HbiJxzD7m9cCS+VtJza03brW2CJyFqO6manIOEG2RYnWC8Lh0paJk7dIbXPta69KzvYjMP/XACLKKFJubOjRqNFrnBd6kxZlmZWVhQsL9062bKZXAPcflt8/5uXLxweaXwYeNaNA3DJHYQ0hHq1el7WUnV7mn2+Edxk9bjJnhhXqlzbvfwLQPavZ8rqYtbpZM7pZnV2a9S2hyK8O9+e+xt5t27C5xfA0UQtoXO9FSvZqmYRch/QPCqMJCQplbmRzdHJlYW0KZW5kb2JqCjEwIDAgb2JqCihQREZLaXQpCmVuZG9iagoxMSAwIG9iagooUERGS2l0KQplbmRvYmoKMTIgMCBvYmoKKEQ6MjAyNjEyMTIxMTM0MzJaKQplbmRvYmoKOSAwIG9iago8PAovUHJvZHVjZXIgMTAgMCBSCi9DcmVhdG9yIDExIDAgUgovQ3JlYXRpb25EYXRlIDEyIDAgUgo+PgplbmRvYmoKOCAwIG9iago8PAovVHlwZSAvRm9udAovQmFzZUZvbnQgL0hlbHZldGljYQovU3VidHlwZSAvVHlwZTEKL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcKPj4KZW5kb2JqCjQgMCBvYmoKPDwKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL0NhdGFsb2cKL1BhZ2VzIDEgMCBSCi9OYW1lcyAyIDAgUgo+PgplbmRvYmoKMSAwIG9iago8PAovVHlwZSAvUGFnZXMKL0NvdW50IDEKL0tpZHMgWzcgMCBSXQo+PgplbmRvYmoKMiAwIG9iago8PAovRGVzdHMgPDwKICAvTmFtZXMgWwpdCj4+Cj4+CmVuZG9iagp4cmVmCjAgMTMKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAxMTAxIDAwMDAwIG4gCjAwMDAwMDExNTggMDAwMDAgbiAKMDAwMDAwMTAzOSAwMDAwMCBuIAowMDAwMDAxMDE4IDAwMDAwIG4gCjAwMDAwMDAyNDQgMDAwMDAgbiAKMDAwMDAwMDEzNyAwMDAwMCBuIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDA5MjEgMDAwMDAgbiAKMDAwMDAwMDg0NiAwMDAwMCBuIAowMDAwMDAwNzYwIDAwMDAwIG4gCjAwMDAwMDA3ODUgMDAwMDAgbiAKMDAwMDAwMDgxMCAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9TaXplIDEzCi9Sb290IDMgMCBSCi9JbmZvIDkgMCBSCi9JRCBbPGMyZTkyM2Q3OWUwMDUxN2JhMDYyNDViNzJiNWVlYWEzPiA8YzJlOTIzZDc5ZTAwNTE3YmEwNjI0NWI3MmI1ZWVhYTM+XQo+PgpzdGFydHhyZWYKMTIwNQolJUVPRgo="
+    },
+    {
+      "filename": "devis-entretien-2027.docx",
+      "contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "content": "UEsDBCAoZG9jdW1lbnQgV29yZCBmaWN0aWYp"
+    }
+  ]
+}

@@ -424,6 +424,11 @@ model Document {
   tenantId         String?
   application      Application?          @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   applicationId    String?
+  /// Pièce jointe d'un email reçu (W18) : rangée avec l'email, dans son box et chez son locataire.
+  emailMessage     EmailMessage?         @relation(fields: [emailMessageId], references: [id], onDelete: Cascade)
+  emailMessageId   String?
+  /// Nom du fichier tel qu'il a été envoyé (pièces jointes des emails).
+  fileName         String?
   type             DocumentType
   fileKey          String                @unique
   mimeType         String
@@ -443,28 +448,33 @@ model Document {
 
   @@index([companyId])
   @@index([applicationId])
+  @@index([emailMessageId])
   @@index([deleteAfter])
 }
 
 model EmailMessage {
-  id          String           @id @default(uuid())
-  company     Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  companyId   String
-  unit        Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
-  unitId      String?
-  tenant      Tenant?          @relation(fields: [tenantId], references: [id], onDelete: SetNull)
-  tenantId    String?
-  direction   MessageDirection
+  id                 String           @id @default(uuid())
+  company            Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId          String
+  unit               Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  unitId             String?
+  tenant             Tenant?          @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  tenantId           String?
+  direction          MessageDirection
   /// Identifiant du message chez le service d'emails (Message-ID) : un email livré deux fois
   /// n'est rangé qu'une fois.
-  externalId  String?          @unique
-  fromAddress String
-  toAddress   String
-  subject     String
-  bodyText    String
-  receivedAt  DateTime         @default(now())
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  externalId         String?          @unique
+  fromAddress        String
+  toAddress          String
+  subject            String
+  bodyText           String
+  /// Pièces jointes conservées (PDF et photos) : des documents de la société.
+  attachments        Document[]
+  /// Noms des pièces jointes non conservées (format non pris en charge, trop lourdes).
+  droppedAttachments String[]         @default([])
+  receivedAt         DateTime         @default(now())
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 
   @@index([companyId, receivedAt])
   @@index([unitId])

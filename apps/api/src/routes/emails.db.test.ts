@@ -243,3 +243,132 @@ describe('critère W12 : emails envoyés', () => {
     );
   });
 });
+
+describe('critère W18 : pièces jointes des emails reçus', () => {
+  const PDF = Buffer.from('%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n');
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  const b64 = (b: Buffer) => b.toString('base64');
+  type Detail = {
+    attachmentCount: number;
+    attachments: { id: string; fileName: string; mimeType: string; sizeBytes: number }[];
+    droppedAttachments: string[];
+  };
+  const docs = async (query: string, who = 'OWNER') =>
+    (await req('GET', `/companies/${companyId}/documents${query}`, who)).json<{
+      items: {
+        id: string;
+        emailMessageId: string | null;
+        fileName: string | null;
+        siteId: string | null;
+      }[];
+    }>().items;
+
+  it('garde les PDF et les photos, chiffrés, rangés avec l’email ; note les autres', async () => {
+    const res = await receive({
+      messageId: `<pj-${run}@mail>`,
+      from: `Sophie Bernard <${sophie}>`,
+      to: [inbound],
+      subject: 'Attestation d’assurance 2027',
+      text: 'Bonjour, voici mon attestation.',
+      attachments: [
+        { filename: 'attestation-2027.pdf', contentType: 'application/pdf', content: b64(PDF) },
+        { filename: '../../photo du box.png', content: b64(PNG) },
+        { filename: 'contrat.docx', content: b64(Buffer.from('PK\u0003\u0004 docx')) },
+        // Un « PDF » qui n'en est pas un : refusé d'après son contenu.
+        { filename: 'faux.pdf', contentType: 'application/pdf', content: b64(Buffer.from('MZ')) },
+      ],
+    });
+    expect(res.statusCode, res.body).toBe(202);
+    const email = res.json<{ id: string; unitId: string; attachmentCount: number }>();
+    expect(email).toMatchObject({ unitId, attachmentCount: 2 });
+
+    const detail = (await req('GET', `${base()}/${email.id}`, 'OWNER')).json<Detail>();
+    expect(detail.attachments.map((a) => [a.fileName, a.mimeType])).toEqual([
+      ['attestation-2027.pdf', 'application/pdf'],
+      ['photo du box.png', 'image/png'],
+    ]);
+    expect(detail.droppedAttachments).toEqual(['contrat.docx', 'faux.pdf']);
+    const list = (await req('GET', `${base()}?unitId=${unitId}`, 'OWNER')).json();
+    expect(list.items.find((e: { id: string }) => e.id === email.id).attachmentCount).toBe(2);
+
+    // Parmi les documents du box et du locataire, avec leur nom.
+    const unitDocs = (await docs(`?unitId=${unitId}`)).filter((d) => d.emailMessageId);
+    expect(unitDocs.map((d) => d.fileName).sort()).toEqual([
+      'attestation-2027.pdf',
+      'photo du box.png',
+    ]);
+    expect(unitDocs.every((d) => d.siteId === siteId)).toBe(true);
+    expect((await docs(`?tenantId=${tenantId}`)).filter((d) => d.emailMessageId)).toHaveLength(2);
+
+    // Chiffré sur le disque, rendu tel quel au téléchargement.
+    const pdf = detail.attachments[0]!;
+    const stored = await prisma.document.findUniqueOrThrow({ where: { id: pdf.id } });
+    expect(stored.isEncrypted).toBe(true);
+    const file = await req('GET', `/companies/${companyId}/documents/${pdf.id}/file`, 'OWNER');
+    expect(file.statusCode).toBe(200);
+    expect(file.rawPayload.equals(PDF)).toBe(true);
+
+    // L'associé ne voit pas les pièces jointes : les emails sont réservés à ceux qui gèrent.
+    const partner = await req('GET', `/companies/${companyId}/documents/${pdf.id}/file`, 'PARTNER');
+    expect(partner.statusCode).toBe(404);
+    expect((await docs(`?unitId=${unitId}`, 'PARTNER')).some((d) => d.emailMessageId)).toBe(false);
+
+    // Une seconde livraison du même message ne garde rien deux fois.
+    const again = await receive({
+      messageId: `<pj-${run}@mail>`,
+      from: sophie,
+      to: [inbound],
+      attachments: [{ filename: 'attestation-2027.pdf', content: b64(PDF) }],
+    });
+    expect(again.json()).toMatchObject({ id: email.id, attachmentCount: 2 });
+    expect(await prisma.document.count({ where: { emailMessageId: email.id } })).toBe(2);
+  });
+
+  it('un email à ranger garde ses pièces jointes sur lui ; les ranger les range avec lui', async () => {
+    const res = await receive({
+      from: 'syndic@exemple.fr',
+      to: [inbound],
+      subject: 'Facture d’entretien',
+      attachments: [{ filename: 'facture.pdf', content: b64(PDF) }],
+    });
+    const { id } = res.json<{ id: string }>();
+    const [attachment] = (await req('GET', `${base()}/${id}`, 'OWNER')).json<Detail>().attachments;
+    expect(attachment).toBeTruthy();
+
+    // Pas encore parmi les documents de la société ni dans le coffre-fort.
+    expect((await docs('')).some((d) => d.id === attachment!.id)).toBe(false);
+    const vault = await req('GET', `/companies/${companyId}/vault`, 'OWNER');
+    const before = vault.json().company.documents;
+    // Mais téléchargeable depuis l'email.
+    const file = await req(
+      'GET',
+      `/companies/${companyId}/documents/${attachment!.id}/file`,
+      'OWNER',
+    );
+    expect(file.statusCode).toBe(200);
+
+    // Rangé dans le box A08 : la pièce jointe le suit, avec son site.
+    const filed = await req('PATCH', `${base()}/${id}`, 'MANAGER', { unitId: otherUnitId });
+    expect(filed.statusCode, filed.body).toBe(200);
+    expect(filed.json().attachments).toHaveLength(1);
+    const [doc] = (await docs(`?unitId=${otherUnitId}`)).filter((d) => d.id === attachment!.id);
+    expect(doc).toMatchObject({ siteId, fileName: 'facture.pdf' });
+
+    // Retiré du box : il redevient « à ranger », la pièce jointe quitte les documents du box.
+    await req('PATCH', `${base()}/${id}`, 'MANAGER', { unitId: null });
+    expect((await docs(`?unitId=${otherUnitId}`)).some((d) => d.id === attachment!.id)).toBe(false);
+    const after = (await req('GET', `/companies/${companyId}/vault`, 'OWNER')).json();
+    expect(after.company.documents).toBe(before);
+  });
+
+  it('refuse une pièce jointe illisible ; rien n’est écrit', async () => {
+    const before = await prisma.document.count({ where: { companyId } });
+    const res = await receive({
+      from: sophie,
+      to: [inbound],
+      attachments: [{ filename: 'x.pdf', content: 'pas du base64 !' }],
+    });
+    expect(res.statusCode).toBe(400);
+    expect(await prisma.document.count({ where: { companyId } })).toBe(before);
+  });
+});

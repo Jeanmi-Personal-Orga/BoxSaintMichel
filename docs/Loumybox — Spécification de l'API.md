@@ -237,7 +237,7 @@ La route d'acceptation d'une demande répond 409 tant qu'une pièce n'est pas va
 
 | Route | Appelé par | Effet | Phase |
 | --- | --- | --- | --- |
-| `POST /webhooks/inbound-email` | Service d'emails | Enregistre l'email reçu sur l'adresse d'une société et le rattache au locataire et au box d'après l'expéditeur (le box s'il n'en loue qu'un). Corps : `messageId`, `from`, `to`, `subject`, `text` ; un même `messageId` n'est rangé qu'une fois. Vérifié par un secret partagé (en-tête `x-loumybox-secret`, `INBOUND_WEBHOOK_SECRET`) en attendant la signature du service choisi ; fermé en production sans secret. 202, ou 404 si aucune société n'a l'adresse | 2 |
+| `POST /webhooks/inbound-email` | Service d'emails | Enregistre l'email reçu sur l'adresse d'une société et le rattache au locataire et au box d'après l'expéditeur (le box s'il n'en loue qu'un). Corps : `messageId`, `from`, `to`, `subject`, `text`, `attachments` (10 au plus : `filename`, `contentType`, `content` en base64, 25 Mo pour l'email) ; un même `messageId` n'est rangé qu'une fois. Les PDF et les photos de 10 Mo au plus sont gardés, chiffrés, comme documents rangés avec l'email ; les autres sont nommés dans `droppedAttachments`. Vérifié par un secret partagé (en-tête `x-loumybox-secret`, `INBOUND_WEBHOOK_SECRET`) en attendant la signature du service choisi ; fermé en production sans secret. 202, ou 404 si aucune société n'a l'adresse | 2 |
 | `POST /webhooks/payments` | Stripe ou GoCardless | Confirme un prélèvement ou un paiement en ligne et met à jour l'échéance | 3 |
 | `POST /webhooks/signature` | Service de signature | Marque le bail comme signé et l'active | 3 |
 
