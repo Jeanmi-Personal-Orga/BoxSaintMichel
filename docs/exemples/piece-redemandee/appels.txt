@@ -1,0 +1,43 @@
+# Relevé le 12 décembre 2026 sur la démo (npm run db:seed), compte cfvsci@demo.loumybox.fr.
+# Demande de Lucas Moreau sur le box B18, envoyée il y a 2 jours.
+
+# Avant : la demande expire 7 jours après son envoi
+GET /companies/:companyId/applications/:applicationId
+→ {"status":"PENDING","createdAt":"2026-12-10T10:00:58.440Z","expiresAt":"2026-12-17T10:00:58.440Z"}
+
+# Le propriétaire redemande la pièce d'identité (photo floue)
+POST /companies/:companyId/applications/:applicationId/document-requests
+{ "documentType": "ID_DOCUMENT", "reason": "ILLEGIBLE", "message": "La photo est floue, pouvez-vous la reprendre en pleine lumière ?" }
+→ HTTP 201
+{
+  "id": "a7328d15-ce62-45a3-a5b8-9bca942ac188",
+  "documentType": "ID_DOCUMENT",
+  "reason": "ILLEGIBLE",
+  "message": "La photo est floue, pouvez-vous la reprendre en pleine lumière ?",
+  "dueAt": "2026-12-19T10:01:14.227Z",
+  "status": "OPEN"
+}
+
+# Après : l'échéance de la demande suit le délai donné au candidat (dueAt)
+GET /companies/:companyId/applications/:applicationId
+→ {"status":"PENDING","createdAt":"2026-12-10T10:00:58.440Z","expiresAt":"2026-12-19T10:01:14.227Z"}
+
+# Côté candidat (lucas.moreau@demo.loumybox.fr) : même échéance, la pièce redemandée
+GET /me/applications
+→ {
+  "status": "PENDING",
+  "expiresAt": "2026-12-19T10:01:14.227Z",
+  "requests": [
+    {
+      "id": "a7328d15-ce62-45a3-a5b8-9bca942ac188",
+      "documentType": "ID_DOCUMENT",
+      "reason": "ILLEGIBLE",
+      "message": "La photo est floue, pouvez-vous la reprendre en pleine lumière ?",
+      "dueAt": "2026-12-19T10:01:14.227Z",
+      "status": "OPEN"
+    }
+  ]
+}
+
+# Email reçu par le candidat (email-piece-redemandee.eml)
+Objet : Une pièce est à renvoyer pour le box B18

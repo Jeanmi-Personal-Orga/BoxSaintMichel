@@ -5,14 +5,30 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Pièces d'une demande refusée, annulée ou expirée : supprimées 30 jours après (règle 11). */
 export const DOCUMENTS_KEPT_DAYS = 30;
 
+/** Échéance d'une nouvelle demande : 7 jours après son envoi. */
 export const applicationExpiresAt = (createdAt: Date) =>
   new Date(createdAt.getTime() + APPLICATION_TTL_DAYS * DAY);
 
 /** Demandes encore ouvertes à la décision : en attente et pas encore expirées. */
 export const openApplication = (now = new Date()) => ({
   status: 'PENDING' as const,
-  createdAt: { gt: new Date(now.getTime() - APPLICATION_TTL_DAYS * DAY) },
+  expiresAt: { gt: now },
 });
+
+/**
+ * Pièce redemandée : la demande ne doit pas expirer avant le délai laissé au candidat pour la
+ * renvoyer (W15). L'échéance n'est que repoussée, jamais avancée.
+ */
+export async function extendApplicationUntil(
+  tx: Prisma.TransactionClient,
+  applicationId: string,
+  until: Date,
+) {
+  await tx.application.updateMany({
+    where: { id: applicationId, expiresAt: { lt: until } },
+    data: { expiresAt: until },
+  });
+}
 
 /**
  * Remet le box en libre s'il n'a plus de demande en attente ni de bail brouillon ou actif
@@ -63,13 +79,13 @@ export async function closeApplication(
   return true;
 }
 
-/** Tâche planifiée (chaque jour, 3 h) : demandes sans décision depuis 7 jours → EXPIRED. */
+/**
+ * Tâche planifiée (chaque jour, 3 h) : demandes sans décision à leur échéance → EXPIRED. Sept
+ * jours après l'envoi, ou plus tard si une pièce a été redemandée.
+ */
 export async function expireApplications(prisma: PrismaClient, now = new Date()) {
   const stale = await prisma.application.findMany({
-    where: {
-      status: 'PENDING',
-      createdAt: { lte: new Date(now.getTime() - APPLICATION_TTL_DAYS * DAY) },
-    },
+    where: { status: 'PENDING', expiresAt: { lte: now } },
     select: { id: true, unitId: true },
   });
   let expired = 0;

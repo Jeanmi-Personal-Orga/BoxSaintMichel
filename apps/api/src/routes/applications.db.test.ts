@@ -338,7 +338,7 @@ describe('décision du propriétaire', () => {
     expect(res.json().error).toEqual({
       code: 'DOCUMENTS_MISSING',
       message:
-        "Il manque une pièce exigée : pièce d'identité. Le candidat doit l'envoyer avant que vous acceptiez la demande.",
+        "Il manque une pièce exigée : pièce d’identité. Le candidat doit l'envoyer avant que vous acceptiez la demande.",
     });
     await addValidatedId(prisma, id);
     expect(
@@ -379,7 +379,7 @@ describe('décision du propriétaire', () => {
     const { id } = (await apply((await newUnit()).id, 'DECIDED')).json();
     await prisma.application.update({
       where: { id },
-      data: { createdAt: new Date(Date.now() - 8 * DAY) },
+      data: { expiresAt: new Date(Date.now() - DAY) },
     });
     expect(
       (await req('POST', `/companies/${companyId}/applications/${id}/accept`, 'OWNER')).json().error

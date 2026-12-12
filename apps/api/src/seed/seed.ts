@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { type Prisma, PrismaClient } from '@prisma/client';
+import { applicationExpiresAt } from '../applications/lifecycle.ts';
 import { hashPassword } from '../auth/passwords.ts';
 import { encrypt } from '../crypto.ts';
 import {
@@ -260,6 +261,7 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
           message: 'Bonjour, je cherche un box pour stocker du matériel de bricolage.',
           desiredStartDate: monthStart(today, 1), // [figma] « 1er janvier 2027 »
           createdAt: new Date(today.getTime() - 2 * DAY_MS), // [figma] « il y a 2 jours »
+          expiresAt: applicationExpiresAt(new Date(today.getTime() - 2 * DAY_MS)),
         },
       });
       await tx.unit.update({ where: { id: b18 }, data: { status: 'PENDING' } });
@@ -296,6 +298,7 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
           decidedById: cfvOwner.id,
           decidedAt: new Date(today.getTime() - DAY_MS),
           createdAt: new Date(today.getTime() - 5 * DAY_MS),
+          expiresAt: applicationExpiresAt(new Date(today.getTime() - 5 * DAY_MS)),
         },
       });
       await tx.lease.create({

@@ -324,6 +324,9 @@ model Application {
   usage              String?
   /// Accord du candidat pour transmettre ses pièces au propriétaire (encadré RGPD), au premier dépôt.
   documentsConsentAt DateTime?
+  /// Sans décision à cette date, la demande expire : 7 jours après l'envoi, repoussée jusqu'au
+  /// délai donné au candidat quand une pièce est redemandée (W15).
+  expiresAt          DateTime          @default(dbgenerated("(CURRENT_TIMESTAMP + '7 days'::interval)"))
   decidedById        String?
   decidedAt          DateTime?
   documents          Document[]
@@ -333,6 +336,7 @@ model Application {
 
   @@index([unitId, status])
   @@index([tenantId])
+  @@index([status, expiresAt])
 }
 
 model Lease {
