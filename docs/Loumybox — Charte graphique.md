@@ -45,6 +45,24 @@ Un box n'a que trois statuts : libre, occupé, en attente. « Impayé » est le 
 | Confirmée | Visite | Vert sauge (`status/libre`) |
 | Passée, annulée, expirée | Visite, demande | Bleu nuit atténué (`status/occupe`) |
 
+### Thème sombre
+
+Le site propose un thème sombre (maquettes « Web · Sombre »). Chacun le choisit dans « Paramètres », carte « Apparence » : clair, sombre, ou automatique (suit le réglage de l'appareil). Le choix vaut pour l'appareil. Le thème clair reste celui par défaut. Les mêmes rôles prennent d'autres valeurs :
+
+| Rôle | Token Figma | Clair | Sombre |
+| --- | --- | --- | --- |
+| Fond de page | `surface/page` | `#F6F3EE` | `#0D1219` |
+| Surface | `surface/card` | `#FFFFFF` | `#151C26` |
+| Texte principal | `text/primary` | `#0F1B2D` | `#E8ECF1` |
+| Texte secondaire | `text/secondary` | `#5B6676` | `#9BA6B4` |
+| Action | `action/primary` | `#1F5F6B` | `#2F7F8C` |
+| Filets | `border/default` | `#E4E7EB` | `#253040` |
+| Touche chaude | `accent/sand` | `#E8DCCB` | `#4A4134` |
+| Fond sable | `accent/sand-soft` | `#F5EFE6` | `#262019` |
+| Impayé | `status/impaye` | `#B5654F` | `#C27561` |
+
+Les autres statuts gardent leur couleur ; leurs fonds teintés sont foncés (`status/…-soft`). L'action est plus claire en sombre pour rester lisible. Les documents (PDF) et les emails restent en thème clair.
+
 ## Typographie
 
 Titres en serif fine pour l'élégance, tout le reste en sans-serif sobre pour la lisibilité.

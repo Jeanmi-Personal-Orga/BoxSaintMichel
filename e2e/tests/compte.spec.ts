@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { ownerWithSite, PASSWORD, signIn } from './outils.ts';
 
-// Paramètres du propriétaire (maquette « Web / Navigation / 04 ») : nom, téléphone, mot de passe.
+// Paramètres du propriétaire (maquette « Web / Navigation / 04 ») : nom, téléphone, mot de passe,
+// apparence.
 test('le propriétaire modifie son nom, son téléphone et son mot de passe', async ({ page }) => {
   const owner = await ownerWithSite();
   await signIn(page, owner.email);
@@ -42,6 +43,17 @@ test('le propriétaire modifie son nom, son téléphone et son mot de passe', as
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Paramètres' })).toBeVisible();
   await expect(account.getByText('Claire-Anne Martin')).toBeVisible();
+
+  // Apparence : le thème sombre s'applique tout de suite et reste choisi sur cet appareil.
+  const html = page.locator('html');
+  await expect(page.getByRole('radio', { name: /Clair/ })).toBeChecked();
+  await page.getByRole('radio', { name: /Sombre/ }).check();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.reload();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await expect(page.getByRole('radio', { name: /Sombre/ })).toBeChecked();
+  await page.getByRole('radio', { name: /Clair/ }).check();
+  await expect(html).not.toHaveClass(/\bdark\b/);
 
   // Déconnexion, puis connexion avec le nouveau mot de passe.
   await page.getByRole('main').getByRole('button', { name: 'Se déconnecter' }).click();

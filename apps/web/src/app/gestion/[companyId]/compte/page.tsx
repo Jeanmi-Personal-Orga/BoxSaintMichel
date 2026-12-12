@@ -2,19 +2,20 @@
 
 import { ROLE_LABELS } from '@loumybox/shared';
 import type { ReactNode } from 'react';
+import { AppearanceCard } from '@/components/account/appearance-card';
 import { NameDialog, PasswordDialog, PhoneDialog } from '@/components/account/edit-dialogs';
 import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCompany, useSignOut } from '@/lib/session';
 
-/** « Paramètres » (maquette « Web / Navigation / 04 ») : compte, sociétés, déconnexion. */
+/** « Paramètres » (maquette « Web / Navigation / 04 ») : compte, apparence, sociétés, déconnexion. */
 export default function AccountPage() {
   const { me } = useCompany();
   const signOut = useSignOut();
   return (
     <>
-      <PageHeader title="Paramètres" description="Votre compte et vos sociétés." />
+      <PageHeader title="Paramètres" description="Votre compte et l’affichage de Loumybox." />
       {/* Cartes aux deux tiers de la largeur, comme la maquette. */}
       <div className="flex max-w-[760px] flex-col gap-6">
         <Card>
@@ -40,6 +41,11 @@ export default function AccountPage() {
                 <span aria-label="masqué">••••••••</span>
               </Row>
             </dl>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <AppearanceCard />
           </CardContent>
         </Card>
         <Card>

@@ -1,11 +1,12 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* Pas de mode sombre en V1 : les styles « dark: » des composants ne suivent pas le système. */
+/* Thème sombre : classe `dark` sur <html>, posée selon le choix de la carte « Apparence »
+   (clair, sombre, automatique) et non directement par le système (lib/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Charte graphique et variables des maquettes Figma (prototype web) : tokens shadcn/ui surchargés,
-   aucun mode sombre en V1. */
+/* Charte graphique et variables des maquettes Figma (prototype web) : tokens shadcn/ui surchargés.
+   Thème clair ici, thème sombre dans `.dark` (maquettes « Web · Sombre »). */
 :root {
   --radius: 0.5rem; /* boutons et champs 6 px (rounded-md) ; cartes 16 px (radius/card, Card) */
   --background: #f6f3ee; /* surface/page : beige chaud */
@@ -47,6 +48,47 @@
   --status-attente-soft: #faf6ef;
   --status-impaye-soft: #f8efed;
   --sand-soft: #f5efe6;
+}
+
+/* Variables des maquettes « Web · Sombre / D / 01, D / 02, E / 07 ». */
+.dark {
+  --background: #0d1219; /* surface/page */
+  --foreground: #e8ecf1; /* text/primary */
+  --card: #151c26; /* surface/card */
+  --card-foreground: #e8ecf1;
+  --popover: #151c26;
+  --popover-foreground: #e8ecf1;
+  --primary: #2f7f8c; /* action/primary, plus clair pour rester lisible sur fond foncé */
+  --primary-foreground: #ffffff;
+  --secondary: #4a4134; /* accent/sand */
+  --secondary-foreground: #e8ecf1;
+  --muted: #0d1219;
+  --muted-foreground: #9ba6b4; /* text/secondary */
+  --accent: #4a4134;
+  --accent-foreground: #e8ecf1;
+  --destructive: #c27561;
+  --border: #253040; /* border/default */
+  --input: #253040;
+  --ring: #2f7f8c;
+
+  --sidebar: #151c26;
+  --sidebar-foreground: #e8ecf1;
+  --sidebar-primary: #2f7f8c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #262019; /* accent/sand-soft */
+  --sidebar-accent-foreground: #e8ecf1;
+  --sidebar-border: #253040;
+  --sidebar-ring: #2f7f8c;
+
+  --status-libre: #7a9a82;
+  --status-occupe: #8a94a3;
+  --status-attente: #c9a45c;
+  --status-impaye: #c27561;
+  --status-libre-soft: #18241d;
+  --status-occupe-soft: #1c222b; /* absent des maquettes : même écart que les autres statuts */
+  --status-attente-soft: #2a2316;
+  --status-impaye-soft: #2d1c18;
+  --sand-soft: #262019;
 }
 
 @theme inline {
