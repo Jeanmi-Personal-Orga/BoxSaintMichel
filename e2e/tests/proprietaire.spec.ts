@@ -1,5 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { PASSWORD, uniqueEmail, uniqueName } from './outils.ts';
+import { PASSWORD, ownerWithSite, signIn, uniqueEmail, uniqueName } from './outils.ts';
+
+const PHOTO = fileURLToPath(new URL('../fichiers/piece-identite.png', import.meta.url));
 
 /**
  * Parcours du propriétaire : inscription, prise en main (société, site, box), bail d'un
@@ -96,5 +99,49 @@ test('un propriétaire s’inscrit, loue un box et encaisse le dépôt de garant
     await sheet.getByRole('button', { name: 'Marquer comme reçu' }).click();
     await expect(sheet).toBeHidden();
     await expect(deposit.getByRole('link', { name: 'Reçu' })).toBeVisible();
+  });
+});
+
+/**
+ * Présentation du site (W19) : le propriétaire règle la photo, les horaires d'accès et les
+ * équipements ; la page publique les affiche sous le titre, comme la maquette « Web / E / 01 ».
+ */
+test('un propriétaire présente son site : photo, horaires et équipements', async ({ page }) => {
+  const owner = await ownerWithSite();
+  const { id: companyId } = owner.company;
+
+  await test.step('il les règle depuis « Modifier le site »', async () => {
+    await signIn(page, owner.email);
+    await page.goto(`/gestion/${companyId}/sites/${owner.site.id}`);
+    await page.getByRole('button', { name: 'Modifier le site' }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.locator('input[type=file]').setInputFiles(PHOTO);
+    await expect(page.getByText('Photo du site enregistrée.')).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /Photo actuelle du site/ })).toBeVisible();
+
+    await sheet.getByLabel('Jours').selectOption({ label: '7j/7' });
+    await sheet.getByLabel('Ouverture').fill('07:00');
+    await sheet.getByLabel('Fermeture').fill('21:00');
+    await sheet.getByLabel('Portail à code individuel').check();
+    await sheet.getByLabel('Vidéosurveillance').check();
+    await sheet.getByRole('button', { name: 'Enregistrer le site' }).click();
+    await expect(sheet).toBeHidden();
+  });
+
+  await test.step('la page publique les affiche', async () => {
+    await page.goto(`/sites/${owner.site.publicSlug}`);
+    const highlights = page.getByRole('list', { name: 'Le site' });
+    await expect(highlights).toContainText('Accès 7j/7, de 7h à 21h');
+    await expect(highlights).toContainText('Portail à code individuel');
+    await expect(highlights).toContainText('Vidéosurveillance');
+    await expect(highlights).toContainText('Sans engagement, préavis d’un mois');
+    const photo = page.getByRole('img', { name: `Le site ${owner.site.name}` });
+    await expect(photo).toBeVisible();
+    // L'image est bien arrivée (servie par l'API, réencodée en JPEG).
+    await expect
+      .poll(() =>
+        photo.evaluate((img) => (img as { complete: boolean; naturalWidth: number }).naturalWidth),
+      )
+      .toBeGreaterThan(0);
   });
 });

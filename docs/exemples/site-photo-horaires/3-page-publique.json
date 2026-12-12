@@ -1,0 +1,17 @@
+{
+  "name": "Les Box du Moulin",
+  "address": "12 rue du Moulin",
+  "rentalMode": "DIRECT",
+  "visits": false,
+  "photoUrl": "/public/sites/les-box-du-moulin/photo?v=8ee5fbf2d2",
+  "access": {
+    "days": "EVERY_DAY",
+    "opensAt": "06:00",
+    "closesAt": "22:00"
+  },
+  "amenities": [
+    "CODE_GATE",
+    "VIDEO_SURVEILLANCE",
+    "LIGHTING"
+  ]
+}

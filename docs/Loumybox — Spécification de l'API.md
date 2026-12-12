@@ -62,7 +62,9 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | GET | `/companies/:companyId/sites` | OWNER, MANAGER, PARTNER | Liste des sites avec le nombre de box par statut |
 | POST | `/companies/:companyId/sites` | OWNER, MANAGER | Crée un site |
 | GET | `/companies/:companyId/sites/:siteId` | OWNER, MANAGER, PARTNER | Détail d'un site |
-| PATCH | `/companies/:companyId/sites/:siteId` | OWNER, MANAGER | Modifie nom, adresse, photo, mode de location, publication |
+| PATCH | `/companies/:companyId/sites/:siteId` | OWNER, MANAGER | Modifie nom, adresse, mode de location, publication, horaires d'accès, équipements |
+| PUT / DELETE | `/companies/:companyId/sites/:siteId/photo` | OWNER, MANAGER | Envoie (corps : l'image) ou retire la photo du site ; réduite à 1 920 px, JPEG, sans métadonnées |
+| GET | `/companies/:companyId/sites/:siteId/photo` | OWNER, MANAGER, PARTNER | Photo du site, pour l'aperçu |
 | DELETE | `/companies/:companyId/sites/:siteId` | OWNER | Supprime le site s'il n'a aucun bail actif |
 | GET | `/companies/:companyId/sites/:siteId/units` | OWNER, MANAGER, PARTNER | Box du site avec statut et position sur le plan |
 | POST | `/companies/:companyId/sites/:siteId/units` | OWNER, MANAGER | Crée un box |
@@ -76,7 +78,8 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 
 | Méthode | Route | Effet |
 | --- | --- | --- |
-| GET | `/public/sites/:publicSlug` | Nom, adresse, photos, description, mode de location |
+| GET | `/public/sites/:publicSlug` | Nom, adresse, photo (`photoUrl`), horaires d'accès, équipements, description, mode de location |
+| GET | `/public/sites/:publicSlug/photo` | Photo du site, seulement s'il est public ; gardée un jour en cache |
 | GET | `/public/sites/:publicSlug/units` | Box libres : référence, surface, prix, position sur le plan (jamais le locataire ni le code) |
 | POST | `/public/sites/:publicSlug/applications` | Crée une demande ou une location directe : identité, contact, préférence de paiement, date d'entrée souhaitée et usage (facultatifs, date non passée) ; demande d'être connecté (compte obligatoire, créé à l'étape 2 du tunnel) ; le box passe en attente |
 | POST | `/me/applications/:applicationId/documents` | Connecté | Ajoute une pièce du candidat (stockée chiffrée), une fois connecté ; détail dans « Visites, documents demandés et vérification des pièces ». Le RIB s'ajoutera en phase 3, aucune donnée bancaire n'étant collectée pendant la bêta |

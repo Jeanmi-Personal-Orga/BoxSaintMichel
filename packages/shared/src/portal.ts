@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { DocumentType } from './documents.ts';
 import type { PAYMENT_STATUSES } from './payments.ts';
+import type { SiteAccess } from './sites.ts';
 import { BETA_PAYMENT_METHODS, type PaymentPreference } from './tenants.ts';
 
 // Portail locataire (W11) : routes /tenant/*, rôle locataire, seulement ses propres baux.
@@ -51,7 +52,14 @@ export type TenantLease = {
   unit: {
     reference: string;
     areaM2: number | null;
-    site: { name: string; address: string; publicSlug: string; isPublic: boolean };
+    site: {
+      name: string;
+      address: string;
+      publicSlug: string;
+      isPublic: boolean;
+      /** Horaires d'accès (W19), sous le code. */
+      access: SiteAccess | null;
+    };
   };
   company: {
     name: string;

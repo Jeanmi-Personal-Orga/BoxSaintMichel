@@ -23,6 +23,7 @@ import { sniffMimeType } from '../files/sniff.ts';
 import { type FileStorage, newFileKey } from '../files/storage.ts';
 import { parisToday } from '../dates.ts';
 import { issueReceipt } from '../payments/receipt.ts';
+import { siteAccess } from '../sites/presentation.ts';
 import { sendToTenant } from '../emails/store.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -259,6 +260,9 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
             address: true,
             publicSlug: true,
             isPublic: true,
+            accessDays: true,
+            accessOpensAt: true,
+            accessClosesAt: true,
             documentRequirements: {
               where: { type: 'INSURANCE_CERTIFICATE' },
               select: { id: true },
@@ -314,7 +318,8 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
     l: Prisma.LeaseGetPayload<{ select: typeof leaseSelect }>,
     insured: Set<string | null>,
   ) => {
-    const { company, documentRequirements, ...site } = l.unit.site;
+    const { company, documentRequirements, accessDays, accessOpensAt, accessClosesAt, ...site } =
+      l.unit.site;
     const owner = company.memberships[0]?.user ?? null;
     const preference = l.tenant.paymentPreference;
     return {
@@ -339,7 +344,7 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
       unit: {
         reference: l.unit.reference,
         areaM2: l.unit.areaM2 === null ? null : Number(l.unit.areaM2),
-        site,
+        site: { ...site, access: siteAccess({ accessDays, accessOpensAt, accessClosesAt }) },
       },
       company: {
         name: company.name,

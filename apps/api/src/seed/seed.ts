@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { type Prisma, PrismaClient } from '@prisma/client';
+import sharp from 'sharp';
 import { applicationExpiresAt } from '../applications/lifecycle.ts';
 import { hashPassword } from '../auth/passwords.ts';
 import { config } from '../config.ts';
@@ -28,6 +29,34 @@ import {
 const PAYMENT_DAY = 5;
 const AWAITED_PAYMENT_DAY = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Photo de démonstration d'un site (W19) : une illustration aux couleurs de la charte (une rangée
+ * de portes de box sous un ciel clair), en attendant les vraies photos des propriétaires. Sans
+ * texte : le conteneur de l'API n'a pas de police pour le dessiner.
+ */
+async function demoSitePhoto() {
+  const doors = Array.from({ length: 9 }, (_, i) => {
+    const x = 150 + i * 185;
+    return `<rect x="${x}" y="230" width="150" height="250" rx="6" fill="#E8DCCB"/>
+      <rect x="${x}" y="230" width="150" height="250" rx="6" fill="none" stroke="#0F1B2D" stroke-opacity=".12" stroke-width="3"/>
+      ${Array.from({ length: 7 }, (_, j) => `<line x1="${x + 12}" x2="${x + 138}" y1="${262 + j * 30}" y2="${262 + j * 30}" stroke="#0F1B2D" stroke-opacity=".08" stroke-width="3"/>`).join('')}
+`;
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="574">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCE6EA"/><stop offset="1" stop-color="#F6F3EE"/></linearGradient></defs>
+    <rect width="1920" height="574" fill="url(#sky)"/>
+    <rect x="110" y="150" width="1700" height="360" fill="#FFFFFF"/>
+    <rect x="90" y="130" width="1740" height="34" fill="#1F5F6B"/>
+    ${doors}
+    <rect y="510" width="1920" height="64" fill="#C9CED4"/>
+  </svg>`;
+  const photo = await sharp(Buffer.from(svg)).jpeg({ quality: 85 }).toBuffer();
+  const photoKey = newFileKey();
+  await createDiskStorage(config.filesDir).put(photoKey, photo);
+  return photoKey;
+}
 
 /**
  * Pièce jointe d'un email de démonstration (W18) : une attestation fictive, rangée chiffrée comme
@@ -131,6 +160,9 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
             rentalMode: c.site.rentalMode,
             publicSlug: c.site.publicSlug,
             isPublic: true,
+            ...c.site.access,
+            amenities: [...c.site.amenities],
+            photoKey: await demoSitePhoto(),
             // Le Moulin attend l'attestation d'assurance de ses locataires [figma] (W17).
             ...(c.key === 'abc'
               ? { documentRequirements: { create: { type: 'INSURANCE_CERTIFICATE' as const } } }

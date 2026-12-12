@@ -1,0 +1,4 @@
+Photo envoyée (photo-envoyee.jpg) : 4032 × 3024 px, JPEG, 85 Ko
+  métadonnées EXIF : oui — appareil « Téléphone Exemple 15 », date de prise de vue, position GPS
+Photo gardée (photo-gardee.jpg) : 1920 × 1440 px, JPEG, 21 Ko
+  métadonnées EXIF : aucune

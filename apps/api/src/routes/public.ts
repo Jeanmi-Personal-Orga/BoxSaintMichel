@@ -7,6 +7,8 @@ import { askedDocuments } from '../applications/documents.ts';
 import { parisToday } from '../dates.ts';
 import { applicationReceivedEmail } from '../emails/applications.ts';
 import type { Mailer } from '../emails/mailer.ts';
+import type { FileStorage } from '../files/storage.ts';
+import { publicPhotoUrl, siteAccess } from '../sites/presentation.ts';
 import { AppError, notFound, parse, unauthorized } from '../errors.ts';
 
 type SlugParams = { publicSlug: string };
@@ -18,10 +20,11 @@ const unitNotAvailable = () =>
     "Ce box n'est plus disponible. Choisissez un autre box libre.",
   );
 
-export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mailer }> = async (
-  app,
-  { prisma, mailer },
-) => {
+export const publicRoutes: FastifyPluginAsync<{
+  prisma: PrismaClient;
+  mailer: Mailer;
+  storage: FileStorage;
+}> = async (app, { prisma, mailer, storage }) => {
   /** Seuls les sites publiés ont une page publique ; les autres répondent 404. */
   async function findPublicSite(publicSlug: string) {
     const site = await prisma.site.findFirst({
@@ -34,6 +37,11 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
         description: true,
         rentalMode: true,
         publicSlug: true,
+        photoKey: true,
+        accessDays: true,
+        accessOpensAt: true,
+        accessClosesAt: true,
+        amenities: true,
         company: { select: { name: true } },
       },
     });
@@ -60,8 +68,26 @@ export const publicRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Ma
           })
         )?.isEnabled,
       ),
+      photoUrl: publicPhotoUrl(site.publicSlug, site.photoKey),
+      access: siteAccess(site),
+      amenities: site.amenities,
     };
   });
+
+  /** Photo du site publié (W19) ; gardée en cache par les navigateurs, l'adresse change avec elle. */
+  app.get(
+    '/public/sites/:publicSlug/photo',
+    { config: { access: 'public' } },
+    async (request, reply) => {
+      const site = await findPublicSite((request.params as SlugParams).publicSlug);
+      if (!site.photoKey) throw notFound('Ce site n’a pas de photo.');
+      return reply
+        .header('content-type', 'image/jpeg')
+        .header('cache-control', 'public, max-age=86400')
+        .header('x-content-type-options', 'nosniff')
+        .send(await storage.get(site.photoKey));
+    },
+  );
 
   /** Box libres seulement ; jamais le locataire ni le code d'accès. */
   app.get('/public/sites/:publicSlug/units', { config: { access: 'public' } }, async (request) => {

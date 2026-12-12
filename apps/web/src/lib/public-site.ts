@@ -1,5 +1,10 @@
-import type { PublicUnit, RentalMode } from '@loumybox/shared';
-import { APPLICATION_TTL_DAYS } from '@loumybox/shared';
+import type { PublicSite, PublicUnit, RentalMode, SiteAmenity } from '@loumybox/shared';
+import {
+  accessText,
+  APPLICATION_TTL_DAYS,
+  LEASE_NOTICE,
+  SITE_AMENITY_LABELS,
+} from '@loumybox/shared';
 import { formatCents } from './format';
 
 /** « De 45 à 140 € par mois » ; « 65 € par mois » pour un seul prix ; null sans box. */
@@ -50,3 +55,19 @@ export const dueAtStart = (u: Pick<PublicUnit, 'monthlyRentCents' | 'depositCent
 /** Retour après connexion depuis le tunnel : seulement une page publique de ce site. */
 export const requestPath = (slug: string, unitId: string, step?: number) =>
   `/sites/${slug}/demande?box=${unitId}${step ? `&etape=${step}` : ''}`;
+
+/** Un atout du site, sous sa photo (maquette « Web / E / 01 ») : son icône et son texte. */
+export type Highlight = { icon: 'access' | SiteAmenity | 'visits' | 'notice'; text: string };
+
+/**
+ * « Accès 7j/7, de 7h à 21h · Portail à code individuel · Visites sur rendez-vous · Sans
+ * engagement, préavis d'un mois » : seulement ce que le propriétaire a renseigné.
+ */
+export function siteHighlights(site: Pick<PublicSite, 'access' | 'amenities' | 'visits'>) {
+  const list: Highlight[] = [];
+  if (site.access) list.push({ icon: 'access', text: accessText(site.access) });
+  for (const a of site.amenities) list.push({ icon: a, text: SITE_AMENITY_LABELS[a] });
+  if (site.visits) list.push({ icon: 'visits', text: 'Visites sur rendez-vous' });
+  list.push({ icon: 'notice', text: `Sans engagement, préavis d’${LEASE_NOTICE.toLowerCase()}` });
+  return list;
+}
