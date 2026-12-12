@@ -16,6 +16,7 @@ const ROUTES = [
   '/gestion/x/locataires',
   '/gestion/x/locataires/x',
   '/gestion/x/documents',
+  '/gestion/x/compte',
   '/sites/x',
   '/sites/x/demande',
   '/espace',

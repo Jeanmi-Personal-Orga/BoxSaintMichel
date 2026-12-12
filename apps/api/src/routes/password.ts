@@ -86,10 +86,9 @@ export const passwordRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: 
         });
         if (count !== 1) throw invalidLink();
         await tx.user.update({ where: { id: reset.userId }, data: { passwordHash } });
-        await tx.session.updateMany({
-          where: { userId: reset.userId, revokedAt: null },
-          data: { revokedAt: new Date() },
-        });
+        // Supprimées et non révoquées : un ancien jeton qui revient (autre appareil) est inconnu,
+        // et ne ferme pas la session ouverte ensuite avec le nouveau mot de passe.
+        await tx.session.deleteMany({ where: { userId: reset.userId } });
         await tx.auditLog.create({
           data: {
             userId: reset.userId,

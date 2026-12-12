@@ -37,7 +37,8 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | POST | `/auth/password/reset` | PUBLIC | Change le mot de passe avec le lien reçu et ferme toutes les sessions ; lien utilisé, remplacé ou expiré : 400 `RESET_LINK_INVALID` |
 | GET | `/health` | PUBLIC | État de l'API et de la base (surveillance, Docker) |
 | GET | `/me` | Tous | Profil et liste des sociétés de l'utilisateur, avec son rôle dans chacune |
-| PATCH | `/me` | Tous | Modifie nom, téléphone, mot de passe |
+| PATCH | `/me` | Tous | Modifie le prénom, le nom et le téléphone ; l'email ne change pas ici. Renvoie le profil comme `GET /me` |
+| POST | `/me/password` | Tous | Change le mot de passe avec l'actuel (`currentPassword`, `newPassword`, règle de V1). Mot de passe actuel faux : 400, détail sur `currentPassword`. Supprime toutes les sessions, puis renvoie de nouveaux jetons (sur le web, le relais les range dans les cookies). 10 essais par 15 minutes |
 | POST | `/companies` | Tous | Crée une société ; le créateur en devient propriétaire |
 | GET | `/companies/:companyId` | OWNER, MANAGER, PARTNER | Détail de la société (IBAN masqué sauf pour OWNER) |
 | PATCH | `/companies/:companyId` | OWNER | Modifie nom, SIRET, adresse, IBAN, logo |

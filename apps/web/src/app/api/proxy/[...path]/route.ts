@@ -9,7 +9,7 @@ import {
   refreshSession,
   setSessionCookies,
 } from '@/server/session';
-import type { AuthTokens } from '@loumybox/shared';
+import { type AuthTokens, authTokensSchema } from '@loumybox/shared';
 
 /**
  * Relais vers l'API : `/api/proxy/companies/…` → `API/companies/…`, avec le jeton d'accès
@@ -90,6 +90,15 @@ async function handle(request: NextRequest, { params }: Context) {
       // Plus de session valable : la page renvoie vers la connexion.
       const response = sessionEnded();
       clearSessionCookies(response);
+      return response;
+    }
+
+    // Changement de mot de passe : l'API ferme toutes les sessions et en ouvre une nouvelle.
+    // Ses jetons vont dans les cookies, jamais à la page.
+    if (path.join('/') === 'me/password' && res.ok) {
+      const tokens = authTokensSchema.parse(await res.json());
+      const response = NextResponse.json({ ok: true });
+      setSessionCookies(response, tokens);
       return response;
     }
 
