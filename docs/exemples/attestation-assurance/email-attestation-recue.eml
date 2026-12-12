@@ -1,0 +1,102 @@
+Return-Path: <no-reply@loumybox.fr>
+Received: from [127.0.0.1] (boxsaintmichel-api-1.boxsaintmichel_default. [172.22.0.5])
+        by 48ce45523b87 (Mailpit) with SMTP
+        for <proprietaire@demo.loumybox.fr>; Sat, 12 Dec 2026 11:08:35 +0000 (UTC)
+Auto-Submitted: auto-generated
+From: Loumybox <no-reply@loumybox.fr>
+To: proprietaire@demo.loumybox.fr
+Subject: =?UTF-8?Q?Attestation_d=E2=80=99assurance_de_Sophi?=
+ =?UTF-8?Q?e_Bernard_=28box_A07=29?=
+Message-ID: <61c8c9b4-7b90-dad1-6f1c-1c8924e65238@loumybox.fr>
+Date: Sat, 12 Dec 2026 11:08:35 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="--_NmP-c6ad7b1853d20f2c-Part_1"
+
+----_NmP-c6ad7b1853d20f2c-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Sophie Bernard a d=C3=A9pos=C3=A9 un document depuis son espace locataire :=
+ attestation d=E2=80=99assurance, pour le box A07.
+
+Il est valable jusqu'au 31 d=C3=A9cembre 2027.
+
+V=C3=A9rifiez-le sur la =
+fiche du box, puis validez-le ou refusez-le.
+
+Voir la fiche du box : =
+http://localhost:3000/gestion/08e933a9-c8e1-4cd9-ad18-fb058ae48ec5/box/64af=
+bdec-8558-45b9-9281-075c78731c86
+
+--
+Email envoy=C3=A9 par Loumybox, la =
+gestion en ligne des box de stockage.
+Vous le recevez parce que vous avez =
+un compte, une demande ou une location sur Loumybox.
+http://localhost:3000
+
+----_NmP-c6ad7b1853d20f2c-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html lang=3D"fr">
+<head>
+<meta charset=3D"utf-8">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width, =
+initial-scale=3D1">
+<meta name=3D"color-scheme" content=3D"light">
+<title>Attestation d=E2=80=99assurance de Sophie Bernard (box A07)</title>
+</head>
+<body style=3D"margin:0;padding:0;background:#f6f3ee">
+<div style=3D"display:none;max-height:0;overflow:hidden;opacity:0">Sophie =
+Bernard a d=C3=A9pos=C3=A9 un document depuis son espace locataire : =
+attestation d=E2=80=99assurance, pour le box A07.</div>
+<table role=3D"presentation" width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0" style=3D"background:#f6f3ee">
+<tr><td align=3D"center" style=3D"padding:32px 16px">
+<table role=3D"presentation" width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0" style=3D"max-width:600px">
+<tr><td style=3D"padding:0 8px 20px;font-family:Georgia, 'Times New Roman',=
+ serif;font-size:26px;line-height:32px;color:#0f1b2d">Loumybox</td></tr>
+<tr><td style=3D"background:#ffffff;border:1px solid =
+#e4e7eb;border-radius:16px;padding:32px 32px 16px;font-family:-apple-system=
+, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, =
+sans-serif;font-size:15px;line-height:24px;color:#0f1b2d">
+<p style=3D"margin:0 0 16px">Sophie Bernard a d=C3=A9pos=C3=A9 un document =
+depuis son espace locataire : attestation d=E2=80=99assurance, pour le box =
+A07.</p>
+<p style=3D"margin:0 0 16px">Il est valable jusqu&#39;au 31 =
+d=C3=A9cembre 2027.</p>
+<p style=3D"margin:0 0 16px">V=C3=A9rifiez-le sur =
+la fiche du box, puis validez-le ou refusez-le.</p>
+<table role=3D"presentation" cellpadding=3D"0" cellspacing=3D"0" =
+border=3D"0" style=3D"margin:8px 0 24px"><tr><td style=3D"border-radius:10p=
+x;background:#1f5f6b"><a href=3D"http://localhost:3000/gestion/08e933a9-c8e=
+1-4cd9-ad18-fb058ae48ec5/box/64afbdec-8558-45b9-9281-075c78731c86" =
+style=3D"display:inline-block;padding:12px 22px;font-family:-apple-system, =
+BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, =
+sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#ffffff;te=
+xt-decoration:none;border-radius:10px">Voir la fiche du =
+box</a></td></tr></table>
+</td></tr>
+<tr><td style=3D"padding:20px 8px =
+0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, =
+Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#5b6676"=
+>
+<p style=3D"margin:0 0 4px">Email envoy=C3=A9 par Loumybox, la gestion en=
+ ligne des box de stockage.</p>
+<p style=3D"margin:0 0 4px">Vous le recevez=
+ parce que vous avez un compte, une demande ou une location sur Loumybox.=
+</p>
+<p style=3D"margin:0"><a href=3D"http://localhost:3000" =
+style=3D"color:#5b6676">localhost:3000</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+
+----_NmP-c6ad7b1853d20f2c-Part_1--

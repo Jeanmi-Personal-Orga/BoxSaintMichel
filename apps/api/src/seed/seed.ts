@@ -98,6 +98,10 @@ export async function seedDatabase(prisma: PrismaClient, today = new Date()) {
             rentalMode: c.site.rentalMode,
             publicSlug: c.site.publicSlug,
             isPublic: true,
+            // Le Moulin attend l'attestation d'assurance de ses locataires [figma] (W17).
+            ...(c.key === 'abc'
+              ? { documentRequirements: { create: { type: 'INSURANCE_CERTIFICATE' as const } } }
+              : {}),
           },
         });
         const units = new Map<string, string>();

@@ -46,6 +46,8 @@ export type TenantLease = {
   /** Donné une fois le bail actif et un premier paiement reçu. */
   accessCode: string | null;
   firstPaymentReceived: boolean;
+  /** Le site demande une attestation d'assurance et le locataire n'en a aucune en cours (W17). */
+  insuranceNeeded: boolean;
   unit: {
     reference: string;
     areaM2: number | null;
@@ -88,8 +90,12 @@ export type TenantDocument = {
   createdAt: string;
   unitReference: string | null;
   siteName: string | null;
-  /** Pièce déposée par le locataire lui-même (demande de location). */
+  /** Pièce déposée par le locataire lui-même (demande de location ou espace locataire). */
   sentByMe: boolean;
+  /** Revue par le propriétaire, pour les pièces déposées par le locataire ; null sinon. */
+  reviewStatus: 'PENDING' | 'VALIDATED' | 'REJECTED' | null;
+  /** Fin de validité (AAAA-MM-JJ), pour une attestation d'assurance. */
+  validUntil: string | null;
 };
 
 /** Invitation au portail, vue avant de l'accepter (`GET /tenant-invitations/:token`). */

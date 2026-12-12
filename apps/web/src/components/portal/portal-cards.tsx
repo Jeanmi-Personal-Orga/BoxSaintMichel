@@ -164,10 +164,20 @@ export function LeaseRow({ lease }: { lease: TenantLease }) {
 }
 
 /** Ligne de document : titre, détail, téléchargement. */
+/** Où en est une pièce transmise : en attente, validée (jusqu'à sa date de fin), ou à renvoyer. */
+function reviewText(d: TenantDocument) {
+  if (d.reviewStatus === 'REJECTED') return 'Refusé, à renvoyer';
+  if (d.reviewStatus === 'VALIDATED') {
+    return d.validUntil ? `Validé, valable jusqu’au ${formatDate(d.validUntil)}` : 'Validé';
+  }
+  if (d.reviewStatus === 'PENDING') return 'Transmis, en attente de validation';
+  return 'Transmis au propriétaire';
+}
+
 export function DocumentRow({ document: d }: { document: TenantDocument }) {
   const detail = [
     d.unitReference ? `Box ${d.unitReference}` : null,
-    d.sentByMe ? 'Transmis au propriétaire' : `Ajouté le ${formatDate(d.createdAt)}`,
+    d.sentByMe ? reviewText(d) : `Ajouté le ${formatDate(d.createdAt)}`,
     d.mimeType === 'application/pdf' ? 'PDF' : 'Image',
   ]
     .filter(Boolean)

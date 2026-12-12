@@ -4,6 +4,7 @@ import {
   DOCUMENT_MIME_TYPES,
   DOCUMENT_REQUEST_REASON_LABELS,
   DOCUMENT_TYPE_LABELS,
+  documentRejectSchema,
   documentRequestSchema,
   documentRequirementsSchema,
   isSensitiveDocumentType,
@@ -16,6 +17,8 @@ import { config } from '../config.ts';
 import { encryptBuffer } from '../crypto.ts';
 import { parisToday } from '../dates.ts';
 import { documentRequestedEmail } from '../emails/applications.ts';
+import { tenantDocumentRejectedEmail } from '../emails/portal.ts';
+import { sendToTenant } from '../emails/store.ts';
 import type { Mailer } from '../emails/mailer.ts';
 import { AppError, notFound, parse } from '../errors.ts';
 import { sniffMimeType } from '../files/sniff.ts';
@@ -107,6 +110,7 @@ export const candidateDocumentRoutes: FastifyPluginAsync<{
         id: true,
         status: true,
         createdAt: true,
+        expiresAt: true,
         documentsConsentAt: true,
         tenantId: true,
         unitId: true,
@@ -132,8 +136,7 @@ export const candidateDocumentRoutes: FastifyPluginAsync<{
       const application = await findOwnApplication(request.userId, applicationId);
       const open =
         application.status === 'ACCEPTED' ||
-        (application.status === 'PENDING' &&
-          application.createdAt > new Date(Date.now() - 7 * DAY));
+        (application.status === 'PENDING' && application.expiresAt > new Date());
       if (!open) {
         throw new AppError(409, 'APPLICATION_NOT_PENDING', 'Cette demande est close.');
       }
@@ -284,6 +287,65 @@ export const candidateDocumentRoutes: FastifyPluginAsync<{
         data: { reviewStatus: 'VALIDATED', reviewedById: request.userId, reviewedAt: new Date() },
         select: { id: true, reviewStatus: true, reviewedAt: true },
       });
+    },
+  );
+
+  /**
+   * Refuse un document déposé par le locataire depuis son espace (W17) : il passe en REJECTED, et
+   * le locataire est prévenu par email, avec le mot du propriétaire s'il en laisse un. Les pièces
+   * d'une demande de location se redemandent, elles, avec un motif et un délai.
+   */
+  app.post(
+    '/companies/:companyId/documents/:documentId/reject',
+    { config: { access: WRITE } },
+    async (request) => {
+      const { documentId } = request.params as { documentId: string };
+      const { message } = parse(documentRejectSchema, request.body ?? {});
+      const document = await prisma.document.findFirst({
+        where: {
+          id: documentId,
+          companyId: request.membership.companyId,
+          reviewStatus: { not: null },
+          applicationId: null,
+        },
+        select: {
+          id: true,
+          type: true,
+          leaseId: true,
+          unit: { select: { reference: true } },
+          tenant: { select: { firstName: true, email: true } },
+          company: { select: { name: true } },
+        },
+      });
+      if (!document) throw notFound('Document introuvable.');
+      const updated = await prisma.document.update({
+        where: { id: document.id },
+        data: { reviewStatus: 'REJECTED', reviewedById: request.userId, reviewedAt: new Date() },
+        select: { id: true, reviewStatus: true, reviewedAt: true },
+      });
+      if (document.tenant && document.unit) {
+        const email = tenantDocumentRejectedEmail({
+          to: document.tenant.email,
+          companyName: document.company.name,
+          firstName: document.tenant.firstName,
+          unitReference: document.unit.reference,
+          documentLabel: DOCUMENT_TYPE_LABELS[document.type],
+          message: message || null,
+          link: `${config.webUrl}/espace/documents`,
+        });
+        const log = (error: unknown) =>
+          request.log.error({ err: error, documentId }, 'email de refus non envoyé');
+        await sendToTenant(
+          prisma,
+          mailer,
+          email,
+          document.leaseId
+            ? { companyId: request.membership.companyId, leaseId: document.leaseId }
+            : { companyId: request.membership.companyId },
+          log,
+        ).catch(log);
+      }
+      return updated;
     },
   );
 

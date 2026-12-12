@@ -6,12 +6,22 @@ import {
   UPLOADABLE_DOCUMENT_TYPES,
 } from '@loumybox/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Download, FileText, Image as ImageIcon, Lock, Trash2, Upload } from 'lucide-react';
+import {
+  Check,
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Lock,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { Section } from '@/components/app/section';
 import { SelectField } from '@/components/app/select-field';
+import { StatusBadge, type StatusTone } from '@/components/app/status-badge';
 import { ErrorState, LoadingBlock } from '@/components/app/states';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +32,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { api, fileUrl } from '@/lib/api';
 import { formatShortDate } from '@/lib/format';
 import { type DocumentFilter, useDocuments } from '@/lib/queries';
@@ -30,6 +42,17 @@ import { checkUpload, fileSize } from '@/lib/upload';
 
 type UploadType = (typeof UPLOADABLE_DOCUMENT_TYPES)[number];
 const SENSITIVE: CompanyDocument['type'][] = ['ID_DOCUMENT', 'PROOF_OF_ADDRESS', 'BANK_DETAILS'];
+
+/** Revue d'un document déposé par le locataire ou le candidat. */
+const REVIEW: Record<CompanyDocument['reviewStatus'], { tone: StatusTone; label: string }> = {
+  PENDING: { tone: 'attente', label: 'À vérifier' },
+  VALIDATED: { tone: 'libre', label: 'Validé' },
+  REJECTED: { tone: 'impaye', label: 'Refusé' },
+};
+
+/** Déposé par le locataire depuis son espace : il se valide ou se refuse ici (W17). */
+const fromTenantSpace = (d: CompanyDocument) =>
+  d.reviewStatus !== null && d.applicationId === null && d.uploadedById !== null;
 
 function UploadDialog({
   open,
@@ -174,6 +197,18 @@ export function DocumentsSection({
   const docs = useDocuments(company.id, filter);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState<CompanyDocument | null>(null);
+  const [rejecting, setRejecting] = useState<CompanyDocument | null>(null);
+  const [message, setMessage] = useState('');
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['companies', company.id] });
+  const validate = useMutation({
+    mutationFn: (d: CompanyDocument) =>
+      api(`/companies/${company.id}/documents/${d.id}/validate`, { method: 'POST' }),
+    onSuccess: async (_r, d) => {
+      await refresh();
+      toast.success(`Document validé : ${DOCUMENT_TYPE_LABELS[d.type]}.`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   return (
     <Section
@@ -203,45 +238,79 @@ export function DocumentsSection({
             const label = DOCUMENT_TYPE_LABELS[d.type];
             const Icon = d.mimeType === 'application/pdf' ? FileText : ImageIcon;
             return (
-              <li key={d.id} className="flex items-center gap-3 px-4 py-3">
-                <Icon
-                  className="size-5 shrink-0 text-muted-foreground"
-                  strokeWidth={1.5}
-                  aria-hidden
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    {label}
-                    {SENSITIVE.includes(d.type) ? (
-                      <Lock
-                        className="size-3.5 text-muted-foreground"
-                        strokeWidth={1.5}
-                        aria-label="Chiffré"
-                      />
-                    ) : null}
+              <li key={d.id} className="flex flex-col gap-3 px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <Icon
+                    className="size-5 shrink-0 text-muted-foreground"
+                    strokeWidth={1.5}
+                    aria-hidden
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {label}
+                      {SENSITIVE.includes(d.type) ? (
+                        <Lock
+                          className="size-3.5 text-muted-foreground"
+                          strokeWidth={1.5}
+                          aria-label="Chiffré"
+                        />
+                      ) : null}
+                      {d.reviewStatus ? (
+                        <StatusBadge tone={REVIEW[d.reviewStatus].tone} className="ml-1">
+                          {REVIEW[d.reviewStatus].label}
+                        </StatusBadge>
+                      ) : null}
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {formatShortDate(d.createdAt)} · {fileSize(d.sizeBytes)}
+                      {currentLeaseId && d.leaseId === currentLeaseId ? ' · bail en cours' : ''}
+                      {fromTenantSpace(d) ? ' · déposé par le locataire' : ''}
+                      {d.validUntil ? ` · valable jusqu’au ${formatShortDate(d.validUntil)}` : ''}
+                    </span>
                   </span>
-                  <span className="block text-[13px] text-muted-foreground">
-                    {formatShortDate(d.createdAt)} · {fileSize(d.sizeBytes)}
-                    {currentLeaseId && d.leaseId === currentLeaseId ? ' · bail en cours' : ''}
-                  </span>
-                </span>
-                <Button variant="ghost" size="icon" asChild>
-                  <a
-                    href={fileUrl(`/companies/${company.id}/documents/${d.id}/file`)}
-                    aria-label={`Télécharger : ${label}`}
-                  >
-                    <Download aria-hidden strokeWidth={1.5} />
-                  </a>
-                </Button>
-                {editable && d.type !== 'RECEIPT' ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Supprimer : ${label}`}
-                    onClick={() => setDeleting(d)}
-                  >
-                    <Trash2 aria-hidden strokeWidth={1.5} />
+                  <Button variant="ghost" size="icon" asChild>
+                    <a
+                      href={fileUrl(`/companies/${company.id}/documents/${d.id}/file`)}
+                      aria-label={`Télécharger : ${label}`}
+                    >
+                      <Download aria-hidden strokeWidth={1.5} />
+                    </a>
                   </Button>
+                  {editable && d.type !== 'RECEIPT' ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Supprimer : ${label}`}
+                      onClick={() => setDeleting(d)}
+                    >
+                      <Trash2 aria-hidden strokeWidth={1.5} />
+                    </Button>
+                  ) : null}
+                </div>
+                {editable && fromTenantSpace(d) && d.reviewStatus === 'PENDING' ? (
+                  <div className="flex gap-2 pl-8">
+                    <Button
+                      size="sm"
+                      aria-label={`Valider : ${label}`}
+                      disabled={validate.isPending}
+                      onClick={() => validate.mutate(d)}
+                    >
+                      <Check aria-hidden strokeWidth={1.5} />
+                      Valider
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Refuser : ${label}`}
+                      onClick={() => {
+                        setMessage('');
+                        setRejecting(d);
+                      }}
+                    >
+                      <X aria-hidden strokeWidth={1.5} />
+                      Refuser
+                    </Button>
+                  </div>
                 ) : null}
               </li>
             );
@@ -256,6 +325,36 @@ export function DocumentsSection({
             attachTo={attachTo}
             hint={uploadHint}
           />
+          <ConfirmDialog
+            open={Boolean(rejecting)}
+            onOpenChange={(o) => !o && setRejecting(null)}
+            title={rejecting ? `Refuser : ${DOCUMENT_TYPE_LABELS[rejecting.type]} ?` : ''}
+            description="Le locataire est prévenu par email et pourra en déposer un nouveau depuis son espace."
+            confirmLabel="Refuser le document"
+            pendingLabel="Envoi…"
+            onConfirm={async () => {
+              if (!rejecting) return;
+              await api(`/companies/${company.id}/documents/${rejecting.id}/reject`, {
+                method: 'POST',
+                body: { message: message.trim() || undefined },
+              });
+              await refresh();
+              toast.success(`Document refusé : ${DOCUMENT_TYPE_LABELS[rejecting.type]}.`);
+            }}
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="reject-message" className="text-[13px] leading-5 font-medium">
+                Message au locataire (facultatif)
+              </Label>
+              <Textarea
+                id="reject-message"
+                value={message}
+                maxLength={500}
+                placeholder="Par exemple : l’attestation ne mentionne pas le box."
+                onChange={(e) => setMessage(e.target.value)}
+              />
+            </div>
+          </ConfirmDialog>
           <ConfirmDialog
             open={Boolean(deleting)}
             onOpenChange={(o) => !o && setDeleting(null)}

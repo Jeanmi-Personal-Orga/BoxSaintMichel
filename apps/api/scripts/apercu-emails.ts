@@ -15,7 +15,12 @@ import {
   documentRequestedEmail,
   leaseSignedEmail,
 } from '../src/emails/applications.ts';
-import { tenantInvitationEmail, tenantMessageEmail } from '../src/emails/portal.ts';
+import {
+  tenantDocumentEmail,
+  tenantDocumentRejectedEmail,
+  tenantInvitationEmail,
+  tenantMessageEmail,
+} from '../src/emails/portal.ts';
 import { receiptEmail } from '../src/emails/receipts.ts';
 import { reminderEmail } from '../src/emails/reminders.ts';
 import { visitConfirmedEmail, visitReminderEmail } from '../src/emails/visits.ts';
@@ -148,6 +153,23 @@ const messages: MailMessage[] = [
       link: `${web}/espace`,
     }),
   ),
+  tenantDocumentEmail({
+    to,
+    tenantName: 'Sophie Bernard',
+    unitReference: 'A07',
+    documentLabel: 'Attestation d’assurance',
+    validUntil: new Date('2027-12-31T00:00:00.000Z'),
+    link: `${web}/gestion/exemple/box/exemple`,
+  }),
+  tenantDocumentRejectedEmail({
+    to,
+    companyName: 'ABCSCI',
+    firstName: 'Sophie',
+    unitReference: 'A07',
+    documentLabel: 'Attestation d’assurance',
+    message: 'Le nom de l’assuré ne correspond pas au bail.',
+    link: `${web}/espace/documents`,
+  }),
   late(1),
   late(2),
   late(3),
