@@ -4,7 +4,7 @@
 
 - **Documents** : tous ceux qui servent au développement sont dans `docs/` et cohérents entre eux.
 - **Maquettes Figma** : faites et validées. Elles couvrent 9 parcours, en version téléphone et web.
-- **Version web** : développée (tickets W1 à W13, E1 à E3, M4).
+- **Version web** : développée (tickets W1 à W13, E1 à E3, M4) ; finitions en cours (W14 à W21).
 - **Application mobile** : reprend une fois la version web terminée.
 
 ## Les documents
@@ -51,6 +51,8 @@ Chaque tâche terminée a son rapport dans [`docs/rapport`](rapport), avec des c
 | Socle | M1 monorepo, M2 schéma Prisma, M4 données de démo | Fait |
 | API | A1 à A6 (comptes, sociétés, sites, locataires, baux, documents), P1 à P4 (échéances, paiements, quittances, relances) | Fait |
 | Web | W1 à W13 (socle, sites et box, demandes, fiche box, paiements, tableau de bord, prise en main, page publique, espace candidat, réglages, portail locataire, emails rangés, tests de bout en bout) | Fait |
+| Web, finitions | W14 bail en PDF et email du code d'accès | Fait |
+| Web, finitions | W15 à W21 (#102 à #108) : pièce redemandée, thème sombre, attestation d'assurance, pièces jointes, photo et horaires du site, changement d'email, autre société | À faire |
 | Emails | E1 envoi (mise en page, DKIM), E2 et E3 emails sur les fiches | Fait |
 | Mobile | B1, B2 faits ; B3, O1 à O7, L1 à L4, V1 à V8, D1 à D3 | En pause jusqu'à la fin du web |
 

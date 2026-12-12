@@ -13,6 +13,7 @@ import { deleteDocuments } from '../files/documents.ts';
 import type { FileStorage } from '../files/storage.ts';
 import type { Mailer } from '../emails/mailer.ts';
 import { receiptEmail } from '../emails/receipts.ts';
+import { sendAccessCodeIfDue } from '../leases/access-code.ts';
 import { exportFilename, toCsv } from '../payments/export.ts';
 import { companyCode, issueReceipt } from '../payments/receipt.ts';
 import { addMonths, toDay } from '../leases/lifecycle.ts';
@@ -338,6 +339,12 @@ export const paymentRoutes: FastifyPluginAsync<{
       } catch (error) {
         request.log.error({ err: error, paymentId }, 'quittance ou reçu non émis');
       }
+      // Premier paiement reçu : le code d'accès part, une seule fois (W14).
+      const log = (error: unknown) =>
+        request.log.error({ err: error, paymentId }, "code d'accès non envoyé");
+      await sendAccessCodeIfDue(prisma, mailer, payment.lease.id, { onFilingError: log }).catch(
+        log,
+      );
       return detail(companyId, paymentId);
     },
   );

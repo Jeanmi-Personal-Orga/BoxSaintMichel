@@ -16,6 +16,7 @@ import { LEASE_STATUS, fullName } from '@/lib/labels';
 import { canEdit, useCompany } from '@/lib/session';
 import { EndLeaseDialog } from './end-lease-dialog';
 import { LeaseFormSheet } from './lease-form';
+import { LeasePdfLink } from './lease-pdf-link';
 
 /** Bail en cours ou en préparation d'un box, avec ses actions ; ou l'invitation à en créer un. */
 export function LeaseCard({ unit, lease }: { unit: UnitDetail; lease: Lease | null | undefined }) {
@@ -104,6 +105,7 @@ export function LeaseCard({ unit, lease }: { unit: UnitDetail; lease: Lease | nu
           ...(lease.signedAt ? [['Signé le', formatDate(lease.signedAt)] as [string, string]] : []),
         ]}
       />
+      <LeasePdfLink path={`/companies/${company.id}/leases/${lease.id}/pdf`} />
       {editable && lease.status === 'DRAFT' ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={() => setPanel('edit')}>

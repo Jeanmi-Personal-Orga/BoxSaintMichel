@@ -1,25 +1,20 @@
-import { fileURLToPath } from 'node:url';
 import type { Prisma, PrismaClient } from '@prisma/client';
-import PDFDocument from 'pdfkit';
 import { parisToday } from '../dates.ts';
 import { newFileKey, type FileStorage } from '../files/storage.ts';
 import { deleteDocuments } from '../files/documents.ts';
+import {
+  ACCENT,
+  capitalize,
+  drawFooter,
+  drawRows,
+  INK,
+  longDate,
+  MUTED,
+  newPdf,
+  PARIS,
+} from '../files/pdf.ts';
 
 // Quittances et reçus (document Paiements, « Quittances, reçus et dépôt de garantie »).
-
-const font = (file: string) =>
-  fileURLToPath(new URL(`../../assets/fonts/${file}`, import.meta.url));
-/** Polices de la charte graphique : Cormorant Garamond pour les titres, Inter pour le texte. */
-const FONTS = {
-  title: font('CormorantGaramond-Regular.otf'),
-  text: font('Inter-Regular.ttf'),
-  strong: font('Inter-SemiBold.ttf'),
-};
-/** Couleurs de la charte graphique : bleu nuit, gris ardoise, filets, bleu pétrole. */
-const INK = '#0F1B2D';
-const MUTED = '#5B6676';
-const RULE = '#E4E7EB';
-const ACCENT = '#1F5F6B';
 
 export type ReceiptKind = 'RENT_RECEIPT' | 'DEPOSIT_RECEIPT' | 'PARTIAL_RECEIPT';
 
@@ -64,14 +59,8 @@ const METHODS = {
   DIRECT_DEBIT: 'prélèvement',
 } as const;
 
-const PARIS = 'Europe/Paris';
 export const euros = (cents: number) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
-/** Dates des colonnes `@db.Date` (minuit UTC) : affichées sans décalage. */
-const longDate = (date: Date, timeZone = 'UTC') =>
-  new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone })
-    .format(date)
-    .replace(/^1 /, '1er ');
 export const monthLabel = (period: Date) =>
   new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     period,
@@ -134,25 +123,9 @@ function statement(data: ReceiptData) {
 
 /** Le document en PDF (A4), aux couleurs et polices de la charte. */
 export function renderReceipt(data: ReceiptData): Promise<Buffer> {
-  const doc = new PDFDocument({
-    size: 'A4',
-    margins: { top: 64, bottom: 64, left: 64, right: 64 },
-    info: {
-      Title: data.number
-        ? `${RECEIPT_TITLES[data.kind]} ${data.number}`
-        : RECEIPT_TITLES[data.kind],
-      Author: data.company.name,
-      Creator: 'Loumybox',
-    },
-  });
-  doc.registerFont('title', FONTS.title);
-  doc.registerFont('text', FONTS.text);
-  doc.registerFont('strong', FONTS.strong);
-  const chunks: Buffer[] = [];
-  doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-  const done = new Promise<Buffer>((resolve, reject) => {
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
+  const { doc, done } = newPdf({
+    Title: data.number ? `${RECEIPT_TITLES[data.kind]} ${data.number}` : RECEIPT_TITLES[data.kind],
+    Author: data.company.name,
   });
 
   const left = doc.page.margins.left;
@@ -253,31 +226,7 @@ export function renderReceipt(data: ReceiptData): Promise<Buffer> {
     ['Date du paiement', payment.paidAt ? longDate(payment.paidAt) : '—'],
     ['Mode de paiement', payment.method ? capitalize(METHODS[payment.method]) : '—'],
   ];
-  doc
-    .moveTo(left, doc.y)
-    .lineTo(left + width, doc.y)
-    .strokeColor(RULE)
-    .lineWidth(0.75)
-    .stroke();
-  for (const [label, value] of rows) {
-    const y = doc.y + 9;
-    doc
-      .font('text')
-      .fontSize(10)
-      .fillColor(MUTED)
-      .text(label, left, y, { width: width / 2 });
-    doc
-      .font('strong')
-      .fontSize(10)
-      .fillColor(INK)
-      .text(value, left + width / 2, y, { width: width / 2, align: 'right' });
-    doc.y += 9;
-    doc
-      .moveTo(left, doc.y)
-      .lineTo(left + width, doc.y)
-      .strokeColor(RULE)
-      .stroke();
-  }
+  drawRows(doc, rows);
 
   // Déclaration, mention « pour acquit » pour une quittance, signature de la société.
   doc.y += 24;
@@ -296,22 +245,14 @@ export function renderReceipt(data: ReceiptData): Promise<Buffer> {
     .text(`${company.name}, le ${longDate(data.issuedAt, PARIS)}`);
 
   // Pied de page.
-  const footer = `Document émis avec Loumybox pour ${company.name}. Conservez-le : il prouve votre paiement.`;
-  doc
-    .font('text')
-    .fontSize(8)
-    .fillColor(MUTED)
-    .text(footer, left, doc.page.height - doc.page.margins.bottom - 12, {
-      width,
-      align: 'center',
-      lineBreak: false,
-    });
+  drawFooter(
+    doc,
+    `Document émis avec Loumybox pour ${company.name}. Conservez-le : il prouve votre paiement.`,
+  );
 
   doc.end();
   return done;
 }
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const receiptSelect = {
   id: true,

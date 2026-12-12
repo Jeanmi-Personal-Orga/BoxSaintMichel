@@ -98,6 +98,7 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | GET | `/companies/:companyId/leases` | OWNER, MANAGER, PARTNER | Baux, filtrables par statut, site ou locataire |
 | POST | `/companies/:companyId/leases` | OWNER, MANAGER | Crée un bail brouillon pour un box et un locataire |
 | GET | `/companies/:companyId/leases/:leaseId` | OWNER, MANAGER, PARTNER | Détail du bail |
+| GET | `/companies/:companyId/leases/:leaseId/pdf` | OWNER, MANAGER, PARTNER | Le bail en PDF, produit d'après le bail enregistré (brouillon, en cours ou terminé) |
 | PATCH | `/companies/:companyId/leases/:leaseId` | OWNER, MANAGER | Modifie un bail brouillon (dates, loyer, dépôt, jour de paiement) |
 | POST | `/companies/:companyId/leases/:leaseId/activate` | OWNER, MANAGER | Active le bail : crée l'échéance du dépôt et la première échéance de loyer ; box occupé |
 | POST | `/companies/:companyId/leases/:leaseId/end` | OWNER, MANAGER | Termine le bail à une date ; le box redevient libre à cette date |
@@ -174,6 +175,7 @@ Les échéances ne se créent pas par l'API : la tâche planifiée les crée cha
 | POST | `/tenant-invitations/:token/accept` | Rattache la fiche au compte connecté, qui doit avoir l'adresse invitée (403 `INVITATION_EMAIL_MISMATCH`) ; une seule fois |
 | GET | `/tenant/leases` | Ses baux (actifs, en préparation, terminés depuis moins d'un an) : box, site, société et propriétaire, loyer, mode de paiement, coordonnées bancaires pour un virement, prochaine échéance |
 | GET | `/tenant/leases/:leaseId` | Détail d'un bail et code d'accès du box, donné une fois le bail actif et un premier paiement reçu |
+| GET | `/tenant/leases/:leaseId/pdf` | Son bail en PDF, brouillon à signer compris |
 | GET | `/tenant/payments` | Ses échéances échues et du mois à venir : payées, à venir, en retard |
 | GET | `/tenant/payments/:paymentId/receipt` | Télécharge sa quittance (ou le reçu d'un dépôt ou d'un paiement partiel), émise si elle manque |
 | GET | `/tenant/documents` | Ses documents : bail, état des lieux, quittances, pièces qu'il a transmises (jamais les photos ni les notes du propriétaire) |

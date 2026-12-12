@@ -110,3 +110,16 @@ export const leaseSignSchema = z
   })
   .strict();
 export type LeaseSignInput = z.infer<typeof leaseSignSchema>;
+
+// ─── Texte du bail ─────────────────────────────────────────────────────────
+// Repris tel quel par la page « Votre bail » et par le PDF du bail : les deux disent la même chose.
+
+/** Durée d'un bail sans date de fin. */
+export const LEASE_OPEN_DURATION = 'Au mois, renouvelable';
+/** Préavis, pour le locataire comme pour le bailleur. */
+export const LEASE_NOTICE = 'Un mois';
+/** Conditions du bail, sous le tableau des conditions principales. */
+export const LEASE_CLAUSES = [
+  'Le locataire utilise le box pour y entreposer des biens personnels ou professionnels, à l’exclusion de toute matière dangereuse, inflammable ou illicite, et de toute occupation comme logement.',
+  'Le loyer est payé d’avance chaque mois. Le dépôt de garantie est rendu dans le mois qui suit la remise des clés ou du code, déduction faite des sommes dues. Chaque partie peut mettre fin au bail avec un préavis d’un mois.',
+] as const;

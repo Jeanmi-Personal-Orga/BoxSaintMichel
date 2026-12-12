@@ -120,7 +120,7 @@ export function buildApp({
   void app.register(invitationRoutes, { prisma, mailer });
   void app.register(onboardingRoutes, { prisma });
   void app.register(passwordRoutes, { prisma, mailer });
-  void app.register(siteRoutes, { prisma });
+  void app.register(siteRoutes, { prisma, mailer });
   void app.register(publicRoutes, { prisma, mailer });
   void app.register(tenantRoutes, { prisma });
   void app.register(applicationRoutes, { prisma, mailer });

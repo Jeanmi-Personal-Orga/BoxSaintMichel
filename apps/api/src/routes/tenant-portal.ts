@@ -4,6 +4,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { hashToken, newSecretToken } from '../auth/tokens.ts';
 import { config } from '../config.ts';
 import { decrypt, decryptBuffer } from '../crypto.ts';
+import { leaseDocSelect, sendLeasePdf } from '../leases/document.ts';
 import type { Mailer } from '../emails/mailer.ts';
 import { tenantInvitationEmail, tenantMessageEmail } from '../emails/portal.ts';
 import { AppError, notFound, parse, unauthorized } from '../errors.ts';
@@ -338,6 +339,16 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
     });
     if (!lease) throw notFound('Bail introuvable.');
     return presentLease(lease);
+  });
+
+  /** Un de ses baux en PDF, brouillon à signer compris. */
+  app.get('/tenant/leases/:leaseId/pdf', { config: { access: 'user' } }, async (request, reply) => {
+    const lease = await prisma.lease.findFirst({
+      where: { id: (request.params as { leaseId: string }).leaseId, ...myLeases(request.userId) },
+      select: leaseDocSelect,
+    });
+    if (!lease) throw notFound('Bail introuvable.');
+    return sendLeasePdf(reply, lease);
   });
 
   /** Ses échéances échues ou du mois à venir, les plus récentes d'abord. */
