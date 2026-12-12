@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { FormField } from '@/components/app/form-field';
 import { SelectField } from '@/components/app/select-field';
 import { FormAlert } from '@/components/onboarding/step-parts';
+import { EmailDialog, PendingEmail } from '@/components/account/edit-dialogs';
 import { MessageDialog } from '@/components/portal/message-dialog';
 import { AppearanceCard } from '@/components/account/appearance-card';
 import { PortalCard } from '@/components/portal/portal-cards';
@@ -47,6 +48,14 @@ export default function AccountPage() {
                     {user.phone ? ` · ${user.phone}` : ''}
                   </span>
                 </span>
+              </div>
+              <div className="flex flex-col gap-1 border-t pt-3 text-[13px] leading-5">
+                <EmailDialog
+                  email={user.email}
+                  label="Modifier l’adresse email"
+                  triggerClassName="h-auto self-start p-0 text-[13px] font-semibold"
+                />
+                {user.pendingEmail ? <PendingEmail pendingEmail={user.pendingEmail} /> : null}
               </div>
             </PortalCard>
           ) : null}

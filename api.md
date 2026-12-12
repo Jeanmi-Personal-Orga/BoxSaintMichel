@@ -31,21 +31,24 @@ Un utilisateur qui n'est pas membre de la société reçoit 404, pour ne pas ré
 
 ## Routes
 
-Les 110 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 et tenues à jour depuis (W14 : PDF du bail ; W17 : dépôt et refus des documents du locataire ; W19 : photo du site).
+Les 113 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 et tenues à jour depuis (W14 : PDF du bail ; W17 : dépôt et refus des documents du locataire ; W19 : photo du site ; W20 : changement d'adresse email).
 
 ### Comptes et session
 
-| Méthode | Route                   | Droits   | Fichier              |
-| ------- | ----------------------- | -------- | -------------------- |
-| POST    | `/auth/register`        | public   | `routes/auth.ts`     |
-| POST    | `/auth/login`           | public   | `routes/auth.ts`     |
-| POST    | `/auth/refresh`         | public   | `routes/auth.ts`     |
-| POST    | `/auth/logout`          | connecté | `routes/auth.ts`     |
-| GET     | `/me`                   | connecté | `routes/me.ts`       |
-| PATCH   | `/me`                   | connecté | `routes/me.ts`       |
-| POST    | `/me/password`          | connecté | `routes/me.ts`       |
-| POST    | `/auth/password/forgot` | public   | `routes/password.ts` |
-| POST    | `/auth/password/reset`  | public   | `routes/password.ts` |
+| Méthode | Route                   | Droits   | Fichier                  |
+| ------- | ----------------------- | -------- | ------------------------ |
+| POST    | `/auth/register`        | public   | `routes/auth.ts`         |
+| POST    | `/auth/login`           | public   | `routes/auth.ts`         |
+| POST    | `/auth/refresh`         | public   | `routes/auth.ts`         |
+| POST    | `/auth/logout`          | connecté | `routes/auth.ts`         |
+| GET     | `/me`                   | connecté | `routes/me.ts`           |
+| PATCH   | `/me`                   | connecté | `routes/me.ts`           |
+| POST    | `/me/password`          | connecté | `routes/me.ts`           |
+| POST    | `/auth/password/forgot` | public   | `routes/password.ts`     |
+| POST    | `/auth/password/reset`  | public   | `routes/password.ts`     |
+| POST    | `/me/email`             | connecté | `routes/email-change.ts` |
+| DELETE  | `/me/email`             | connecté | `routes/email-change.ts` |
+| POST    | `/auth/email/confirm`   | public   | `routes/email-change.ts` |
 
 ### Sociétés, membres et invitations
 
@@ -221,6 +224,14 @@ Exemples : `docs/exemples/attestation-assurance`.
 - **Photo** (`PUT …/sites/:siteId/photo`, le corps est l'image : JPEG, PNG ou WebP, 10 Mo au plus) : réencodée en JPEG par `sharp` (`sites/presentation.ts`), tournée selon l'appareil, 1 920 px de côté au plus, sans ses métadonnées (date, appareil, position GPS). L'ancienne est effacée. La page publique la reçoit dans `photoUrl` (`/public/sites/:publicSlug/photo?v=…`, `v` change avec la photo ; gardée un jour en cache).
 
 Exemples : `docs/exemples/site-photo-horaires`.
+
+## Changement d'adresse email
+
+- `POST /me/email` (`newEmail`, `currentPassword`) : 202 `{ pendingEmail }`, et un lien `/email/:token` part à la nouvelle adresse (24 heures, usage unique). Mot de passe faux : 400 sur `currentPassword` ; adresse actuelle : 400 sur `newEmail` ; adresse d'un autre compte : 409 `EMAIL_TAKEN`. Une nouvelle demande remplace la précédente ; `DELETE /me/email` l'annule. `GET /me` donne `pendingEmail` tant qu'elle attend.
+- `POST /auth/email/confirm` (`token`, sans session) : l'adresse du compte et celle de ses fiches locataire changent, la session reste ouverte. L'ancienne adresse reçoit un avis avec un lien d'annulation (7 jours) : ouvert, il remet l'ancienne adresse et ferme toutes les sessions (`reverted: true`). Lien utilisé, remplacé ou expiré : 400 `EMAIL_LINK_INVALID`.
+- Sur le web, la page `/email/[token]` demande un clic sur « Confirmer » ; le relais `/api/session/email/confirm` efface les cookies après une annulation.
+
+Exemples : `docs/exemples/changer-email`.
 
 ## Webhook entrant
 

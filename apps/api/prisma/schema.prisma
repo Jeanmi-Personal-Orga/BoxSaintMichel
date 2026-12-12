@@ -152,6 +152,7 @@ model User {
   visits          Visit[]
   sessions        Session[]
   passwordResets  PasswordReset[]
+  emailChanges    EmailChange[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 }
@@ -176,6 +177,24 @@ model PasswordReset {
   id        String    @id @default(uuid())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// Changement d'adresse email (W20) : la nouvelle adresse ne remplace l'ancienne qu'une fois le
+/// lien envoyé à la nouvelle ouvert. Un seul en attente par utilisateur ; jeton stocké haché.
+/// `revert` : lien envoyé à l'ancienne adresse une fois le changement fait, pour l'annuler si ce
+/// n'était pas la personne (il rétablit l'ancienne adresse et ferme toutes les sessions).
+model EmailChange {
+  id        String    @id @default(uuid())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  newEmail  String
+  revert    Boolean   @default(false)
   tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?

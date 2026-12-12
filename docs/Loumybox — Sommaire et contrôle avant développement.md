@@ -51,8 +51,8 @@ Chaque tâche terminée a son rapport dans [`docs/rapport`](rapport), avec des c
 | Socle | M1 monorepo, M2 schéma Prisma, M4 données de démo | Fait |
 | API | A1 à A6 (comptes, sociétés, sites, locataires, baux, documents), P1 à P4 (échéances, paiements, quittances, relances) | Fait |
 | Web | W1 à W13 (socle, sites et box, demandes, fiche box, paiements, tableau de bord, prise en main, page publique, espace candidat, réglages, portail locataire, emails rangés, tests de bout en bout) | Fait |
-| Web, finitions | W14 bail en PDF et email du code d'accès ; W15 pièce redemandée qui prolonge la demande ; W16 thème sombre ; W17 attestation d'assurance déposée par le locataire ; W18 pièces jointes des emails ; W19 photo, horaires et équipements du site | Fait |
-| Web, finitions | W20 et W21 (#107 et #108) : changement d'email, autre société | À faire |
+| Web, finitions | W14 bail en PDF et email du code d'accès ; W15 pièce redemandée qui prolonge la demande ; W16 thème sombre ; W17 attestation d'assurance déposée par le locataire ; W18 pièces jointes des emails ; W19 photo, horaires et équipements du site ; W20 changement d'adresse email | Fait |
+| Web, finitions | W21 (#108) : autre société, vue « Toutes les sociétés », favicon | À faire |
 | Emails | E1 envoi (mise en page, DKIM), E2 et E3 emails sur les fiches | Fait |
 | Mobile | B1, B2 faits ; B3, O1 à O7, L1 à L4, V1 à V8, D1 à D3 | En pause jusqu'à la fin du web |
 

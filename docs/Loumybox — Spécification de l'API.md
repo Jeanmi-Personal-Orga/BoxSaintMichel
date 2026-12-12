@@ -35,10 +35,13 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | POST | `/auth/logout` | Tous | Invalide le jeton de renouvellement |
 | POST | `/auth/password/forgot` | PUBLIC | Envoie un lien de réinitialisation (valable une heure, une fois) ; répond toujours 204, que le compte existe ou non |
 | POST | `/auth/password/reset` | PUBLIC | Change le mot de passe avec le lien reçu et ferme toutes les sessions ; lien utilisé, remplacé ou expiré : 400 `RESET_LINK_INVALID` |
+| POST | `/auth/email/confirm` | PUBLIC | Confirme la nouvelle adresse avec le lien reçu ; l'ancienne reçoit un lien d'annulation (7 jours) qui la remet et ferme toutes les sessions. Lien utilisé ou expiré : 400 `EMAIL_LINK_INVALID` |
 | GET | `/health` | PUBLIC | État de l'API et de la base (surveillance, Docker) |
 | GET | `/me` | Tous | Profil et liste des sociétés de l'utilisateur, avec son rôle dans chacune |
 | PATCH | `/me` | Tous | Modifie le prénom, le nom et le téléphone ; l'email ne change pas ici. Renvoie le profil comme `GET /me` |
 | POST | `/me/password` | Tous | Change le mot de passe avec l'actuel (`currentPassword`, `newPassword`, règle de V1). Mot de passe actuel faux : 400, détail sur `currentPassword`. Supprime toutes les sessions, puis renvoie de nouveaux jetons (sur le web, le relais les range dans les cookies). 10 essais par 15 minutes |
+| POST | `/me/email` | Tous | Demande une nouvelle adresse (`newEmail`, `currentPassword`) : 202, lien de confirmation envoyé à la nouvelle (24 h). Adresse d'un autre compte : 409 `EMAIL_TAKEN`. L'adresse ne change qu'à la confirmation |
+| DELETE | `/me/email` | Tous | Annule la demande en attente (`pendingEmail` de `GET /me`) |
 | POST | `/companies` | Tous | Crée une société ; le créateur en devient propriétaire |
 | GET | `/companies/:companyId` | OWNER, MANAGER, PARTNER | Détail de la société (IBAN masqué sauf pour OWNER) |
 | PATCH | `/companies/:companyId` | OWNER | Modifie nom, SIRET, adresse, IBAN, logo |
