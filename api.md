@@ -101,6 +101,7 @@ Les 102 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 | GET     | `/companies/:companyId/leases`                             | OWNER, MANAGER, PARTNER | `routes/leases.ts`       |
 | POST    | `/companies/:companyId/leases`                             | OWNER, MANAGER          | `routes/leases.ts`       |
 | GET     | `/companies/:companyId/leases/:leaseId`                    | OWNER, MANAGER, PARTNER | `routes/leases.ts`       |
+| GET     | `/companies/:companyId/leases/:leaseId/pdf`                | OWNER, MANAGER, PARTNER | `routes/leases.ts`       |
 | PATCH   | `/companies/:companyId/leases/:leaseId`                    | OWNER, MANAGER          | `routes/leases.ts`       |
 | POST    | `/companies/:companyId/leases/:leaseId/activate`           | OWNER, MANAGER          | `routes/leases.ts`       |
 | POST    | `/companies/:companyId/leases/:leaseId/end`                | OWNER, MANAGER          | `routes/leases.ts`       |
@@ -167,6 +168,7 @@ Les 102 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 | POST    | `/tenant-invitations/:token/accept`              | connecté       | `routes/tenant-portal.ts` |
 | GET     | `/tenant/leases`                                 | connecté       | `routes/tenant-portal.ts` |
 | GET     | `/tenant/leases/:leaseId`                        | connecté       | `routes/tenant-portal.ts` |
+| GET     | `/tenant/leases/:leaseId/pdf`                    | connecté       | `routes/tenant-portal.ts` |
 | GET     | `/tenant/payments`                               | connecté       | `routes/tenant-portal.ts` |
 | GET     | `/tenant/payments/:paymentId/receipt`            | connecté       | `routes/tenant-portal.ts` |
 | GET     | `/tenant/documents`                              | connecté       | `routes/tenant-portal.ts` |
@@ -190,6 +192,13 @@ Comparaison des routes du code et de celles de la spécification, le 12 décembr
 | `POST /webhooks/payments`, `POST /webhooks/signature` | Phase 3                                                          |
 
 La spécification a été corrigée en même temps : la pièce du candidat se dépose par `POST /me/applications/:applicationId/documents` (le candidat est connecté), et `GET /health` y est ajoutée.
+
+## Bail en PDF et code d'accès
+
+- **Bail en PDF** (`leases/document.ts`) : produit à chaque téléchargement, d'après le bail enregistré. Il reprend les lignes et les conditions de la page « Votre bail » (`LEASE_CLAUSES` de `@loumybox/shared`) et l'état de la signature.
+- **Email du code d'accès** (`leases/access-code.ts`) : envoyé quand le code devient visible dans l'espace du locataire (bail actif, premier paiement reçu, code renseigné). Il part au paiement confirmé, ou à la saisie du code si le paiement est déjà là. Une seule fois par bail (`Lease.accessCodeSentAt`), puis de nouveau si le propriétaire change le code. La copie rangée dans « Documents et emails » masque le code.
+
+Exemples : `docs/exemples/bail-code-acces`.
 
 ## Webhook entrant
 

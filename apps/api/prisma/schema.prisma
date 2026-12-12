@@ -350,6 +350,9 @@ model Lease {
   status           LeaseStatus   @default(DRAFT)
   signatureMode    SignatureMode @default(PAPER)
   signedAt         DateTime?
+  // Code d'accès envoyé par email au locataire (bail actif, premier paiement reçu) : une seule fois,
+  // puis de nouveau si le propriétaire change le code.
+  accessCodeSentAt DateTime?
   payments         Payment[]
   documents        Document[]
   createdAt        DateTime      @default(now())

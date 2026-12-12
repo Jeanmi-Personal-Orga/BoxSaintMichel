@@ -63,7 +63,7 @@ export function AccessCodeCard({ lease }: { lease: TenantLease }) {
       ) : (
         <p className="text-[13px] leading-5 text-muted-foreground">
           {lease.status !== 'ACTIVE' || !lease.firstPaymentReceived
-            ? 'Votre code apparaîtra ici dès que le propriétaire aura reçu votre premier paiement.'
+            ? 'Votre code vous sera envoyé par email, et apparaîtra ici, dès que le propriétaire aura reçu votre premier paiement.'
             : 'Le propriétaire n’a pas encore indiqué le code de ce box. Écrivez-lui pour l’obtenir.'}
         </p>
       )}
@@ -133,6 +133,32 @@ export function PaymentRow({
       ) : (
         <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
       )}
+    </li>
+  );
+}
+
+/** Le bail lui-même, en PDF produit à la demande : toujours en tête de « Bail et documents ». */
+export function LeaseRow({ lease }: { lease: TenantLease }) {
+  const detail = [
+    `Box ${lease.unit.reference}`,
+    lease.signedAt ? `Signé le ${formatDate(lease.signedAt)}` : 'À signer',
+    'PDF',
+  ].join(' · ');
+  return (
+    <li>
+      <a
+        href={fileUrl(`/tenant/leases/${lease.id}/pdf`)}
+        download
+        className="flex items-center gap-3 border-b py-3 last:border-b-0 hover:bg-muted/40"
+      >
+        <FileText className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[14px] leading-5 font-semibold">Bail de location</span>
+          <span className="truncate text-[12px] leading-4 text-muted-foreground">{detail}</span>
+        </span>
+        <Download className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+        <span className="sr-only">Télécharger</span>
+      </a>
     </li>
   );
 }

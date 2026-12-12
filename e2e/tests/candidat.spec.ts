@@ -93,6 +93,11 @@ test('un candidat demande un box, le propriétaire accepte, le candidat signe so
     await page.getByRole('link', { name: 'Lire et signer le bail' }).click();
     await expect(page.getByRole('heading', { name: 'Votre bail' })).toBeVisible();
     await expect(page.getByText('Bail de location · Box B01')).toBeVisible();
+    const [pdf] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: 'Télécharger le bail en PDF' }).click(),
+    ]);
+    expect(pdf.suggestedFilename()).toMatch(/^bail-b01-.+\.pdf$/);
     await page.getByLabel('Nom et prénom').fill('Lucas Moreau');
     await page.getByLabel('J’ai lu le bail et j’en accepte les conditions.').check();
     await page.getByRole('button', { name: 'Signer le bail' }).click();

@@ -1,13 +1,21 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type CandidateApplication, type LeaseSignInput, leaseSignSchema } from '@loumybox/shared';
+import {
+  type CandidateApplication,
+  LEASE_CLAUSES,
+  LEASE_NOTICE,
+  LEASE_OPEN_DURATION,
+  type LeaseSignInput,
+  leaseSignSchema,
+} from '@loumybox/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { FormField } from '@/components/app/form-field';
+import { LeasePdfLink } from '@/components/leases/lease-pdf-link';
 import { FormAlert } from '@/components/onboarding/step-parts';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
@@ -65,14 +73,14 @@ function LeaseText({ application: a, lease }: { application: CandidateApplicatio
   const rows: [string, string][] = [
     ['Box', [a.unit.reference, area, a.unit.site.name].filter(Boolean).join(' · ')],
     ['Adresse', a.unit.site.address],
-    ['Durée', 'Au mois, renouvelable'],
+    ['Durée', LEASE_OPEN_DURATION],
     ['Entrée', calendarDay(lease.startDate)],
     [
       'Loyer',
       `${formatCents(lease.monthlyRentCents)} par mois, payable le ${lease.paymentDay === 1 ? '1er' : lease.paymentDay}`,
     ],
     ['Dépôt de garantie', formatCents(lease.depositCents)],
-    ['Préavis', 'Un mois'],
+    ['Préavis', LEASE_NOTICE],
     ['Paiement', PAYMENT_PREFERENCES[a.paymentPreference]],
     ['Référence', lease.paymentReference],
   ];
@@ -98,17 +106,11 @@ function LeaseText({ application: a, lease }: { application: CandidateApplicatio
         ))}
       </dl>
       <div className="flex flex-col gap-2 text-[13px] leading-5 text-muted-foreground">
-        <p>
-          Le locataire utilise le box pour y entreposer des biens personnels ou professionnels, à
-          l’exclusion de toute matière dangereuse, inflammable ou illicite, et de toute occupation
-          comme logement.
-        </p>
-        <p>
-          Le loyer est payé d’avance chaque mois. Le dépôt de garantie est rendu dans le mois qui
-          suit la remise des clés ou du code, déduction faite des sommes dues. Chaque partie peut
-          mettre fin au bail avec un préavis d’un mois.
-        </p>
+        {LEASE_CLAUSES.map((clause) => (
+          <p key={clause}>{clause}</p>
+        ))}
       </div>
+      <LeasePdfLink path={`/tenant/leases/${lease.id}/pdf`} />
     </section>
   );
 }
@@ -256,8 +258,9 @@ function Signed({ application: a, lease }: { application: CandidateApplication; 
         </section>
         <p className="flex items-start gap-3 rounded-xl bg-sand-soft p-4 text-[13px] leading-5">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Votre code d’accès au box apparaît dans votre espace dès que {owner} a marqué {received}{' '}
-          comme reçu.
+          Votre code d’accès au box vous est envoyé par email, et apparaît dans votre espace, dès
+          que
+          {owner} a marqué {received} comme reçu.
         </p>
         <Button asChild>
           <Link href="/espace">Accéder à mon espace</Link>

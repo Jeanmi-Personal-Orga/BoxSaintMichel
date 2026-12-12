@@ -4,6 +4,7 @@
  *
  *   docker compose exec -w /app/apps/api api npm run emails:apercu [-- adresse@exemple.fr]
  */
+import { accessCodeEmail } from '../src/emails/access-code.ts';
 import { createSmtpMailer, type MailMessage } from '../src/emails/mailer.ts';
 import { invitationEmail } from '../src/emails/invitation.ts';
 import { passwordResetEmail } from '../src/emails/password.ts';
@@ -134,6 +135,19 @@ const messages: MailMessage[] = [
     link: `${web}/invitation-locataire/exemple`,
   }),
   receiptEmail({ to, data: receipt, pdf: await renderReceipt(receipt) }),
+  ...[false, true].map((changed) =>
+    accessCodeEmail({
+      to,
+      companyName: 'ABCSCI',
+      firstName: 'Sophie',
+      unitReference: 'A07',
+      siteName: 'Les Box du Moulin',
+      siteAddress: '12 rue du Moulin, 35000 Rennes',
+      code: '2580#',
+      changed,
+      link: `${web}/espace`,
+    }),
+  ),
   late(1),
   late(2),
   late(3),

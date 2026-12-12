@@ -8,6 +8,8 @@ import {
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { decrypt, encrypt } from '../crypto.ts';
+import type { Mailer } from '../emails/mailer.ts';
+import { sendAccessCodeIfDue } from '../leases/access-code.ts';
 import { AppError, isUniqueViolation, notFound, parse } from '../errors.ts';
 import { visibleTo } from '../files/documents.ts';
 import { purgeLeases } from '../leases/purge.ts';
@@ -83,7 +85,10 @@ async function unitCounts(prisma: PrismaClient, siteIds: string[]) {
   return counts;
 }
 
-export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app, { prisma }) => {
+export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mailer }> = async (
+  app,
+  { prisma, mailer },
+) => {
   // L'import reçoit le fichier tel quel (Excel .xlsx ou CSV), 2 Mo au plus.
   app.addContentTypeParser(
     [XLSX_TYPE, ...CSV_TYPES],
@@ -335,6 +340,23 @@ export const siteRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (a
           },
           select: unitSelect,
         });
+        const previous = current.accessCodeEncrypted && decrypt(current.accessCodeEncrypted);
+        if (accessCode && accessCode !== previous) {
+          // Nouveau code : le locataire du bail en cours le reçoit, s'il a déjà payé (W14).
+          // Le code est enregistré : un échec de l'email ne l'annule pas.
+          const lease = await prisma.lease.findFirst({
+            where: { unitId: current.id, status: 'ACTIVE' },
+            select: { id: true },
+          });
+          if (lease) {
+            const log = (error: unknown) =>
+              request.log.error({ err: error, leaseId: lease.id }, "code d'accès non envoyé");
+            await sendAccessCodeIfDue(prisma, mailer, lease.id, {
+              codeChanged: true,
+              onFilingError: log,
+            }).catch(log);
+          }
+        }
         return toUnit(unit);
       } catch (error) {
         if (isUniqueViolation(error)) throw referenceTaken(input.reference ?? current.reference);

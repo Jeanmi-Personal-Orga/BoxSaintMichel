@@ -208,8 +208,8 @@ export function UnitFormSheet({
             autoComplete="off"
             hint={
               unit.hasAccessCode
-                ? 'Un code est déjà enregistré. Laissez vide pour le garder.'
-                : 'Facultatif. Il est enregistré chiffré.'
+                ? 'Un code est déjà enregistré. Laissez vide pour le garder. Un nouveau code est envoyé par email au locataire.'
+                : 'Facultatif. Il est enregistré chiffré, et envoyé par email au locataire dès son premier paiement.'
             }
             error={e.accessCode?.message}
             {...register('accessCode')}

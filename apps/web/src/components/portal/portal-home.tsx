@@ -7,6 +7,7 @@ import { ErrorState, LoadingBlock } from '@/components/app/states';
 import {
   AccessCodeCard,
   DocumentRow,
+  LeaseRow,
   MyBoxesCard,
   NextPaymentCard,
   OwnerCard,
@@ -82,13 +83,10 @@ export function PortalHome({ leases, firstName }: { leases: TenantLease[]; first
               <ErrorState error={documents.error} onRetry={() => void documents.refetch()} />
             ) : !documents.data ? (
               <LoadingBlock lines={2} />
-            ) : leaseDocuments.length === 0 ? (
-              <p className="text-[13px] leading-5 text-muted-foreground">
-                Le bail signé apparaîtra ici dès que le propriétaire l’aura déposé.
-              </p>
             ) : (
               <ul className="flex flex-col">
-                {leaseDocuments.slice(0, 4).map((d) => (
+                <LeaseRow lease={lease} />
+                {leaseDocuments.slice(0, 3).map((d) => (
                   <DocumentRow key={d.id} document={d} />
                 ))}
               </ul>

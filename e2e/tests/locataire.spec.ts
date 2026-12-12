@@ -5,7 +5,8 @@ type Payment = { id: string; amountDueCents: number };
 
 /**
  * Parcours du locataire : le propriétaire l'invite depuis sa fiche, il crée son accès depuis
- * l'email, retrouve son code d'accès, ses paiements et sa quittance.
+ * l'email, reçoit son code d'accès par email, retrouve son box, son bail, ses paiements et sa
+ * quittance.
  */
 test('un locataire invité crée son accès et retrouve son box, ses paiements et sa quittance', async ({
   page,
@@ -43,6 +44,11 @@ test('un locataire invité crée son accès et retrouve son box, ses paiements e
     accessCode: '4719',
   });
 
+  await test.step('le code d’accès lui est envoyé par email', async () => {
+    const message = await lastEmail(email, /Votre code d'accès/);
+    expect(message.Text).toContain("Code d'accès : 4719");
+  });
+
   await test.step('le propriétaire l’invite depuis sa fiche', async () => {
     const context = await browser.newContext();
     const ownerPage = await context.newPage();
@@ -72,9 +78,15 @@ test('un locataire invité crée son accès et retrouve son box, ses paiements e
     await expect(page).toHaveURL(/\/espace$/);
   });
 
-  await test.step('son box, ses paiements et sa quittance', async () => {
+  await test.step('son box, son bail, ses paiements et sa quittance', async () => {
     await expect(page.getByText('Code d’accès')).toBeVisible();
     await expect(page.getByText('4719')).toBeVisible();
+
+    const [lease] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: /Bail de location/ }).click(),
+    ]);
+    expect(lease.suggestedFilename()).toMatch(/^bail-.+\.pdf$/);
 
     await page.getByRole('link', { name: 'Paiements', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Paiements' })).toBeVisible();

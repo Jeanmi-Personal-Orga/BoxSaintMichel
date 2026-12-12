@@ -9,6 +9,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { openApplication } from '../applications/lifecycle.ts';
 import { parisToday } from '../dates.ts';
 import { AppError, isUniqueViolation, notFound, parse } from '../errors.ts';
+import { leaseDocSelect, sendLeasePdf } from '../leases/document.ts';
 import { closeLease, firstPayments, lockUnit, syncUnitStatus, toDay } from '../leases/lifecycle.ts';
 import { newPaymentReference } from '../leases/reference.ts';
 
@@ -185,6 +186,21 @@ export const leaseRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (
     async (request) => {
       const { leaseId } = request.params as LeaseParams;
       return withPayments(request.membership.companyId, leaseId);
+    },
+  );
+
+  /** Le bail en PDF, tel qu'il est en base (brouillon, en cours ou terminé). */
+  app.get(
+    '/companies/:companyId/leases/:leaseId/pdf',
+    { config: { access: READ } },
+    async (request, reply) => {
+      const { leaseId } = request.params as LeaseParams;
+      const lease = await prisma.lease.findFirst({
+        where: { id: leaseId, unit: { site: { companyId: request.membership.companyId } } },
+        select: leaseDocSelect,
+      });
+      if (!lease) throw notFound('Bail introuvable.');
+      return sendLeasePdf(reply, lease);
     },
   );
 

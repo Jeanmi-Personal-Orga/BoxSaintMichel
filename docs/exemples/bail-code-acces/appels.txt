@@ -1,0 +1,67 @@
+# Relevé le 12 décembre 2026 sur la démo (npm run db:seed), compte cfvsci@demo.loumybox.fr.
+# Bail de Yanis Benali sur le box B19 (Box Saint-Michel), brouillon au départ.
+
+# Bail à signer, en PDF
+GET /companies/:companyId/leases/:leaseId/pdf
+→ HTTP 200
+content-type: application/pdf
+content-disposition: attachment; filename="bail-b19-box-saint-michel.pdf"
+(fichier : bail-B19-a-signer.pdf)
+
+# Activation : dépôt et premier loyer dus
+POST /companies/:companyId/leases/:leaseId/activate
+→ HTTP 200
+{ "status": "ACTIVE", "payments": [
+  { "kind": "DEPOSIT", "amountDueCents": 6500, "status": "PENDING" },
+  { "kind": "RENT", "amountDueCents": 6500, "status": "PENDING" } ] }
+
+# Code saisi avant tout paiement : aucun email
+PATCH /companies/:companyId/units/:unitId
+{ "accessCode": "1946" }
+→ HTTP 200 { "reference": "B19", "hasAccessCode": true }
+Emails « code d'accès » dans Mailpit : 0
+
+# Dépôt reçu : premier paiement, le code part
+POST /companies/:companyId/payments/:depositId/confirm
+{ "amountCents": 6500, "paidAt": "2026-12-12", "method": "CHECK" }
+→ HTTP 200 { "kind": "DEPOSIT", "status": "PAID", "amountPaidCents": 6500 }
+Emails « code d'accès » dans Mailpit : 1  (« Votre code d'accès – box B19 », email-code-acces.eml)
+
+# Loyer reçu : rien de plus
+POST /companies/:companyId/payments/:rentId/confirm
+{ "amountCents": 6500, "paidAt": "2026-12-12", "method": "CHECK" }
+→ HTTP 200 { "kind": "RENT", "status": "PAID", "amountPaidCents": 6500 }
+Emails « code d'accès » dans Mailpit : 1
+
+# Code changé : « Nouveau code d'accès »
+PATCH /companies/:companyId/units/:unitId
+{ "accessCode": "7302" }
+→ HTTP 200 { "reference": "B19", "hasAccessCode": true }
+Emails « code d'accès » dans Mailpit : 2  (« Nouveau code d'accès – box B19 », email-nouveau-code.eml)
+
+# Ordre d'arrivée dans Mailpit
+Reçu de dépôt de garantie – box B19
+Votre code d'accès – box B19
+Quittance de loyer – janvier 2027 – box B19
+Nouveau code d'accès – box B19
+
+# Copie rangée dans « Documents et emails » : le code est masqué
+GET /companies/:companyId/emails/:emailId   (« Votre code d'accès – box B19 »)
+bodyText :
+  Bonjour Yanis,
+
+  CFVSCI a bien reçu votre premier paiement. Votre box B19 vous attend : Box Saint-Michel, 3 avenue Saint-Michel.
+
+  Code d'accès : ••••
+
+  Gardez-le pour vous. Il reste aussi dans votre espace locataire, avec votre bail et vos quittances.
+
+  Ouvrir mon espace : http://localhost:3000/espace
+
+# Bail en cours, en PDF (après activation)
+GET /companies/:companyId/leases/:leaseId/pdf
+→ HTTP 200   (fichier : bail-B19-en-cours.pdf)
+
+# Côté locataire : Sophie Bernard télécharge son bail (box A07)
+GET /tenant/leases/:leaseId/pdf
+→ HTTP 200   (fichier : bail-A07-locataire.pdf)
