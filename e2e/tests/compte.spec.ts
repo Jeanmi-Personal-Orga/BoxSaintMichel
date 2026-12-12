@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ownerWithSite, PASSWORD, signIn } from './outils.ts';
+import { lastEmail, ownerWithSite, PASSWORD, signIn, uniqueEmail } from './outils.ts';
 
 // Paramètres du propriétaire (maquette « Web / Navigation / 04 ») : nom, téléphone, mot de passe,
 // apparence.
@@ -59,4 +59,44 @@ test('le propriétaire modifie son nom, son téléphone et son mot de passe', as
   await page.getByRole('main').getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/connexion/);
   await signIn(page, owner.email, 'nouveau2026');
+});
+
+// Changer d'adresse email (W20) : la nouvelle ne remplace l'ancienne qu'une fois le lien ouvert,
+// et l'ancienne adresse est prévenue.
+test('le propriétaire change son adresse email en la confirmant', async ({ page }) => {
+  const owner = await ownerWithSite();
+  const newEmail = uniqueEmail('nouvelle-adresse');
+  await signIn(page, owner.email);
+  await page.goto(`/gestion/${owner.company.id}/compte`);
+  const account = page.getByRole('main');
+
+  await page.getByRole('button', { name: 'Modifier l’adresse email' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Modifier l’adresse email' });
+  await dialog.getByLabel('Nouvelle adresse email').fill(newEmail);
+  await dialog.getByLabel('Mot de passe actuel').fill(PASSWORD);
+  await dialog.getByRole('button', { name: 'Envoyer le lien' }).click();
+  await expect(dialog).toBeHidden();
+  // En attente : l'adresse actuelle reste, la nouvelle est annoncée.
+  await expect(account.getByText(owner.email)).toBeVisible();
+  await expect(account.getByText(`${newEmail} en attente`, { exact: false })).toBeVisible();
+
+  const confirm = await lastEmail(newEmail, /Confirmez votre nouvelle adresse/);
+  const link = /https?:\/\/\S+\/email\/[\w-]+/.exec(confirm.Text)![0];
+  await page.goto(new URL(link).pathname);
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    `votre compte utilise maintenant ${newEmail}`,
+  );
+
+  // La session continue ; l'ancienne adresse a reçu l'avis avec le lien d'annulation.
+  await page.goto(`/gestion/${owner.company.id}/compte`);
+  await expect(account.getByText(newEmail)).toBeVisible();
+  await expect(account.getByText('en attente', { exact: false })).toBeHidden();
+  const notice = await lastEmail(owner.email, /Votre adresse email Loumybox a changé/);
+  expect(notice.Text).toContain(newEmail);
+
+  // Connexion avec la nouvelle adresse seulement.
+  await page.getByRole('main').getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
+  await signIn(page, newEmail);
 });

@@ -89,6 +89,31 @@ export const passwordChangeSchema = z
   });
 export type PasswordChangeInput = z.infer<typeof passwordChangeSchema>;
 
+/**
+ * Nouvelle adresse email (`POST /me/email`, W20), avec le mot de passe actuel. Elle ne remplace
+ * l'ancienne qu'une fois le lien envoyé à la nouvelle ouvert (`POST /auth/email/confirm`).
+ */
+export const emailChangeSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: z.string().min(1, { error: 'Indiquez votre mot de passe actuel.' }).max(128),
+});
+export type EmailChangeInput = z.input<typeof emailChangeSchema>;
+
+export const emailConfirmSchema = z.object({ token: z.string().min(1).max(200) });
+export type EmailConfirmInput = z.infer<typeof emailConfirmSchema>;
+
+/** Durée du lien de confirmation d'une nouvelle adresse email (W20). */
+export const EMAIL_CHANGE_TTL_HOURS = 24;
+/** Durée du lien qui annule un changement d'adresse, envoyé à l'ancienne (W20). */
+export const EMAIL_REVERT_TTL_DAYS = 7;
+
+/** Réponse de `POST /auth/email/confirm`. */
+export type EmailConfirmResult = {
+  email: string;
+  /** Lien d'annulation : l'ancienne adresse est remise et toutes les sessions sont fermées. */
+  reverted: boolean;
+};
+
 /** Réponse de `GET /me` : profil et sociétés, avec le rôle dans chacune. */
 export type MeCompany = {
   id: string;
@@ -103,6 +128,8 @@ export type Me = {
   firstName: string;
   lastName: string;
   phone: string | null;
+  /** Nouvelle adresse demandée, en attente de confirmation (W20) ; null sinon. */
+  pendingEmail: string | null;
   companies: MeCompany[];
   isTenant: boolean;
 };

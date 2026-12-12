@@ -3,7 +3,13 @@
 import { ROLE_LABELS } from '@loumybox/shared';
 import type { ReactNode } from 'react';
 import { AppearanceCard } from '@/components/account/appearance-card';
-import { NameDialog, PasswordDialog, PhoneDialog } from '@/components/account/edit-dialogs';
+import {
+  EmailDialog,
+  NameDialog,
+  PasswordDialog,
+  PendingEmail,
+  PhoneDialog,
+} from '@/components/account/edit-dialogs';
 import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,7 +39,10 @@ export default function AccountPage() {
               >
                 {me.firstName} {me.lastName}
               </Row>
-              <Row label="Email">{me.email}</Row>
+              <Row label="Email" action={<EmailDialog email={me.email} />}>
+                {me.email}
+                {me.pendingEmail ? <PendingEmail pendingEmail={me.pendingEmail} /> : null}
+              </Row>
               <Row label="Téléphone" action={<PhoneDialog phone={me.phone} />}>
                 {me.phone ?? <span className="text-muted-foreground">Non renseigné</span>}
               </Row>

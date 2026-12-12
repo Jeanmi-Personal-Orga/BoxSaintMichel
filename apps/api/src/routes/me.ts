@@ -23,13 +23,21 @@ export const meRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app
           orderBy: { company: { name: 'asc' } },
         },
         _count: { select: { tenantProfiles: true } },
+        // Nouvelle adresse en attente de confirmation (W20).
+        emailChanges: {
+          where: { usedAt: null, revert: false, expiresAt: { gt: new Date() } },
+          select: { newEmail: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
       },
     });
     // Compte supprimé alors que son jeton d'accès court encore.
     if (!user) throw unauthorized();
-    const { memberships, _count, ...profile } = user;
+    const { memberships, _count, emailChanges, ...profile } = user;
     return {
       ...profile,
+      pendingEmail: emailChanges[0]?.newEmail ?? null,
       companies: memberships.map((m) => ({ ...m.company, role: m.role })),
       isTenant: _count.tenantProfiles > 0,
     };

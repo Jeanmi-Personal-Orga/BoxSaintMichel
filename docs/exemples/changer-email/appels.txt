@@ -1,0 +1,77 @@
+# W20 — Changer son adresse email : vrais appels (compte d'essai Claire Exemple, supprimé ensuite)
+
+$ POST /me/email  {"newEmail":"claire.nouvelle@exemple.test","currentPassword":"faux"}  → 400
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Mot de passe actuel incorrect.",
+    "details": [
+      {
+        "path": "currentPassword",
+        "message": "Mot de passe actuel incorrect."
+      }
+    ]
+  }
+}
+
+$ POST /me/email  {"newEmail":"cfvsci@demo.loumybox.fr", ...}  → 409 (adresse d'un autre compte)
+{
+  "error": {
+    "code": "EMAIL_TAKEN",
+    "message": "Un compte existe déjà avec cette adresse email.",
+    "details": [
+      {
+        "path": "newEmail",
+        "message": "Un compte existe déjà avec cette adresse email."
+      }
+    ]
+  }
+}
+
+$ POST /me/email  {"newEmail":" Claire.Nouvelle@Exemple.test ","currentPassword":"exemple2026"}  → 202
+{
+  "pendingEmail": "claire.nouvelle@exemple.test"
+}
+
+$ GET /me  (extrait : l'adresse ne change pas encore)
+{
+  "email": "claire.exemple@exemple.test",
+  "pendingEmail": "claire.nouvelle@exemple.test"
+}
+
+$ POST /auth/login avec claire.nouvelle@exemple.test  → 401 (pas encore confirmée)
+
+(email reçu à claire.nouvelle@exemple.test : 1-confirmation-nouvelle-adresse.eml ; lien ouvert, puis « Confirmer »)
+
+$ POST /auth/email/confirm  {"token":"<jeton>"}  → 200 (sans session : le lien peut être ouvert sur un autre appareil)
+{
+  "email": "claire.nouvelle@exemple.test",
+  "reverted": false
+}
+
+$ POST /auth/email/confirm  {"token":"<le même jeton>"}  → 400 (usage unique)
+{
+  "error": {
+    "code": "EMAIL_LINK_INVALID",
+    "message": "Ce lien n'est plus valable. Refaites la demande depuis les paramètres de votre compte."
+  }
+}
+
+$ GET /me  (même session, extrait)
+{
+  "email": "claire.nouvelle@exemple.test",
+  "pendingEmail": null
+}
+
+$ POST /auth/login avec claire.exemple@exemple.test → 401 ; avec claire.nouvelle@exemple.test → 200
+
+(email reçu à l'ancienne adresse claire.exemple@exemple.test : 2-avis-ancienne-adresse.eml, avec le lien d'annulation)
+
+$ POST /auth/email/confirm  {"token":"<jeton du lien d annulation>"}  → 200
+{
+  "email": "claire.exemple@exemple.test",
+  "reverted": true
+}
+
+$ POST /auth/refresh avec une session ouverte sous claire.nouvelle@exemple.test → 401 (toutes les sessions sont fermées)
+$ POST /auth/login avec claire.exemple@exemple.test → 200

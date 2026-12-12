@@ -1,6 +1,11 @@
 'use client';
 
-import type { PasswordChangeInput, ProfileInput } from '@loumybox/shared';
+import {
+  EMAIL_CHANGE_TTL_HOURS,
+  type EmailChangeInput,
+  type PasswordChangeInput,
+  type ProfileInput,
+} from '@loumybox/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
@@ -25,6 +30,7 @@ type Errors = Record<string, string | undefined>;
 /** Lien « Modifier » d'une ligne de la carte « Mon compte », qui ouvre son formulaire. */
 function EditDialog({
   label,
+  triggerClassName,
   title,
   description,
   submitLabel = 'Enregistrer',
@@ -37,6 +43,7 @@ function EditDialog({
   children,
 }: {
   label: string;
+  triggerClassName?: string;
   title: string;
   description?: string;
   submitLabel?: string;
@@ -52,7 +59,11 @@ function EditDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="link" className="h-auto p-0 font-semibold" aria-label={title}>
+        <Button
+          variant="link"
+          className={triggerClassName ?? 'h-auto p-0 font-semibold'}
+          aria-label={title}
+        >
           {label}
         </Button>
       </DialogTrigger>
@@ -255,5 +266,112 @@ export function PasswordDialog() {
         error={errors.newPassword}
       />
     </EditDialog>
+  );
+}
+
+/**
+ * Nouvelle adresse email (W20) : un lien part à la nouvelle adresse ; elle ne remplace l'actuelle
+ * qu'une fois ce lien ouvert.
+ */
+export function EmailDialog({
+  email,
+  label = 'Modifier',
+  triggerClassName,
+}: {
+  email: string;
+  label?: string;
+  triggerClassName?: string;
+}) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState<EmailChangeInput>({ newEmail: '', currentPassword: '' });
+  const [errors, setErrors] = useState<Errors>({});
+  const [general, setGeneral] = useState<string | null>(null);
+  const change = useMutation({
+    mutationFn: () => api<{ pendingEmail: string }>('/me/email', { method: 'POST', body: input }),
+    onMutate: () => {
+      setErrors({});
+      setGeneral(null);
+    },
+    onSuccess: async ({ pendingEmail }) => {
+      await queryClient.invalidateQueries({ queryKey: ME_KEY });
+      toast.success(`Lien envoyé à ${pendingEmail}. Ouvrez-le pour confirmer la nouvelle adresse.`);
+      setOpen(false);
+    },
+    onError: (error) => {
+      const placed: Errors = {};
+      setGeneral(
+        applyApiError(error, (path, message) => {
+          placed[path] = message;
+          return true;
+        }),
+      );
+      setErrors(placed);
+    },
+  });
+  return (
+    <EditDialog
+      label={label}
+      triggerClassName={triggerClassName}
+      title="Modifier l’adresse email"
+      description={`Nous envoyons un lien à la nouvelle adresse. Elle ne remplace ${email} qu’une fois ce lien ouvert.`}
+      submitLabel="Envoyer le lien"
+      open={open}
+      onOpenChange={setOpen}
+      onOpen={() => {
+        setInput({ newEmail: '', currentPassword: '' });
+        setErrors({});
+        setGeneral(null);
+        change.reset();
+      }}
+      pending={change.isPending}
+      error={general}
+      onSubmit={() => change.mutate()}
+    >
+      <FormField
+        label="Nouvelle adresse email"
+        type="email"
+        autoComplete="email"
+        value={input.newEmail}
+        onChange={(e) => setInput({ ...input, newEmail: e.target.value })}
+        error={errors.newEmail}
+      />
+      <FormField
+        label="Mot de passe actuel"
+        type="password"
+        autoComplete="current-password"
+        hint="Pour vérifier que c’est bien vous."
+        value={input.currentPassword}
+        onChange={(e) => setInput({ ...input, currentPassword: e.target.value })}
+        error={errors.currentPassword}
+      />
+    </EditDialog>
+  );
+}
+
+/** « En attente de confirmation » sous l'adresse actuelle, avec « Annuler » (W20). */
+export function PendingEmail({ pendingEmail }: { pendingEmail: string }) {
+  const queryClient = useQueryClient();
+  const cancel = useMutation({
+    mutationFn: () => api('/me/email', { method: 'DELETE' }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ME_KEY });
+      toast.success('Changement d’adresse annulé.');
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  return (
+    <span className="mt-1 block text-[13px] leading-5 text-muted-foreground">
+      <span className="font-medium text-foreground">{pendingEmail}</span> en attente : ouvrez le
+      lien envoyé à cette adresse (valable {EMAIL_CHANGE_TTL_HOURS} h).{' '}
+      <Button
+        variant="link"
+        className="h-auto p-0 align-baseline text-[13px] font-semibold"
+        disabled={cancel.isPending}
+        onClick={() => cancel.mutate()}
+      >
+        Annuler
+      </Button>
+    </span>
   );
 }

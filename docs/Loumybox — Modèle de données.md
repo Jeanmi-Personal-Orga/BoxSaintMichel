@@ -554,6 +554,21 @@ model DocumentRequest {
 // Application  : documents Document[], documentRequests DocumentRequest[]
 // Document     : application Application? (applicationId), fulfilledRequest DocumentRequest? @relation("RequestFulfilment")
 
+// Changement d'adresse email (W20). Relation inverse dans User : emailChanges EmailChange[]
+model EmailChange {
+  id        String    @id @default(uuid())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  newEmail  String
+  revert    Boolean   @default(false) // lien d'annulation envoyé à l'ancienne adresse
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
 // Présentation du site (W19), champs à ajouter à model Site :
 //   accessDays     SiteAccessDays?
 //   accessOpensAt  String?        // « 07:00 » ; avec accessClosesAt, ou les deux vides (24h/24)
