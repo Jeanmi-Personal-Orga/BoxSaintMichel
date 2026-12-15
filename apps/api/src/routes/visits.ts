@@ -166,7 +166,7 @@ export const visitRoutes: FastifyPluginAsync<{ prisma: PrismaClient; mailer: Mai
   }
 
   const companyLink = (companyId: string, visitId: string) =>
-    `${config.webUrl}/gestion/${companyId}/demandes?onglet=visites&visite=${visitId}`;
+    `${config.appUrl}/gestion/${companyId}/demandes?onglet=visites&visite=${visitId}`;
 
   // ─── Réglages du site ──────────────────────────────────────────────────────
 

@@ -59,6 +59,10 @@ navigateur ──► Next.js (web :3000) ──► /api/proxy/… ──► API 
 
 L'application mobile appellera la même API directement, avec un jeton `Bearer`.
 
+## Deux domaines (W22)
+
+Une seule application `apps/web` sert `loumybox.fr` (site public et espace locataire) et `app.loumybox.fr` (espace de gestion, jamais indexé, derrière Cloudflare Access pendant la bêta). Le middleware range chaque page sur son domaine et redirige une page demandée au mauvais endroit (`src/lib/domains.ts`). Il ajoute aussi `X-Robots-Tag: noindex` sur `app.` et sert son `robots.txt`. Les cookies de session valent pour les deux domaines (`SESSION_COOKIE_DOMAIN`). Sans `PUBLIC_ORIGIN` ni `APP_ORIGIN`, le site garde un seul domaine. Détail et mise en place : `docs/exemples/domaines/README.md`.
+
 ## Tâches quotidiennes
 
 L'API lance elle-même ses tâches à l'heure de Paris (`src/jobs/scheduler.ts`), sans bibliothèque ni service externe. Elle crée les échéances, passe les loyers en retard, relance, expire les demandes, termine les baux, applique les durées RGPD et rappelle les visites. Le détail est dans `api.md`.
@@ -74,12 +78,12 @@ L'API lance elle-même ses tâches à l'heure de Paris (`src/jobs/scheduler.ts`)
 
 ## Environnements
 
-|           | Développement                                                                                                                | Production                                                    |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Lancement | `docker compose up` : db, api, web, mailpit, et minio (stockage S3 prévu pour les sauvegardes, pas encore utilisé par l'API) | Images Docker ARM64 déployées par Dokploy sur le Raspberry Pi |
-| Emails    | Mailpit, http://localhost:8025                                                                                               | Service SMTP choisi (ticket #5), avec SPF, DKIM et DMARC      |
-| Accès     | localhost                                                                                                                    | Tunnel Cloudflare, sans port ouvert                           |
-| Données   | `npm run db:seed` : démo des maquettes                                                                                       | Sauvegardes hors du site                                      |
+|           | Développement                                                                                                                | Production                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Lancement | `docker compose up` : db, api, web, mailpit, et minio (stockage S3 prévu pour les sauvegardes, pas encore utilisé par l'API) | Images Docker ARM64 déployées par Dokploy sur le Raspberry Pi                                |
+| Emails    | Mailpit, http://localhost:8025                                                                                               | Service SMTP choisi (ticket #5), avec SPF, DKIM et DMARC                                     |
+| Accès     | localhost                                                                                                                    | Tunnel Cloudflare, sans port ouvert ; `loumybox.fr` et `app.loumybox.fr` (Cloudflare Access) |
+| Données   | `npm run db:seed` : démo des maquettes                                                                                       | Sauvegardes hors du site                                                                     |
 
 ## Vérifications à chaque PR
 

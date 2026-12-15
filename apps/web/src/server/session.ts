@@ -25,6 +25,9 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax' as const,
   path: '/',
+  // Deux domaines (W22) : `loumybox.fr` partage la session avec `app.loumybox.fr`, pour qu'un
+  // propriétaire connecté sur le site public arrive connecté dans son espace.
+  ...(process.env.SESSION_COOKIE_DOMAIN ? { domain: process.env.SESSION_COOKIE_DOMAIN } : {}),
 };
 
 export function setSessionCookies(response: NextResponse, tokens: AuthTokens) {

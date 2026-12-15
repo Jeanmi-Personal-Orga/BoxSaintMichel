@@ -72,6 +72,11 @@ export const config = {
   filesDir: process.env.FILES_DIR ?? fileURLToPath(new URL('../data/files', import.meta.url)),
   /** Adresse du site, pour les liens envoyés par email. */
   webUrl: process.env.WEB_URL ?? 'http://localhost:3000',
+  /**
+   * Adresse de l'espace de gestion (app.loumybox.fr, W22), pour les liens qui y mènent. Par
+   * défaut la même que le site : un seul domaine.
+   */
+  appUrl: process.env.APP_URL ?? process.env.WEB_URL ?? 'http://localhost:3000',
   smtp: smtp(),
   /** Domaine des adresses dédiées des sociétés : « abcsci@loumybox.fr ». */
   inboundEmailDomain: process.env.INBOUND_EMAIL_DOMAIN ?? 'loumybox.fr',

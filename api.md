@@ -76,6 +76,7 @@ Les 116 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 
 | Méthode | Route                                              | Droits                  | Fichier            |
 | ------- | -------------------------------------------------- | ----------------------- | ------------------ |
+| GET     | `/public/sites`                                    | public                  | `routes/public.ts` |
 | GET     | `/public/sites/:publicSlug`                        | public                  | `routes/public.ts` |
 | GET     | `/public/sites/:publicSlug/photo`                  | public                  | `routes/public.ts` |
 | GET     | `/public/sites/:publicSlug/units`                  | public                  | `routes/public.ts` |

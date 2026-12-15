@@ -73,7 +73,7 @@ export const invitationRoutes: FastifyPluginAsync<{
           companyName: company.name,
           inviterName: `${inviter.firstName} ${inviter.lastName}`,
           role,
-          link: `${config.webUrl}/invitations/${token}`,
+          link: `${config.appUrl}/invitations/${token}`,
           validDays: config.invitationTtlDays,
         }),
       );

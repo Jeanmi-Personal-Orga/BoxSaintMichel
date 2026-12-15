@@ -1,0 +1,28 @@
+# Réponses réelles du serveur de développement lancé avec
+#   PUBLIC_ORIGIN=http://localhost:3100 APP_ORIGIN=http://app.localhost:3100
+# (curl -H "Host: …"), sans session. Colonnes : page, code HTTP, redirection, X-Robots-Tag.
+# localhost:3100 joue loumybox.fr, app.localhost:3100 joue app.loumybox.fr.
+
+--- loumybox.fr (site public)
+/                           200
+/robots.txt                 200
+/sitemap.xml                200
+/sites/box-saint-michel     200
+/connexion                  200
+/gestion                    307 http://localhost:3100/connexion?suite=%2Fgestion
+/gestion/abc                307 http://app.localhost:3100/gestion/abc
+/invitations/x              307 http://app.localhost:3100/invitations/x
+/espace                     307 http://localhost:3100/connexion?suite=%2Fespace
+
+--- app.loumybox.fr (espace de gestion)
+/                           307 http://app.localhost:3100/connexion   noindex, nofollow
+/robots.txt                 200    noindex, nofollow
+/sitemap.xml                404    noindex, nofollow
+/sites/box-saint-michel     307 http://localhost:3100/sites/box-saint-michel
+/connexion                  200    noindex, nofollow
+/gestion                    307 http://app.localhost:3100/connexion?suite=%2Fgestion   noindex, nofollow
+/gestion/abc                307 http://app.localhost:3100/connexion?suite=%2Fgestion%2Fabc   noindex, nofollow
+/espace/documents           307 http://localhost:3100/espace/documents
+
+--- www.loumybox.fr
+/sites/x                    307 http://localhost:3100/sites/x

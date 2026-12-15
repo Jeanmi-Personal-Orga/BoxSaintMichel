@@ -106,3 +106,22 @@ describe('critère W8 : dépôt d’une demande avec la date d’entrée souhait
     expect(plain.json()).toMatchObject({ desiredStartDate: null, usage: null });
   });
 });
+
+describe('critère W22 : plan du site de loumybox.fr', () => {
+  it('liste les sites publiés, sans session, et jamais un site non publié', async () => {
+    await prisma.site.create({
+      data: { companyId, name: 'Site privé', address: '1 rue X', publicSlug: `prive-${run}` },
+    });
+    const res = await req('GET', '/public/sites', null);
+    expect(res.statusCode).toBe(200);
+    const slugs = res.json().items.map((s: { publicSlug: string }) => s.publicSlug);
+    expect(slugs).toContain(slug);
+    expect(slugs).not.toContain(`prive-${run}`);
+    expect(Object.keys(res.json().items[0]).sort()).toEqual([
+      'address',
+      'name',
+      'publicSlug',
+      'updatedAt',
+    ]);
+  });
+});
