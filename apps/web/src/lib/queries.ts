@@ -174,12 +174,16 @@ export const usePayments = (companyId: string, query: Record<string, string> = {
  * Toutes les échéances d'un mois, pages enchaînées (un mois compte au plus quelques centaines
  * d'échéances) : les filtres par statut se font dans la page, les totaux sont ceux du mois.
  */
-export const useMonthPayments = (companyId: string, month: string) =>
+export const useMonthPayments = (companyId: string | null, month: string) =>
   useQuery({
-    queryKey: keys.payments(companyId, `month=${month}&all`),
+    // Sans société : « Toutes les sociétés » (W21), sous `['me']`, vidé à la déconnexion.
+    queryKey: companyId
+      ? keys.payments(companyId, `month=${month}&all`)
+      : (['me', 'payments', month] as const),
     queryFn: async ({ signal }) => {
+      const path = companyId ? `/companies/${companyId}/payments` : '/me/payments';
       const url = (cursor: string | null) =>
-        `/companies/${companyId}/payments?month=${month}&limit=200${cursor ? `&cursor=${cursor}` : ''}`;
+        `${path}?month=${month}&limit=200${cursor ? `&cursor=${cursor}` : ''}`;
       const first = await api<PaymentList>(url(null), { signal });
       const items = [...first.items];
       for (let cursor = first.nextCursor; cursor;) {
@@ -200,11 +204,17 @@ export const usePayment = (companyId: string, paymentId: string | null) =>
   });
 
 /** Tableau de bord ; `month` (AAAA-MM) ne change que le calendrier. */
-export const useDashboard = (companyId: string, month: string) =>
+export const useDashboard = (companyId: string | null, month: string) =>
   useQuery({
-    queryKey: keys.dashboard(companyId, month),
+    // Sans société : « Toutes les sociétés » (W21).
+    queryKey: companyId ? keys.dashboard(companyId, month) : (['me', 'dashboard', month] as const),
     queryFn: ({ signal }) =>
-      api<Dashboard>(`/companies/${companyId}/dashboard?month=${month}`, { signal }),
+      api<Dashboard>(
+        companyId
+          ? `/companies/${companyId}/dashboard?month=${month}`
+          : `/me/dashboard?month=${month}`,
+        { signal },
+      ),
     placeholderData: (previous) => previous,
   });
 

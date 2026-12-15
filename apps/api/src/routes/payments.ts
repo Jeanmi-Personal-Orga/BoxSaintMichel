@@ -100,7 +100,10 @@ const changed = () =>
   );
 
 /** Filtre commun au suivi et à l'export : mois de l'échéance, statut, site, locataire, bail. */
-function paymentFilter(companyId: string, query: PaymentListQuery): Prisma.PaymentWhereInput {
+function paymentFilter(
+  companyId: string | { in: string[] },
+  query: PaymentListQuery,
+): Prisma.PaymentWhereInput {
   return {
     lease: {
       unit: { site: { companyId, ...(query.siteId ? { id: query.siteId } : {}) } },
@@ -168,17 +171,32 @@ export const paymentRoutes: FastifyPluginAsync<{
     });
 
   /**
-   * Suivi des paiements : échéances filtrées (mois de l'échéance, statut, site, locataire,
-   * bail), par date d'échéance. Les totaux portent sur tout le filtre, pas sur la page.
+   * Échéances du filtre, par date d'échéance, et totaux de tout le filtre. Avec `companies`
+   * (vue « Toutes les sociétés », W21), chaque ligne porte sa société.
    */
-  app.get('/companies/:companyId/payments', { config: { access: READ } }, async (request) => {
-    const query = parse(paymentListQuerySchema, request.query);
-    const where = paymentFilter(request.membership.companyId, query);
-
+  async function listPayments(
+    where: Prisma.PaymentWhereInput,
+    query: ReturnType<typeof paymentListQuerySchema.parse>,
+    companies?: Map<string, string>,
+  ) {
     const [rows, groups] = await Promise.all([
       prisma.payment.findMany({
         where,
-        select: paymentSelect,
+        select: {
+          ...paymentSelect,
+          lease: {
+            select: {
+              ...paymentSelect.lease.select,
+              unit: {
+                select: {
+                  id: true,
+                  reference: true,
+                  site: { select: { id: true, name: true, companyId: true } },
+                },
+              },
+            },
+          },
+        },
         orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
         take: query.limit + 1,
         ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
@@ -213,8 +231,37 @@ export const paymentRoutes: FastifyPluginAsync<{
     }
 
     const more = rows.length > query.limit;
-    const items = (more ? rows.slice(0, query.limit) : rows).map(withLastReminder);
+    const items = (more ? rows.slice(0, query.limit) : rows).map((row) => {
+      const { companyId, ...site } = row.lease.unit.site;
+      const item = withLastReminder({
+        ...row,
+        lease: { ...row.lease, unit: { ...row.lease.unit, site } },
+      });
+      return companies
+        ? { ...item, company: { id: companyId, name: companies.get(companyId)! } }
+        : item;
+    });
     return { totals, items, nextCursor: more ? items.at(-1)!.id : null };
+  }
+
+  /**
+   * Suivi des paiements : échéances filtrées (mois de l'échéance, statut, site, locataire,
+   * bail), par date d'échéance. Les totaux portent sur tout le filtre, pas sur la page.
+   */
+  app.get('/companies/:companyId/payments', { config: { access: READ } }, async (request) => {
+    const query = parse(paymentListQuerySchema, request.query);
+    return listPayments(paymentFilter(request.membership.companyId, query), query);
+  });
+
+  /** « Toutes les sociétés » (W21) : le suivi sur chaque société de l'utilisateur. */
+  app.get('/me/payments', { config: { access: 'user' } }, async (request) => {
+    const query = parse(paymentListQuerySchema, request.query);
+    const memberships = await prisma.membership.findMany({
+      where: { userId: request.userId },
+      select: { company: { select: { id: true, name: true } } },
+    });
+    const companies = new Map(memberships.map((m) => [m.company.id, m.company.name]));
+    return listPayments(paymentFilter({ in: [...companies.keys()] }, query), query, companies);
   });
 
   /**

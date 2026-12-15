@@ -1,0 +1,66 @@
+{
+  "totals": {
+    "count": 29,
+    "dueCents": 230000,
+    "paidCents": 209500,
+    "remainingCents": 20500,
+    "lateCents": 5500,
+    "byStatus": {
+      "PENDING": 2,
+      "PARTIAL": 0,
+      "PAID": 26,
+      "LATE": 1
+    }
+  },
+  "items": [
+    {
+      "company": {
+        "id": "5595498e-0939-466a-923b-962e94e7dfad",
+        "name": "CFVSCI"
+      },
+      "tenant": "Emma Petit",
+      "box": "B04",
+      "site": "Box Saint-Michel",
+      "dueDate": "2026-12-05T00:00:00.000Z",
+      "amountDueCents": 9500,
+      "status": "PAID"
+    },
+    {
+      "company": {
+        "id": "3662b169-94f7-40ce-adaa-6af12776cd25",
+        "name": "ABCSCI"
+      },
+      "tenant": "Léa Fontaine",
+      "box": "A09",
+      "site": "Les Box du Moulin",
+      "dueDate": "2026-12-05T00:00:00.000Z",
+      "amountDueCents": 8500,
+      "status": "PAID"
+    },
+    {
+      "company": {
+        "id": "5595498e-0939-466a-923b-962e94e7dfad",
+        "name": "CFVSCI"
+      },
+      "tenant": "Olivier Marchal",
+      "box": "B23",
+      "site": "Box Saint-Michel",
+      "dueDate": "2026-12-05T00:00:00.000Z",
+      "amountDueCents": 14000,
+      "status": "PAID"
+    },
+    {
+      "company": {
+        "id": "3662b169-94f7-40ce-adaa-6af12776cd25",
+        "name": "ABCSCI"
+      },
+      "tenant": "Manon Lefebvre",
+      "box": "A04",
+      "site": "Les Box du Moulin",
+      "dueDate": "2026-12-05T00:00:00.000Z",
+      "amountDueCents": 7000,
+      "status": "PAID"
+    }
+  ],
+  "nextCursor": "14274410-e624-421c-90fa-97bff17406f7"
+}

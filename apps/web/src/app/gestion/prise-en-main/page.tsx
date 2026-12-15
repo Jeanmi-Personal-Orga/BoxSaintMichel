@@ -27,14 +27,18 @@ export default function OnboardingPage() {
  * Prise en main (W7) : société, premier site, box, associés. L'étape vient de l'API (ce qui
  * existe déjà) : on reprend là où l'on s'était arrêté, même après s'être déconnecté.
  * `?societe=<id>` désigne la société ; sans lui, celle du propriétaire qui reste à finir.
+ * `?nouvelle=1` commence une nouvelle société (page Sociétés).
  */
 function OnboardingFlow() {
   const router = useRouter();
   const params = useSearchParams();
   const queryClient = useQueryClient();
   const me = useMe();
+  // `?nouvelle=1` (« Ajouter une société », W21) : une nouvelle société, même si une autre reste à finir.
+  const fresh = params.get('nouvelle') === '1';
   const companyId =
-    params.get('societe') ?? (me.data ? (unfinishedCompany(me.data.companies)?.id ?? null) : null);
+    params.get('societe') ??
+    (me.data && !fresh ? (unfinishedCompany(me.data.companies)?.id ?? null) : null);
 
   const query = useQuery({
     queryKey: keys.onboarding(companyId ?? ''),
@@ -97,6 +101,10 @@ function OnboardingFlow() {
       view={view}
       resume={resume}
       onOpen={setOpened}
+      exitHref={(() => {
+        const ready = me.data.companies.find((c) => c.onboardedAt && c.id !== companyId);
+        return ready ? `/gestion/${ready.id}/societes` : undefined;
+      })()}
     >
       {view === 'COMPANY' || !state ? (
         <CompanyStep

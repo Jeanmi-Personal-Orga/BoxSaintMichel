@@ -19,6 +19,8 @@ export type DashboardTodo =
       /** Retards d'un même bail, regroupés : `id` et `dueDate` sont ceux du plus ancien. */
       kind: 'LATE_PAYMENT';
       id: string;
+      /** Société du bail : la vue « Toutes les sociétés » (W21) y mène. */
+      companyId: string;
       /** Nombre d'échéances en retard sur ce bail. */
       payments: number;
       tenant: Person;
@@ -33,6 +35,7 @@ export type DashboardTodo =
   | {
       kind: 'VISIT';
       id: string;
+      companyId: string;
       visitor: Omit<Person, 'id'>;
       unit: UnitRef | null;
       siteName: string;
@@ -41,6 +44,7 @@ export type DashboardTodo =
   | {
       kind: 'APPLICATION';
       id: string;
+      companyId: string;
       tenant: Person;
       unit: UnitRef & { areaM2: number | null; monthlyRentCents: number };
       siteName: string;
@@ -54,6 +58,7 @@ export type DashboardEvent =
   | {
       kind: 'VISIT';
       id: string;
+      companyId: string;
       date: string;
       startsAt: string;
       visitor: Omit<Person, 'id'>;
@@ -62,7 +67,14 @@ export type DashboardEvent =
       status: 'TO_CONFIRM' | 'CONFIRMED' | 'RESCHEDULED';
     }
   | { kind: 'DUE'; date: string; count: number; remainingCents: number }
-  | { kind: 'LEASE_END'; id: string; date: string; tenant: Person; unit: UnitRef };
+  | {
+      kind: 'LEASE_END';
+      id: string;
+      companyId: string;
+      date: string;
+      tenant: Person;
+      unit: UnitRef;
+    };
 
 export type CalendarKind = 'DUE' | 'VISIT' | 'REMINDER' | 'LEASE_END';
 
@@ -92,6 +104,8 @@ export type Dashboard = {
     /** Échéance à venir dans le mois. */
     upcoming: RentBucket;
   };
+  /** Vue « Toutes les sociétés » (`GET /me/dashboard`, W21) : les loyers du mois de chacune. */
+  companies?: { id: string; name: string; rents: Dashboard['rents'] }[];
   todo: DashboardTodo[];
   next7Days: DashboardEvent[];
   /** Mois affiché par le calendrier et ses jours marqués. */

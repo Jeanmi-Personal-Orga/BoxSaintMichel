@@ -110,7 +110,7 @@ export function Indicators({ data, base }: { data: Dashboard; base: string }) {
         detail={`${occupied} % d’occupation sur ${plural(units.sites, 'site', 'sites')}`}
       />
       <Kpi
-        href={`${base}/paiements?mois=${data.rentMonth}`}
+        href={`${base}/paiements?mois=${data.rentMonth}${allSuffix(data)}`}
         label={`Loyers de ${month}`}
         value={formatCents(rents.paidCents)}
         bar={
@@ -128,12 +128,21 @@ export function Indicators({ data, base }: { data: Dashboard; base: string }) {
   );
 }
 
+/** Vue « Toutes les sociétés » (W21) : les liens vers le suivi la gardent. */
+const allSuffix = (data: Dashboard) => (data.companies ? '&societes=toutes' : '');
+
 /** « Où en sont les loyers » : quatre lignes, chacune vers le suivi filtré. */
 export function RentsCard({ data, base }: { data: Dashboard; base: string }) {
-  const { rents, rentMonth } = data;
+  const { rentMonth } = data;
+  // Vue « Toutes les sociétés » (W21) : un onglet par société, comme la maquette.
+  const [tab, setTab] = useState('ALL');
+  const selected = data.companies?.find((c) => c.id === tab);
+  const rents = selected?.rents ?? data.rents;
   const month = formatMonth(`${rentMonth}-01T00:00:00.000Z`).split(' ')[0];
   const link = (statut?: string) =>
-    `${base}/paiements?mois=${rentMonth}${statut ? `&statut=${statut}` : ''}`;
+    selected
+      ? `/gestion/${selected.id}/paiements?mois=${rentMonth}${statut ? `&statut=${statut}` : ''}`
+      : `${base}/paiements?mois=${rentMonth}${statut ? `&statut=${statut}` : ''}${allSuffix(data)}`;
   const rows = [
     { label: 'Payé', bucket: rents.paid, color: 'bg-status-libre', statut: 'paye' },
     { label: 'En attente', bucket: rents.waiting, color: 'bg-status-attente', statut: 'attente' },
@@ -142,9 +151,23 @@ export function RentsCard({ data, base }: { data: Dashboard; base: string }) {
   ];
   return (
     <section className={cn(card, 'flex flex-col gap-5 p-5 md:p-6')} aria-labelledby="loyers">
-      <h2 id="loyers" className="text-[18px] leading-7 font-semibold">
-        Où en sont les loyers de {month}
-      </h2>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <h2 id="loyers" className="text-[18px] leading-7 font-semibold">
+          Où en sont les loyers de {month}
+        </h2>
+        {data.companies && data.companies.length > 1 ? (
+          <Pills
+            label="Société"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'ALL', label: 'Toutes les sociétés' },
+              ...data.companies.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+            className="self-start overflow-x-auto"
+          />
+        ) : null}
+      </div>
       {rents.expectedCents === 0 ? (
         <p className="text-muted-foreground">Aucun loyer attendu ce mois-ci.</p>
       ) : (
@@ -237,7 +260,7 @@ const VISIT_STATUS = {
   RESCHEDULED: 'autre créneau proposé',
 } as const;
 
-function TodoRow({ item, base }: { item: DashboardTodo; base: string }) {
+function TodoRow({ item }: { item: DashboardTodo }) {
   let who: { firstName: string; lastName: string };
   let title: string;
   let detail: string;
@@ -251,7 +274,7 @@ function TodoRow({ item, base }: { item: DashboardTodo; base: string }) {
     detail = `${formatCents(item.remainingCents)}${count} · ${expectedSince(item.method, item.daysLate)} · ${item.siteName}`;
     badge = { tone: 'impaye', label: `En retard · ${item.daysLate} j` };
     action = 'Relancer';
-    href = `${base}/paiements?mois=${monthOfDay(item.dueDate)}&paiement=${item.id}`;
+    href = `/gestion/${item.companyId}/paiements?mois=${monthOfDay(item.dueDate)}&paiement=${item.id}`;
   } else if (item.kind === 'APPLICATION') {
     who = item.tenant;
     title = `${fullName(item.tenant)} · Box ${item.unit.reference}`;
@@ -261,14 +284,14 @@ function TodoRow({ item, base }: { item: DashboardTodo; base: string }) {
       ? { tone: 'attente', label: 'Pièces à vérifier' }
       : { tone: 'attente', label: 'Nouvelle demande' };
     action = 'Examiner';
-    href = `${base}/demandes?demande=${item.id}`;
+    href = `/gestion/${item.companyId}/demandes?demande=${item.id}`;
   } else {
     who = item.visitor;
     title = `${fullName(item.visitor)}${item.unit ? ` · Box ${item.unit.reference}` : ''}`;
     detail = `Visite demandée ${dayTitle(item.startsAt.slice(0, 10)).toLowerCase()} à ${eventHour(item.startsAt)} · ${item.siteName}`;
     badge = { tone: 'attente', label: 'À confirmer' };
     action = 'Confirmer';
-    href = `${base}/demandes?onglet=visites&visite=${item.id}`;
+    href = `/gestion/${item.companyId}/demandes?onglet=visites&visite=${item.id}`;
   }
   const body = (
     <>
@@ -316,7 +339,7 @@ function TodoRow({ item, base }: { item: DashboardTodo; base: string }) {
 }
 
 /** « À traiter », du plus urgent au moins urgent. */
-export function TodoCard({ data, base }: { data: Dashboard; base: string }) {
+export function TodoCard({ data }: { data: Dashboard }) {
   const [tab, setTab] = useState<TodoTab>('ALL');
   const shown = data.todo.filter(
     (t) =>
@@ -356,7 +379,7 @@ export function TodoCard({ data, base }: { data: Dashboard; base: string }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {shown.map((t) => (
-            <TodoRow key={`${t.kind}-${t.id}`} item={t} base={base} />
+            <TodoRow key={`${t.kind}-${t.id}`} item={t} />
           ))}
         </ul>
       )}
@@ -566,7 +589,7 @@ export function NextDaysCard({ data, base }: { data: Dashboard; base: string }) 
           tag="VISIT"
           title={`Visite de ${fullName(e.visitor)}`}
           detail={`${eventHour(e.startsAt)} · ${where} · ${VISIT_STATUS[e.status]}`}
-          href={`${base}/demandes?onglet=visites&visite=${e.id}`}
+          href={`/gestion/${e.companyId}/demandes?onglet=visites&visite=${e.id}`}
         />
       );
     }
@@ -577,7 +600,7 @@ export function NextDaysCard({ data, base }: { data: Dashboard; base: string }) 
           tag="DUE"
           title={plural(e.count, 'loyer attendu', 'loyers attendus')}
           detail={`${formatCents(e.remainingCents)} à recevoir`}
-          href={`${base}/paiements?mois=${monthOfDay(e.date)}&statut=attente`}
+          href={`${base}/paiements?mois=${monthOfDay(e.date)}&statut=attente${allSuffix(data)}`}
         />
       );
     }
@@ -587,7 +610,7 @@ export function NextDaysCard({ data, base }: { data: Dashboard; base: string }) 
         tag="LEASE_END"
         title={`Fin du bail de ${fullName(e.tenant)}`}
         detail={`Box ${e.unit.reference} · le ${formatShortDate(`${e.date}T00:00:00.000Z`)}`}
-        href={`${base}/locataires/${e.tenant.id}`}
+        href={`/gestion/${e.companyId}/locataires/${e.tenant.id}`}
       />
     );
   };
@@ -610,7 +633,7 @@ export function NextDaysCard({ data, base }: { data: Dashboard; base: string }) 
                   tag="REMINDER"
                   title={`Relancer ${fullName(t.tenant)}`}
                   detail={`Box ${t.unit.reference} · ${formatCents(t.remainingCents)}${t.payments > 1 ? ` · ${t.payments} loyers` : ''} · ${expectedSince(t.method, t.daysLate)}`}
-                  href={`${base}/paiements?mois=${monthOfDay(t.dueDate)}&paiement=${t.id}`}
+                  href={`/gestion/${t.companyId}/paiements?mois=${monthOfDay(t.dueDate)}&paiement=${t.id}`}
                 />
               ),
           )}

@@ -14,7 +14,7 @@ import { formatCents, formatShortDate, monthTitle, parisMonth, shiftMonth } from
 import { fullName, PAYMENT_METHODS } from '@/lib/labels';
 import { remindedLabel, remindedRecently } from '@/lib/payments';
 import { useMonthPayments } from '@/lib/queries';
-import { canEdit, useCompany } from '@/lib/session';
+import { ALL_COMPANIES, canEdit, useAllCompanies, useCompany } from '@/lib/session';
 
 type Filter = 'ALL' | 'PAID' | 'WAITING' | 'LATE';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -58,14 +58,17 @@ function Indicator({ label, value, detail }: { label: string; value: string; det
 
 /** Suivi des paiements (maquette « Web / D / 02 ») : un mois, ses totaux et ses échéances. */
 export default function PaymentsPage() {
-  const { company } = useCompany();
-  const editable = canEdit(company);
+  const { me, company } = useCompany();
+  // « Toutes les sociétés » (W21) : chaque ligne porte sa société et ses droits.
+  const all = useAllCompanies();
+  const companyOf = (p: PaymentListItem) =>
+    me.companies.find((c) => c.id === (p.company?.id ?? company.id)) ?? company;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const asked = params.get('mois') ?? '';
   const month = MONTH.test(asked) ? asked : parisMonth();
-  const query = useMonthPayments(company.id, month);
+  const query = useMonthPayments(all ? null : company.id, month);
   const [filter, setFilter] = useState<Filter>(FROM_URL[params.get('statut') ?? ''] ?? 'ALL');
   const [openId, setOpenId] = useState<string | null>(params.get('paiement'));
 
@@ -77,7 +80,13 @@ export default function PaymentsPage() {
   ).size;
   const goTo = (m: string) => {
     setFilter('ALL');
-    router.replace(`${pathname}?mois=${m}`, { scroll: false });
+    router.replace(`${pathname}?mois=${m}${all ? `&${ALL_COMPANIES}` : ''}`, { scroll: false });
+  };
+  /** Une échéance d'une autre société s'ouvre dans le suivi de celle-ci. */
+  const open = (p: PaymentListItem) => {
+    const owner = p.company?.id ?? company.id;
+    if (owner === company.id) return setOpenId(p.id);
+    router.push(`/gestion/${owner}/paiements?mois=${month}&paiement=${p.id}`);
   };
 
   /** Action de la ligne (maquette : Relancer, Marquer comme reçu, Quittance). */
@@ -85,7 +94,7 @@ export default function PaymentsPage() {
     if (p.status === 'PAID') {
       return (
         <a
-          href={fileUrl(`/companies/${company.id}/payments/${p.id}/receipt`)}
+          href={fileUrl(`/companies/${companyOf(p).id}/payments/${p.id}/receipt`)}
           download
           onClick={(e) => e.stopPropagation()}
           className="text-[13px] leading-5 font-semibold text-primary underline-offset-4 hover:underline"
@@ -94,7 +103,8 @@ export default function PaymentsPage() {
         </a>
       );
     }
-    if (!editable) return <span className="text-[13px] font-semibold text-primary">Voir</span>;
+    if (!canEdit(companyOf(p)))
+      return <span className="text-[13px] font-semibold text-primary">Voir</span>;
     if (p.status === 'LATE' && remindedRecently(p)) {
       return (
         <span className="text-[13px] leading-5 text-muted-foreground">{remindedLabel(p)}</span>
@@ -138,11 +148,16 @@ export default function PaymentsPage() {
                 <ChevronRight className="size-[18px]" strokeWidth={1.5} aria-hidden />
               </button>
             </div>
-            <Button variant="outline" asChild>
-              <a href={fileUrl(`/companies/${company.id}/payments/export?month=${month}`)} download>
-                Exporter
-              </a>
-            </Button>
+            {all ? null : (
+              <Button variant="outline" asChild>
+                <a
+                  href={fileUrl(`/companies/${company.id}/payments/export?month=${month}`)}
+                  download
+                >
+                  Exporter
+                </a>
+              </Button>
+            )}
           </>
         }
       />
@@ -205,7 +220,7 @@ export default function PaymentsPage() {
                   <li key={p.id}>
                     <button
                       type="button"
-                      onClick={() => setOpenId(p.id)}
+                      onClick={() => open(p)}
                       className="flex w-full flex-col gap-3 rounded-card border bg-card p-4 text-left outline-none hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                       <span className="flex items-start justify-between gap-3">
@@ -213,6 +228,7 @@ export default function PaymentsPage() {
                           <span className="block font-semibold">{fullName(p.lease.tenant)}</span>
                           <span className="block text-[12px] leading-4 text-muted-foreground">
                             Box {p.lease.unit.reference} · {p.lease.unit.site.name}
+                            {p.company ? ` · ${p.company.name}` : ''}
                           </span>
                         </span>
                         <span className="tabular shrink-0 font-medium">
@@ -235,7 +251,12 @@ export default function PaymentsPage() {
                     <tr className="border-b text-[12px] leading-4 tracking-[0.06em] text-muted-foreground uppercase">
                       <th className="py-3 pr-4 font-medium">Locataire</th>
                       <th className="w-[200px] py-3 pr-4 font-medium">Box</th>
-                      <th className="w-[160px] py-3 pr-4 font-medium">Échéance</th>
+                      {/* « Toutes les sociétés » : la société à la place de l'échéance (maquette D / 02). */}
+                      {all ? (
+                        <th className="w-[140px] py-3 pr-4 font-medium">Société</th>
+                      ) : (
+                        <th className="w-[160px] py-3 pr-4 font-medium">Échéance</th>
+                      )}
                       <th className="w-[120px] py-3 pr-4 font-medium">Mode</th>
                       <th className="w-[90px] py-3 pr-4 text-right font-medium">Montant</th>
                       <th className="w-[150px] py-3 pr-4 font-medium">Statut</th>
@@ -246,7 +267,7 @@ export default function PaymentsPage() {
                     {shown.map((p) => (
                       <tr
                         key={p.id}
-                        onClick={() => setOpenId(p.id)}
+                        onClick={() => open(p)}
                         className="cursor-pointer border-b last:border-b-0 hover:bg-sand-soft/60"
                       >
                         <td className="py-3.5 pr-4">
@@ -255,7 +276,7 @@ export default function PaymentsPage() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setOpenId(p.id);
+                              open(p);
                             }}
                             className="text-left font-semibold outline-none focus-visible:underline"
                           >
@@ -268,14 +289,18 @@ export default function PaymentsPage() {
                             {p.lease.unit.site.name}
                           </span>
                         </td>
-                        <td className="py-3.5 pr-4">
-                          <span className="block">
-                            {p.kind === 'RENT' ? 'Loyer' : 'Dépôt de garantie'}
-                          </span>
-                          <span className="block text-[12px] leading-4 text-muted-foreground">
-                            dû le {formatShortDate(p.dueDate)}
-                          </span>
-                        </td>
+                        {all ? (
+                          <td className="py-3.5 pr-4">{p.company?.name}</td>
+                        ) : (
+                          <td className="py-3.5 pr-4">
+                            <span className="block">
+                              {p.kind === 'RENT' ? 'Loyer' : 'Dépôt de garantie'}
+                            </span>
+                            <span className="block text-[12px] leading-4 text-muted-foreground">
+                              dû le {formatShortDate(p.dueDate)}
+                            </span>
+                          </td>
+                        )}
                         <td className="py-3.5 pr-4">{modeOf(p)}</td>
                         <td className="tabular py-3.5 pr-4 text-right">
                           {formatCents(p.amountDueCents)}

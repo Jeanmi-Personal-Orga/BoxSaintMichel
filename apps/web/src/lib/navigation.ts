@@ -23,7 +23,7 @@ export const SECTIONS = [
   '/documents',
 ] as const;
 /** Pages de chaque société hors du menu : on les garde en changeant de société. */
-const OTHER_PAGES = ['/compte'] as const;
+const OTHER_PAGES = ['/compte', '/societes'] as const;
 export type Section = (typeof SECTIONS)[number] | (typeof OTHER_PAGES)[number];
 
 /** Pages rangées sous une rubrique sans en porter le nom : la fiche d'un box est dans « Sites et box ». */

@@ -44,6 +44,8 @@ export type PaymentListItem = Payment & {
   receiptNumber: string | null;
   /** Document de la quittance ou du reçu (type RECEIPT), s'il a été émis. */
   receiptDocumentId: string | null;
+  /** Vue « Toutes les sociétés » (`GET /me/payments`, W21) : la société de l'échéance. */
+  company?: { id: string; name: string };
   lease: {
     id: string;
     paymentReference: string;

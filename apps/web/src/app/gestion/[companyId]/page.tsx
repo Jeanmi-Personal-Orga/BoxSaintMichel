@@ -16,13 +16,17 @@ import { fileUrl } from '@/lib/api';
 import { headline } from '@/lib/dashboard';
 import { parisMonth } from '@/lib/format';
 import { useDashboard } from '@/lib/queries';
-import { canEdit, useCompany } from '@/lib/session';
+import { canEdit, useAllCompanies, useCompany } from '@/lib/session';
 
-/** Tableau de bord de la société (maquette « Web / D / 01 »). */
+/**
+ * Tableau de bord de la société (maquette « Web / D / 01 ») ; avec « Toutes les sociétés »
+ * (W21), celui de toutes, et la carte des loyers propose un onglet par société.
+ */
 export default function DashboardPage() {
   const { me, company } = useCompany();
+  const all = useAllCompanies();
   const [month, setMonth] = useState(parisMonth);
-  const query = useDashboard(company.id, month);
+  const query = useDashboard(all ? null : company.id, month);
   const data = query.data;
   const base = `/gestion/${company.id}`;
 
@@ -37,7 +41,7 @@ export default function DashboardPage() {
         }
         description={data ? headline(data) : undefined}
         action={
-          data ? (
+          data && !all ? (
             <>
               <Button variant="outline" asChild>
                 <a
@@ -56,7 +60,7 @@ export default function DashboardPage() {
           ) : undefined
         }
       />
-      {company.role === 'OWNER' && !company.onboardedAt ? (
+      {!all && company.role === 'OWNER' && !company.onboardedAt ? (
         <div className="flex flex-col gap-3 rounded-card border bg-sand-soft p-5 sm:flex-row sm:items-center sm:justify-between">
           <p>La prise en main de {company.name} n’est pas terminée.</p>
           <Button asChild>
@@ -75,7 +79,7 @@ export default function DashboardPage() {
           <div className="flex min-w-0 flex-col gap-6">
             <Indicators data={data} base={base} />
             <RentsCard data={data} base={base} />
-            <TodoCard data={data} base={base} />
+            <TodoCard data={data} />
           </div>
           <div className="flex min-w-0 flex-col gap-6">
             <CalendarCard data={data} month={month} onMonth={setMonth} />

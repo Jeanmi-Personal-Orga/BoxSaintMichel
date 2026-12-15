@@ -1,4 +1,4 @@
-import { companyCreateSchema, companyUpdateSchema } from '@loumybox/shared';
+import { companyCreateSchema, type CompanyOverview, companyUpdateSchema } from '@loumybox/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import { AppError, parse } from '../errors.ts';
@@ -21,6 +21,73 @@ export const companyRoutes: FastifyPluginAsync<{
   prisma: PrismaClient;
   storage: FileStorage;
 }> = async (app, { prisma, storage }) => {
+  /**
+   * Page « Sociétés » (W21) : chaque société de l'utilisateur, ses sites, ses box et ses membres.
+   * Les invitations en attente ne vont qu'au propriétaire, seul à pouvoir inviter.
+   */
+  app.get('/me/companies', { config: { access: 'user' } }, async (request) => {
+    const memberships = await prisma.membership.findMany({
+      where: { userId: request.userId },
+      orderBy: { company: { name: 'asc' } },
+      select: {
+        role: true,
+        company: {
+          select: {
+            id: true,
+            name: true,
+            inboundEmail: true,
+            address: true,
+            sites: { select: { id: true, name: true }, orderBy: { name: 'asc' } },
+            memberships: {
+              where: { userId: { not: request.userId } },
+              select: {
+                id: true,
+                role: true,
+                user: { select: { firstName: true, lastName: true } },
+              },
+              orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
+            },
+            invitations: {
+              where: { acceptedAt: null, expiresAt: { gt: new Date() } },
+              select: { id: true, email: true, role: true, expiresAt: true },
+              orderBy: { createdAt: 'asc' },
+            },
+          },
+        },
+      },
+    });
+    const ids = memberships.map((m) => m.company.id);
+    const units = await prisma.unit.groupBy({
+      by: ['siteId', 'status'],
+      where: { site: { companyId: { in: ids } } },
+      _count: true,
+    });
+    const siteCompany = new Map(
+      memberships.flatMap((m) => m.company.sites.map((s) => [s.id, m.company.id] as const)),
+    );
+    const items: CompanyOverview[] = memberships.map(({ role, company }) => {
+      const own = units.filter((u) => siteCompany.get(u.siteId) === company.id);
+      return {
+        id: company.id,
+        name: company.name,
+        role,
+        inboundEmail: company.inboundEmail,
+        address: company.address,
+        sites: company.sites,
+        units: {
+          total: own.reduce((n, u) => n + u._count, 0),
+          occupied: own.filter((u) => u.status === 'OCCUPIED').reduce((n, u) => n + u._count, 0),
+        },
+        members: company.memberships.map((m) => ({ id: m.id, role: m.role, ...m.user })),
+        invitations:
+          role === 'OWNER'
+            ? company.invitations.map((i) => ({ ...i, expiresAt: i.expiresAt.toISOString() }))
+            : [],
+      };
+    });
+    return { items };
+  });
+
   /** Crée une société ; son créateur en devient propriétaire. */
   app.post('/companies', { config: { access: 'user' } }, async (request, reply) => {
     const input = parse(companyCreateSchema, request.body);

@@ -1,5 +1,6 @@
 import type { Onboarding } from '@loumybox/shared';
 import { Check } from 'lucide-react';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   isDone,
@@ -21,6 +22,7 @@ export function OnboardingShell({
   view,
   resume,
   onOpen,
+  exitHref,
   children,
 }: {
   email: string;
@@ -29,13 +31,25 @@ export function OnboardingShell({
   resume: OnboardingView | 'DONE';
   /** Revenir sur une étape déjà faite. */
   onOpen: (view: OnboardingView) => void;
+  /** Avec déjà une société prête (W21) : revenir à l'espace sans finir. */
+  exitHref?: string;
   children: ReactNode;
 }) {
   const index = ONBOARDING_VIEWS.indexOf(view);
   return (
     <div className="flex min-h-screen flex-col gap-3 bg-background p-3 lg:flex-row">
       <aside className="flex shrink-0 flex-col gap-6 rounded-[20px] border bg-card px-6 py-8 lg:w-[440px] lg:gap-10 lg:px-14 lg:py-12">
-        <p className="font-serif text-[28px] leading-9">Loumybox</p>
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="font-serif text-[28px] leading-9">Loumybox</p>
+          {exitHref ? (
+            <Link
+              href={exitHref}
+              className="text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Revenir à mes sociétés
+            </Link>
+          ) : null}
+        </div>
         <div className="flex flex-col gap-3">
           <p className="font-serif text-[28px] leading-9 lg:text-[40px] lg:leading-[48px]">
             Vos box en ligne, en quatre étapes.
