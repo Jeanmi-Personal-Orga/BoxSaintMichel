@@ -1,0 +1,61 @@
+{
+  "items": [
+    {
+      "id": "3662b169-94f7-40ce-adaa-6af12776cd25",
+      "name": "ABCSCI",
+      "role": "OWNER",
+      "inboundEmail": "abcsci@loumybox.fr",
+      "address": null,
+      "sites": [
+        {
+          "id": "a18b3c8d-7522-413c-a9f5-c1b38a7ecdaf",
+          "name": "Les Box du Moulin"
+        }
+      ],
+      "units": {
+        "total": 13,
+        "occupied": 10
+      },
+      "members": [],
+      "invitations": []
+    },
+    {
+      "id": "5595498e-0939-466a-923b-962e94e7dfad",
+      "name": "CFVSCI",
+      "role": "PARTNER",
+      "inboundEmail": "cfvsci@loumybox.fr",
+      "address": null,
+      "sites": [
+        {
+          "id": "17922d81-b493-4e96-9bcd-a5365593149e",
+          "name": "Box Saint-Michel"
+        }
+      ],
+      "units": {
+        "total": 24,
+        "occupied": 19
+      },
+      "members": [
+        {
+          "id": "f3a7aaf5-8ba2-42c1-9601-689831aefe2c",
+          "role": "OWNER",
+          "firstName": "Paul",
+          "lastName": "Garnier"
+        },
+        {
+          "id": "240498a4-d1f2-486d-823b-2dcf7816cf8c",
+          "role": "PARTNER",
+          "firstName": "Anne",
+          "lastName": "Marchand"
+        },
+        {
+          "id": "f37de687-b800-4df9-bfa5-d05630b4d3c9",
+          "role": "PARTNER",
+          "firstName": "Marc",
+          "lastName": "Lefèvre"
+        }
+      ],
+      "invitations": []
+    }
+  ]
+}

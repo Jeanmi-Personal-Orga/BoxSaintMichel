@@ -2,7 +2,7 @@
 
 import type { Me, MeCompany } from '@loumybox/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, type ReactNode, useCallback, useContext, useEffect } from 'react';
 import { api, setSessionEndedHandler } from '@/lib/api';
 
@@ -74,6 +74,17 @@ export function useCompany() {
   const value = useContext(Context);
   if (!value) throw new Error('useCompany hors de l’espace de gestion');
   return value;
+}
+
+/**
+ * Vue « Toutes les sociétés » (W21) : `?societes=toutes` sur le tableau de bord, le suivi des
+ * paiements et la page Sociétés, pour qui a au moins deux sociétés.
+ */
+export const ALL_COMPANIES = 'societes=toutes';
+export function useAllCompanies() {
+  const { me } = useCompany();
+  const params = useSearchParams();
+  return me.companies.length > 1 && params.get('societes') === 'toutes';
 }
 
 /** Les actions réservées au propriétaire et au gestionnaire sont masquées pour l'associé. */

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { emailSchema } from './auth.ts';
-import { COMPANY_ROLES } from './constants.ts';
+import { COMPANY_ROLES, type CompanyRole } from './constants.ts';
 
 export const companyRoleSchema = z.enum(COMPANY_ROLES);
 
@@ -48,3 +48,21 @@ export const COMPANY_ROLE_LABELS = {
   MANAGER: 'gestionnaire',
   PARTNER: 'associé',
 } as const satisfies Record<(typeof COMPANY_ROLES)[number], string>;
+
+/**
+ * Une société de la page « Sociétés » (`GET /me/companies`, maquette « Web / Navigation / 03 »,
+ * W21) : son adresse email dédiée, son siège, ses sites et box, ses membres. Les invitations en
+ * attente ne sont données qu'au propriétaire.
+ */
+export type CompanyOverview = {
+  id: string;
+  name: string;
+  role: CompanyRole;
+  inboundEmail: string | null;
+  address: string | null;
+  sites: { id: string; name: string }[];
+  units: { total: number; occupied: number };
+  /** Les autres membres (associés, gestionnaires, autres propriétaires). */
+  members: { id: string; firstName: string; lastName: string; role: CompanyRole }[];
+  invitations: { id: string; email: string; role: CompanyRole; expiresAt: string }[];
+};

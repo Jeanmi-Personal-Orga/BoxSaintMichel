@@ -31,7 +31,7 @@ Un utilisateur qui n'est pas membre de la société reçoit 404, pour ne pas ré
 
 ## Routes
 
-Les 113 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 et tenues à jour depuis (W14 : PDF du bail ; W17 : dépôt et refus des documents du locataire ; W19 : photo du site ; W20 : changement d'adresse email).
+Les 116 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 2026 et tenues à jour depuis (W14 : PDF du bail ; W17 : dépôt et refus des documents du locataire ; W19 : photo du site ; W20 : changement d'adresse email ; W21 : vue « Toutes les sociétés »).
 
 ### Comptes et session
 
@@ -54,11 +54,13 @@ Les 113 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 
 | Méthode | Route                                             | Droits                  | Fichier                 |
 | ------- | ------------------------------------------------- | ----------------------- | ----------------------- |
+| GET     | `/me/companies`                                   | connecté                | `routes/companies.ts`   |
 | POST    | `/companies`                                      | connecté                | `routes/companies.ts`   |
 | GET     | `/companies/:companyId`                           | OWNER, MANAGER, PARTNER | `routes/companies.ts`   |
 | PATCH   | `/companies/:companyId`                           | OWNER                   | `routes/companies.ts`   |
 | DELETE  | `/companies/:companyId`                           | OWNER                   | `routes/companies.ts`   |
 | GET     | `/companies/:companyId/dashboard`                 | OWNER, MANAGER, PARTNER | `routes/dashboard.ts`   |
+| GET     | `/me/dashboard`                                   | connecté                | `routes/dashboard.ts`   |
 | POST    | `/companies/:companyId/invitations`               | OWNER                   | `routes/invitations.ts` |
 | GET     | `/companies/:companyId/invitations`               | OWNER                   | `routes/invitations.ts` |
 | DELETE  | `/companies/:companyId/invitations/:invitationId` | OWNER                   | `routes/invitations.ts` |
@@ -122,6 +124,7 @@ Les 113 routes de `apps/api/src/routes`, relevées dans le code le 11 décembre 
 | Méthode | Route                                                           | Droits                  | Fichier              |
 | ------- | --------------------------------------------------------------- | ----------------------- | -------------------- |
 | GET     | `/companies/:companyId/payments`                                | OWNER, MANAGER, PARTNER | `routes/payments.ts` |
+| GET     | `/me/payments`                                                  | connecté                | `routes/payments.ts` |
 | GET     | `/companies/:companyId/payments/export`                         | OWNER, MANAGER, PARTNER | `routes/payments.ts` |
 | GET     | `/companies/:companyId/payments/:paymentId`                     | OWNER, MANAGER, PARTNER | `routes/payments.ts` |
 | POST    | `/companies/:companyId/payments/:paymentId/confirm`             | OWNER, MANAGER          | `routes/payments.ts` |
@@ -232,6 +235,18 @@ Exemples : `docs/exemples/site-photo-horaires`.
 - Sur le web, la page `/email/[token]` demande un clic sur « Confirmer » ; le relais `/api/session/email/confirm` efface les cookies après une annulation.
 
 Exemples : `docs/exemples/changer-email`.
+
+## Toutes les sociétés
+
+Pour qui est membre de plusieurs sociétés (maquettes « Web / D / 01 », « D / 02 » et « Navigation / 03 », W21). Chaque route prend toutes les sociétés de l'utilisateur, quel que soit son rôle (tous lisent) :
+
+- `GET /me/dashboard?month=` : le tableau de bord additionné. `companies` donne en plus les loyers du mois de chacune (onglets de la carte « Où en sont les loyers »). Chaque chose à traiter et chaque évènement porte son `companyId`, pour y mener.
+- `GET /me/payments` : mêmes filtres que `GET /companies/:companyId/payments`, chaque ligne avec sa `company` (`id`, `name`).
+- `GET /me/companies` : la page « Sociétés » (adresse email dédiée, siège, sites, box loués, autres membres). Les invitations en attente ne vont qu'au propriétaire.
+
+Sur le web, `?societes=toutes` sur le tableau de bord et le suivi des paiements ; le sélecteur de l'en-tête propose « Toutes les sociétés ». Une échéance d'une autre société s'ouvre dans le suivi de celle-ci. « Ajouter une société » ouvre la prise en main d'une nouvelle société (`/gestion/prise-en-main?nouvelle=1`).
+
+Exemples : `docs/exemples/toutes-les-societes`.
 
 ## Webhook entrant
 

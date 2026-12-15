@@ -5,6 +5,7 @@ import { dayTitle, expectedSince, freeBySite, headline, monthGrid, todoSummary }
 const person = { id: 'p', firstName: 'Thomas', lastName: 'Leroy' };
 const late: DashboardTodo = {
   kind: 'LATE_PAYMENT',
+  companyId: 'c1',
   id: 'r',
   payments: 1,
   tenant: person,
@@ -18,6 +19,7 @@ const late: DashboardTodo = {
 };
 const application: DashboardTodo = {
   kind: 'APPLICATION',
+  companyId: 'c1',
   id: 'd',
   tenant: person,
   unit: { id: 'u', reference: 'B18', areaM2: 5, monthlyRentCents: 6500 },
@@ -48,6 +50,7 @@ describe('textes du tableau de bord', () => {
   it('phrase d’accueil : jour, choses à traiter, prochaine visite', () => {
     const visit = {
       kind: 'VISIT' as const,
+      companyId: 'c1',
       id: 'v',
       date: '2026-12-12',
       startsAt: '2026-12-12T09:00:00.000Z', // 10 h à Paris

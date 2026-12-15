@@ -26,12 +26,14 @@ const UPCOMING_VISITS = ['TO_CONFIRM', 'CONFIRMED', 'RESCHEDULED'] as const;
 
 const person = { select: { id: true, firstName: true, lastName: true } } as const;
 const unitRef = {
-  select: { id: true, reference: true, site: { select: { name: true } } },
+  select: { id: true, reference: true, site: { select: { name: true, companyId: true } } },
 } as const;
+const siteRef = { select: { name: true, companyId: true } } as const;
 
 /**
  * Tableau de bord d'une société (maquette « Web / D / 01 ») : box, loyers du mois en cours,
- * choses à traiter, sept prochains jours et calendrier du mois demandé.
+ * choses à traiter, sept prochains jours et calendrier du mois demandé. `GET /me/dashboard`
+ * (W21) fait de même sur toutes les sociétés de l'utilisateur, avec les loyers de chacune.
  */
 export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = async (
   app,
@@ -39,11 +41,40 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
 ) => {
   app.get('/companies/:companyId/dashboard', { config: { access: READ } }, async (request) => {
     const query = parse(dashboardQuerySchema, request.query);
-    const { companyId } = request.membership;
+    return buildDashboard(prisma, [request.membership.companyId], query.month);
+  });
+
+  /** « Toutes les sociétés » : chaque société dont l'utilisateur est membre (tous rôles lisent). */
+  app.get('/me/dashboard', { config: { access: 'user' } }, async (request) => {
+    const query = parse(dashboardQuerySchema, request.query);
+    const memberships = await prisma.membership.findMany({
+      where: { userId: request.userId },
+      select: { company: { select: { id: true, name: true } } },
+      orderBy: { company: { name: 'asc' } },
+    });
+    const companies = memberships.map((m) => m.company);
+    return buildDashboard(
+      prisma,
+      companies.map((c) => c.id),
+      query.month,
+      companies,
+    );
+  });
+};
+
+/** Tableau de bord des sociétés `ids` ; avec `companies`, les loyers du mois de chacune en plus. */
+async function buildDashboard(
+  prisma: PrismaClient,
+  ids: string[],
+  month: string | undefined,
+  companies?: { id: string; name: string }[],
+): Promise<Dashboard> {
+  {
+    const companyId = { in: ids };
     const today = parisToday();
     const rentMonth = isoDay(today).slice(0, 7);
     const monthStart = toDay(`${rentMonth}-01`);
-    const calendarMonth = query.month ?? rentMonth;
+    const calendarMonth = month ?? rentMonth;
     const calStart = toDay(`${calendarMonth}-01`);
     const calEnd = addMonths(calStart, 1);
     const weekEnd = new Date(today.getTime() + 7 * DAY);
@@ -82,7 +113,13 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
           kind: 'RENT',
           dueDate: { gte: monthStart, lt: addMonths(monthStart, 1) },
         },
-        select: { status: true, dueDate: true, amountDueCents: true, amountPaidCents: true },
+        select: {
+          status: true,
+          dueDate: true,
+          amountDueCents: true,
+          amountPaidCents: true,
+          lease: { select: { unit: { select: { site: { select: { companyId: true } } } } } },
+        },
       }),
       prisma.payment.findMany({
         where: { ...ofCompany, status: 'LATE' },
@@ -117,7 +154,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
               reference: true,
               areaM2: true,
               monthlyRentCents: true,
-              site: { select: { name: true } },
+              site: siteRef,
             },
           },
           _count: { select: { documents: { where: { reviewStatus: 'PENDING' } } } },
@@ -137,7 +174,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
           status: true,
           visitor: { select: { firstName: true, lastName: true } },
           unit: { select: { id: true, reference: true } },
-          site: { select: { name: true } },
+          site: siteRef,
         },
         orderBy: { startsAt: 'asc' },
       }),
@@ -172,7 +209,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
           id: true,
           endDate: true,
           tenant: person,
-          unit: { select: { id: true, reference: true } },
+          unit: { select: { id: true, reference: true, site: { select: { companyId: true } } } },
         },
       }),
       // Visites à confirmer, sans limite de date : elles restent à traiter jusqu'à leur jour.
@@ -183,7 +220,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
           startsAt: true,
           visitor: { select: { firstName: true, lastName: true } },
           unit: { select: { id: true, reference: true } },
-          site: { select: { name: true } },
+          site: siteRef,
         },
         orderBy: { startsAt: 'asc' },
         take: 50,
@@ -200,6 +237,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
           kind: 'LATE_PAYMENT' as const,
           leaseId: p.leaseId,
           id: p.id,
+          companyId: p.lease.unit.site.companyId,
           tenant: {
             id: p.lease.tenant.id,
             firstName: p.lease.tenant.firstName,
@@ -217,6 +255,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
       ...visitsToConfirm.map((v) => ({
         kind: 'VISIT' as const,
         id: v.id,
+        companyId: v.site.companyId,
         visitor: v.visitor,
         unit: v.unit,
         siteName: v.site.name,
@@ -225,6 +264,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
       ...applications.map((a) => ({
         kind: 'APPLICATION' as const,
         id: a.id,
+        companyId: a.unit.site.companyId,
         tenant: a.tenant,
         unit: {
           id: a.unit.id,
@@ -257,6 +297,7 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
         .map((v) => ({
           kind: 'VISIT' as const,
           id: v.id,
+          companyId: v.site.companyId,
           date: parisDay(v.startsAt),
           startsAt: v.startsAt.toISOString(),
           visitor: v.visitor,
@@ -270,9 +311,10 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
         .map((l) => ({
           kind: 'LEASE_END' as const,
           id: l.id,
+          companyId: l.unit.site.companyId,
           date: isoDay(l.endDate!),
           tenant: l.tenant,
-          unit: l.unit,
+          unit: { id: l.unit.id, reference: l.unit.reference },
         })),
     ].sort((a, b) => a.date.localeCompare(b.date) || eventTime(a) - eventTime(b));
 
@@ -298,13 +340,25 @@ export const dashboardRoutes: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
           .filter((s) => s.free > 0),
       },
       rents: rentBuckets(rentRows, today),
+      ...(companies
+        ? {
+            companies: companies.map((c) => ({
+              id: c.id,
+              name: c.name,
+              rents: rentBuckets(
+                rentRows.filter((r) => r.lease.unit.site.companyId === c.id),
+                today,
+              ),
+            })),
+          }
+        : {}),
       todo: sortTodo(todo),
       next7Days,
       calendar: { month: calendarMonth, days: calendarDays(marks) },
     };
     return dashboard;
-  });
-};
+  }
+}
 
 /** Ordre d'une journée : les échéances, puis les visites à leur heure, puis les fins de bail. */
 const eventTime = (e: DashboardEvent) =>

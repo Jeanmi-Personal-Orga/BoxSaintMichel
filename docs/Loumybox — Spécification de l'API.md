@@ -38,6 +38,7 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | POST | `/auth/email/confirm` | PUBLIC | Confirme la nouvelle adresse avec le lien reçu ; l'ancienne reçoit un lien d'annulation (7 jours) qui la remet et ferme toutes les sessions. Lien utilisé ou expiré : 400 `EMAIL_LINK_INVALID` |
 | GET | `/health` | PUBLIC | État de l'API et de la base (surveillance, Docker) |
 | GET | `/me` | Tous | Profil et liste des sociétés de l'utilisateur, avec son rôle dans chacune |
+| GET | `/me/companies` | Tous | Page « Sociétés » : chaque société de l'utilisateur, ses sites, box loués et autres membres ; invitations en attente pour le propriétaire seulement |
 | PATCH | `/me` | Tous | Modifie le prénom, le nom et le téléphone ; l'email ne change pas ici. Renvoie le profil comme `GET /me` |
 | POST | `/me/password` | Tous | Change le mot de passe avec l'actuel (`currentPassword`, `newPassword`, règle de V1). Mot de passe actuel faux : 400, détail sur `currentPassword`. Supprime toutes les sessions, puis renvoie de nouveaux jetons (sur le web, le relais les range dans les cookies). 10 essais par 15 minutes |
 | POST | `/me/email` | Tous | Demande une nouvelle adresse (`newEmail`, `currentPassword`) : 202, lien de confirmation envoyé à la nouvelle (24 h). Adresse d'un autre compte : 409 `EMAIL_TAKEN`. L'adresse ne change qu'à la confirmation |
@@ -49,6 +50,7 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | GET | `/companies/:companyId/onboarding` | OWNER | Prise en main : étape où reprendre (`SITE`, `UNITS`, `PARTNERS`, `DONE`), société, premier site, nombre de box, invitations en attente |
 | POST | `/companies/:companyId/onboarding/complete` | OWNER | Termine la prise en main (« Terminer » ou « Passer cette étape ») ; sans effet si elle l'est déjà |
 | GET | `/companies/:companyId/dashboard` | OWNER, MANAGER, PARTNER | Box par statut, loyers du mois (payés, en attente, en retard, à venir), à traiter, sept prochains jours, calendrier (`?month=AAAA-MM`) |
+| GET | `/me/dashboard` | Tous | Tableau de bord de toutes les sociétés de l'utilisateur, additionné, avec les loyers du mois de chacune (`companies`) |
 | GET | `/companies/:companyId/members` | OWNER, MANAGER, PARTNER | Liste des membres et de leurs rôles |
 | PATCH | `/companies/:companyId/members/:membershipId` | OWNER | Change le rôle d'un membre |
 | DELETE | `/companies/:companyId/members/:membershipId` | OWNER | Retire un membre (refusé pour le dernier propriétaire) |
@@ -114,6 +116,7 @@ Une seule API REST sert le site et l'application mobile, sous `https://api.loumy
 | Méthode | Route | Rôles | Effet |
 | --- | --- | --- | --- |
 | GET | `/companies/:companyId/payments` | OWNER, MANAGER, PARTNER | Échéances, filtrables par mois, statut, site ou locataire ; totaux en tête de réponse |
+| GET | `/me/payments` | Tous | Suivi des paiements de toutes les sociétés de l'utilisateur, mêmes filtres ; chaque ligne avec sa société |
 | GET | `/companies/:companyId/payments/:paymentId` | OWNER, MANAGER, PARTNER | Détail d'une échéance, avec ses relances |
 | POST | `/companies/:companyId/payments/:paymentId/confirm` | OWNER, MANAGER | Enregistre un paiement reçu (montant, date, mode) ; PAID ou PARTIAL ; quittance générée et envoyée si PAID |
 | POST | `/companies/:companyId/payments/:paymentId/cancel-confirmation` | OWNER | Annule une confirmation saisie par erreur (tracé dans le journal) |

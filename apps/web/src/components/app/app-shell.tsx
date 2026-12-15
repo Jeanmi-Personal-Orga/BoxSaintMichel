@@ -3,6 +3,7 @@
 import { ROLE_LABELS } from '@loumybox/shared';
 import {
   Building2,
+  Building,
   ChevronDown,
   Folder,
   Inbox,
@@ -49,7 +50,7 @@ import {
 import { sectionOf } from '@/lib/navigation';
 import { parisMonth } from '@/lib/format';
 import { useApplications, useDashboard, usePayments, useSites, useTenants } from '@/lib/queries';
-import { useCompany, useSignOut } from '@/lib/session';
+import { ALL_COMPANIES, useAllCompanies, useCompany, useSignOut } from '@/lib/session';
 
 type NavItem = { href: string; label: string; icon: LucideIcon; count?: number };
 
@@ -61,7 +62,9 @@ function useNavCounts() {
   const applications = useApplications(company.id);
   const late = usePayments(company.id, { status: 'LATE', limit: '1' });
   const dashboard = useDashboard(company.id, parisMonth());
+  const { me } = useCompany();
   return {
+    companies: me.companies.length,
     todo: dashboard.data?.todo.length,
     units: sites.data?.reduce((sum, s) => sum + s.unitCounts.total, 0),
     applications: applications.data?.filter((a) => a.status === 'PENDING').length,
@@ -89,8 +92,15 @@ function useNavGroups(): { label?: string; items: NavItem[] }[] {
         { href: '/documents', label: 'Documents et emails', icon: Folder },
       ],
     },
+    {
+      label: 'Administration',
+      items: [{ href: '/societes', label: 'Sociétés', icon: Building, count: counts.companies }],
+    },
   ];
 }
+
+/** Rubriques qui ont une vue « Toutes les sociétés » (W21) ; les autres restent par société. */
+const ALL_SECTIONS: string[] = ['', '/paiements', '/societes'];
 
 /** Sélecteur de société, toujours visible dans l'en-tête (maquettes). */
 function CompanySwitcher() {
@@ -99,6 +109,7 @@ function CompanySwitcher() {
   const pathname = usePathname();
   // Même rubrique dans l'autre société : /gestion/<id>/box/<box> → /gestion/<autre>/sites.
   const section = sectionOf(pathname);
+  const all = useAllCompanies();
 
   return (
     <DropdownMenu>
@@ -110,7 +121,9 @@ function CompanySwitcher() {
         />
         <span className="flex min-w-0 flex-col">
           <span className="text-xs leading-4 text-muted-foreground">Société</span>
-          <span className="truncate text-[13px] leading-5 font-semibold">{company.name}</span>
+          <span className="truncate text-[13px] leading-5 font-semibold">
+            {all ? 'Toutes les sociétés' : company.name}
+          </span>
         </span>
         <ChevronDown
           className="size-4 shrink-0 text-muted-foreground"
@@ -124,9 +137,18 @@ function CompanySwitcher() {
           Sociétés
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup
-          value={company.id}
-          onValueChange={(id) => router.push(`/gestion/${id}${section}`)}
+          value={all ? 'ALL' : company.id}
+          onValueChange={(id) =>
+            router.push(
+              id === 'ALL'
+                ? `/gestion/${company.id}${ALL_SECTIONS.includes(section) ? section : ''}?${ALL_COMPANIES}`
+                : `/gestion/${id}${section}`,
+            )
+          }
         >
+          {me.companies.length > 1 ? (
+            <DropdownMenuRadioItem value="ALL">Toutes les sociétés</DropdownMenuRadioItem>
+          ) : null}
           {me.companies.map((c) => (
             <DropdownMenuRadioItem
               key={c.id}
@@ -236,6 +258,7 @@ function Navigation() {
   const { setOpenMobile } = useSidebar();
   const groups = useNavGroups();
   const base = `/gestion/${company.id}`;
+  const all = useAllCompanies();
   return groups.map((group, i) => (
     <SidebarGroup key={group.label ?? i} className="px-0 py-0">
       {group.label && (
@@ -256,7 +279,7 @@ function Navigation() {
                   className="h-10 gap-3 rounded-[10px] px-3 text-[13px] leading-5 font-medium text-muted-foreground data-[active=true]:font-semibold data-[active=true]:text-foreground [&>svg]:size-[18px]"
                 >
                   <Link
-                    href={`${base}${href}`}
+                    href={`${base}${href}${all && ALL_SECTIONS.includes(href) ? `?${ALL_COMPANIES}` : ''}`}
                     onClick={() => setOpenMobile(false)}
                     aria-current={active ? 'page' : undefined}
                   >

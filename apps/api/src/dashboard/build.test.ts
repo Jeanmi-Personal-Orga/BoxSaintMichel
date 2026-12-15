@@ -51,6 +51,7 @@ describe('à traiter', () => {
   const unit = { id: 'u', reference: 'A01' };
   const late = (id: string, daysLate: number): DashboardTodo => ({
     kind: 'LATE_PAYMENT',
+    companyId: 'c1',
     id,
     payments: 1,
     tenant: person,
@@ -64,6 +65,7 @@ describe('à traiter', () => {
   });
   const visit = (id: string, startsAt: string): DashboardTodo => ({
     kind: 'VISIT',
+    companyId: 'c1',
     id,
     visitor: { firstName: 'V', lastName: 'W' },
     unit: null,
@@ -72,6 +74,7 @@ describe('à traiter', () => {
   });
   const application = (id: string, createdAt: string): DashboardTodo => ({
     kind: 'APPLICATION',
+    companyId: 'c1',
     id,
     tenant: person,
     unit: { ...unit, areaM2: 5, monthlyRentCents: 6500 },
@@ -96,6 +99,7 @@ describe('à traiter', () => {
 describe('retards regroupés par bail', () => {
   const row = (leaseId: string, id: string, daysLate: number, lastReminderAt: string | null) => ({
     kind: 'LATE_PAYMENT' as const,
+    companyId: 'c1',
     leaseId,
     id,
     tenant: { id: 't', firstName: 'A', lastName: 'B' },
