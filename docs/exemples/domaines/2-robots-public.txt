@@ -1,0 +1,14 @@
+User-Agent: *
+Allow: /
+Disallow: /api/
+Disallow: /connexion
+Disallow: /inscription
+Disallow: /mot-de-passe
+Disallow: /email/
+Disallow: /espace
+Disallow: /gestion
+Disallow: /invitations/
+Disallow: /invitation-locataire/
+Disallow: /sites/*/demande
+
+Sitemap: https://loumybox.fr/sitemap.xml

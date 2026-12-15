@@ -49,6 +49,16 @@ export const publicRoutes: FastifyPluginAsync<{
     return site;
   }
 
+  /** Sites publiés : accueil et plan du site (`sitemap.xml`) de loumybox.fr. */
+  app.get('/public/sites', { config: { access: 'public' } }, async () => {
+    const sites = await prisma.site.findMany({
+      where: { isPublic: true },
+      select: { publicSlug: true, name: true, address: true, updatedAt: true },
+      orderBy: { name: 'asc' },
+    });
+    return { items: sites, nextCursor: null };
+  });
+
   app.get('/public/sites/:publicSlug', { config: { access: 'public' } }, async (request) => {
     const site = await findPublicSite((request.params as SlugParams).publicSlug);
     return {
@@ -205,7 +215,7 @@ export const publicRoutes: FastifyPluginAsync<{
                 candidateName,
                 expiresAt,
                 // Page « Demandes » du site web, la demande ouverte.
-                link: `${config.webUrl}/gestion/${site.companyId}/demandes?demande=${application.id}`,
+                link: `${config.appUrl}/gestion/${site.companyId}/demandes?demande=${application.id}`,
               }),
             )
             .catch((error: unknown) =>

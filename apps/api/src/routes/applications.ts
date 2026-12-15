@@ -561,7 +561,7 @@ export const applicationRoutes: FastifyPluginAsync<{
               unitReference: lease.unit.reference,
               siteName: lease.unit.site.name,
               tenantName: expected,
-              link: `${config.webUrl}/gestion/${lease.tenant.companyId}/locataires/${lease.tenant.id}`,
+              link: `${config.appUrl}/gestion/${lease.tenant.companyId}/locataires/${lease.tenant.id}`,
             }),
           ),
         ),

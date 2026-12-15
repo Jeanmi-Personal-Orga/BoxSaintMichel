@@ -641,7 +641,7 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
               unitReference: lease.unit.reference,
               documentLabel: DOCUMENT_TYPE_LABELS[query.type],
               validUntil,
-              link: `${config.webUrl}/gestion/${companyId}/box/${lease.unitId}`,
+              link: `${config.appUrl}/gestion/${companyId}/box/${lease.unitId}`,
             }),
           )
           .catch((error: unknown) =>
@@ -729,7 +729,7 @@ export const tenantPortalRoutes: FastifyPluginAsync<{
               unitReference: lease.unit.reference,
               subject: input.subject,
               body: input.body,
-              link: `${config.webUrl}/gestion/${tenant.companyId}/locataires/${tenant.id}`,
+              link: `${config.appUrl}/gestion/${tenant.companyId}/locataires/${tenant.id}`,
             }),
           )
           .catch((error: unknown) => request.log.error({ err: error }, 'email non envoyé')),

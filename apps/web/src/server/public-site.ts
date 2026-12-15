@@ -20,3 +20,21 @@ export async function loadPublicSite(slug: string) {
     units: ((await units.json()) as Page<PublicUnit>).items,
   };
 }
+
+/** Adresse du site public, pour les liens absolus (plan du site, robots.txt). */
+export const publicOrigin = () =>
+  (process.env.PUBLIC_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
+
+export type PublishedSite = {
+  publicSlug: string;
+  name: string;
+  address: string;
+  updatedAt: string;
+};
+
+/** Sites publiés, pour l'accueil et le plan du site. */
+export async function loadPublishedSites() {
+  const res = await fetch(`${apiUrl()}/public/sites`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`API : ${res.status}`);
+  return ((await res.json()) as Page<PublishedSite>).items;
+}

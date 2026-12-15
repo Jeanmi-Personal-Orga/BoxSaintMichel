@@ -1,10 +1,10 @@
 # Loumybox — Sommaire et contrôle avant développement
 
-État au 11 décembre 2026.
+État au 15 décembre 2026.
 
 - **Documents** : tous ceux qui servent au développement sont dans `docs/` et cohérents entre eux.
 - **Maquettes Figma** : faites et validées. Elles couvrent 9 parcours, en version téléphone et web.
-- **Version web** : développée (tickets W1 à W13, E1 à E3, M4) ; finitions faites (W14 à W21).
+- **Version web** : développée (tickets W1 à W13, E1 à E3, M4) ; finitions faites (W14 à W21). Site vitrine, recherche et photos en cours (W22 à W27, cadrage du 15 décembre 2026).
 - **Application mobile** : reprend une fois la version web terminée.
 
 ## Les documents
@@ -52,6 +52,7 @@ Chaque tâche terminée a son rapport dans [`docs/rapport`](rapport), avec des c
 | API | A1 à A6 (comptes, sociétés, sites, locataires, baux, documents), P1 à P4 (échéances, paiements, quittances, relances) | Fait |
 | Web | W1 à W13 (socle, sites et box, demandes, fiche box, paiements, tableau de bord, prise en main, page publique, espace candidat, réglages, portail locataire, emails rangés, tests de bout en bout) | Fait |
 | Web, finitions | W14 bail en PDF et email du code d'accès ; W15 pièce redemandée qui prolonge la demande ; W16 thème sombre ; W17 attestation d'assurance déposée par le locataire ; W18 pièces jointes des emails ; W19 photo, horaires et équipements du site ; W20 changement d'adresse email ; W21 autre société, vue « Toutes les sociétés », favicon | Fait |
+| Web, site vitrine (cadrage du 15 décembre 2026, maquettes « Parcours V ») | W22 deux domaines (`loumybox.fr`, `app.loumybox.fr`) ; W23 emplacement des sites ; W24 recherche par proximité ; W25 accueil et résultats ; W26 fiche publique et pages par ville ; W27 photos des sites et des box | W22 fait ; W23 à W27 à faire |
 | Emails | E1 envoi (mise en page, DKIM), E2 et E3 emails sur les fiches | Fait |
 | Mobile | B1, B2 faits ; B3, O1 à O7, L1 à L4, V1 à V8, D1 à D3 | En pause jusqu'à la fin du web |
 

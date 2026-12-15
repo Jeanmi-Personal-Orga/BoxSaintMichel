@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "publicSlug": "box-saint-michel",
+      "name": "Box Saint-Michel",
+      "address": "3 avenue Saint-Michel",
+      "updatedAt": "2026-12-15T08:58:18.072Z"
+    },
+    {
+      "publicSlug": "les-box-du-moulin",
+      "name": "Les Box du Moulin",
+      "address": "12 rue du Moulin",
+      "updatedAt": "2026-12-15T08:58:18.042Z"
+    }
+  ],
+  "nextCursor": null
+}
